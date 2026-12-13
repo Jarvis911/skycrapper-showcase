@@ -23,16 +23,16 @@ function vanity(b: Draw, x: number, z: number, count: number) {
       b.cyl(a + 0.44, 1.043, 0.028, 0.062, 0.092, '#e4d6b8')
       if (count > 1)
         for (const side of [-1, 1]) {
-          b.wall(a + side * 0.325, 0.506, -0.014, 0.643, 0.396, 0.562, '#a67c55', 'wood')
+          b.wall(a + side * 0.325, 0.506, -0.014, 0.643, 0.396, 0.562, '#543e30', 'steel')
           b.box(a + side * 0.325, 0.636, 0.281, 0.265, 0.019, 0.025, '#ab8d56', 'metal')
         }
       b.box(a, 1.058, -0.281, 1.288, 0.31, 0.055, '#74655a', 'stone')
-      b.box(a, 2.36, -0.225, 1.29, 0.035, 0.144, '#a38951', 'metal')
+      b.box(a, 2.558, -0.225, 1.29, 0.035, 0.144, '#a38951', 'metal')
       faucet(b, a, 0.91, -0.19)
       b.cyl(a + 0.44, 1.04, 0.028, 0.061, 0.247, '#809f9d', 'shiny')
       b.box(a + 0.44, 1.19, 0.056, 0.028, 0.057, 0.123, chrome, 'metal')
-      b.box(a, 1.69, -0.26, 1.21, 1.17, 0.063, 'white', 'lit#fff2bd')
-      b.box(a, 1.69, -0.22, 1.148, 1.11, 0.049, '#94a8af', 'shiny')
+      b.box(a, 1.806, -0.26, 1.299, 1.489, 0.063, 'white', 'lit#fff2bd')
+      b.box(a, 1.806, -0.22, 1.281, 1.428, 0.049, '#94a8af', 'shiny')
     }
     b.box(count * 0.65 + 0.41, 1.14, -0.17, 0.41, 0.58, 0.28, chrome, 'metal')
     b.orb(count * 0.65 + 0.41, 1.28, -0.035, 0.31, 0.275, 0.092, '#243037')
@@ -41,9 +41,9 @@ function vanity(b: Draw, x: number, z: number, count: number) {
 function cubicle(b: Draw, x: number, z: number, wide: boolean) {
   const w = wide ? 2.43 : 1.48
   b.at(x, 0, z, pi, () => {
-    for (const s of [-1, 1]) b.wall((s * w) / 2, 1.04, 0, 0.055, 1.95, 2.21, '#9faca9')
+    for (const s of [-1, 1]) b.wall((s * w) / 2, 1.04, 0, 0.055, 1.95, 2.21, '#63544c')
     b.at(-w / 2, 0, 1.07, 1.13, () => {
-      b.wall(w * 0.43, 1.07, 0, w * 0.86, 1.9, 0.045, '#799293')
+      b.wall(w * 0.43, 1.07, 0, w * 0.86, 1.9, 0.045, '#46392e')
       b.orb(w * 0.78, 1.09, 0.04, 0.076, 0.076, 0.02, 'white', 'lit#5ce8a1')
       b.cyl(0.21, 1.72, -0.066, 0.022, 0.098, chrome, 'metal')
     })
@@ -64,8 +64,8 @@ export function restroomWC(b: Draw) {
     b.at(20, 0, z, 0, () => {
       for (let x = -4; x <= 4; x += 2)
         for (let k = 1; k <= 7; k += 2) b.box(x, 0.026, k, 2, 0.036, 2, 'white', 'tile')
-      b.wall(0, 1.36, 0, 10, 2.72, 0.14, 'white', 'tile')
-      b.wall(4.88, 1.36, 3.86, 0.16, 2.72, 7.73, 'white', 'tile')
+      b.wall(0, 1.36, 0, 10, 2.72, 0.14, '#bcaa97', 'stone')
+      b.wall(4.88, 1.36, 3.86, 0.16, 2.72, 7.73, '#c2af9f', 'stone')
       b.wall(-4.87, 1.36, 1.04, 0.15, 2.72, 2.08, 'white', 'tile')
       b.wall(-4.87, 1.36, 5.82, 0.15, 2.72, 3.89, 'white', 'tile')
       b.sign(
@@ -90,14 +90,14 @@ export function restroomWC(b: Draw) {
         }
     })
   }
-  b.wall(20, 1.36, 3.5, 10, 2.72, 0.14, 'white', 'tile')
+  b.wall(20, 1.36, 3.5, 10, 2.72, 0.14, '#bcaa97', 'stone')
 }
 
 // All vanity panels face the same way. Share one render target across the
 // panes and only render the reflection in the occupied washroom.
 export function VanityMirrors() {
   const mirror = useMemo(() => {
-    const panels = [-1, 0, 1].map((i) => new PlaneGeometry(1.145, 1.106).translate(i * 1.3, 0, 0))
+    const panels = [-1, 0, 1].map((i) => new PlaneGeometry(1.278, 1.425).translate(i * 1.3, 0, 0))
     const geometry = mergeGeometries(panels)
     panels.forEach((p) => p.dispose())
     const m = new Reflector(geometry, {
@@ -117,7 +117,7 @@ export function VanityMirrors() {
     const i = Math.floor((z + 19.7) / 7.73)
     mirror.visible = x > 15 && x < 25 && i >= 0 && i <= 2
     if (mirror.visible) {
-      mirror.position.set(18.47, 1.69, -19.7 + i * 7.73 + 0.267)
+      mirror.position.set(18.47, 1.806, -19.7 + i * 7.73 + 0.267)
       mirror.geometry.setDrawRange(i === 2 ? 6 : 0, i === 2 ? 6 : 18)
     }
   })

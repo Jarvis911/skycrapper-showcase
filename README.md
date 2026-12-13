@@ -2,7 +2,20 @@
 
 Interactive architectural concept for 15 Tran Bach Dang, Thu Thiem, Ho Chi Minh City. All geometry, surface textures and illustrations are generated locally. Fonts are bundled. No API keys are required.
 
-[City orbit](https://the-hallmark-3d.vercel.app/) · [Reception](https://the-hallmark-3d.vercel.app/?mode=walk&room=Reception) · [Office](https://the-hallmark-3d.vercel.app/?mode=walk&floor=18) · [Boardroom](https://the-hallmark-3d.vercel.app/?mode=walk&room=Boardroom)
+[City orbit](https://the-hallmark-3d.vercel.app/) · [Reception](https://the-hallmark-3d.vercel.app/?mode=walk&room=Reception) · [Bare floor](https://the-hallmark-3d.vercel.app/?mode=walk&floor=18&layout=bare) · [Fitted concept](https://the-hallmark-3d.vercel.app/?mode=walk&floor=18) · [Boardroom](https://the-hallmark-3d.vercel.app/?mode=walk&room=Boardroom)
+
+## Architectural references
+
+The public photographs guided the proportions, finishes and viewpoints. The app draws its own geometry and textures without loading or redistributing the reference images.
+
+| Area | Sources | Changes in the model |
+| --- | --- | --- |
+| Tower and site | [Official gallery](https://thehallmark.vn/media-room/), [aerial approach](https://thehallmark.vn/wp-content/uploads/2025/10/DJI_20240120074226_0159_D.jpg), [roof detail](https://thehallmark.vn/wp-content/uploads/2025/09/53436993461_0d62e21bbc_b.jpg) | Recessed glazed return, vertical fins, two-line metal sign with paired bars, roof screen, clipped podium corner and tree-lined terrace. The two towers stand beside the bridge approach. |
+| Reception and arrival | [Official lobby view](https://thehallmark.vn/wp-content/themes/thehallmark/assets/images/lobby.jpg), [Maison Office gallery](https://maisonoffice.vn/en/ho-chi-minh/district-2/the-hallmark/) | Glazed canopy, backlit bronze fins, cream stone desk, warm veined floor, black lighting slots and two banks of gates. |
+| Handover condition | [Unfurnished office](https://thehallmark.vn/wp-content/uploads/2025/09/52918809714_97c69621d3_b.jpg), [second view](https://thehallmark.vn/wp-content/uploads/2025/09/52918809869_1c1573a66b_b.jpg) | Exposed concrete, insulated ductwork, sprinkler branches, suspended lighting, grey modular floor and perimeter piers. Choose Bare Shell in Walkthrough to see the ceiling. |
+| Lift lobby and bathrooms | [Official lift hall](https://thehallmark.vn/wp-content/uploads/2025/09/52919040715_11f1b9bff1_b.jpg), [building facilities](https://thehallmark.vn/facilities/) | Bronze surrounds, illuminated vertical reveals, warm stone walls, dark cabinets and taller mirrors. |
+
+The [published floor plate](https://thehallmark.vn/floor-plate/) labels the low zone 1–16 and high zone 17–29. The interactive model keeps the 30 above-ground levels, three basements and lift service ranges specified in the original brief. Its exterior envelope, interior footprints and city distances are independently approximated. The fitted and co-working options are design proposals. The café, retail fit-out and GS25 are illustrative.
 
 ## Running the app
 
@@ -24,7 +37,7 @@ Run `npm run standalone` to build `The-Hallmark.html` with the scripts, fonts an
 - Walkthrough uses drag-to-look, WASD or arrow keys and Shift. Touch devices get a directional pad. Use the map pin for Quick travel to visit the shop, entry, lifts, furnished office rooms, café and EV chargers. The viewing height is 1.63 metres.
 - On the ground level walk toward the turnstiles and use E or the prompt to scan. Approach a lift and use E or the prompt to enter and choose a floor. The low bank serves 1–15, the high bank connects 1 with 16–28, basement shuttles serve B1–B3 and the lobby, and the service car connects every level. Quick travel to Elevators places you in front of a car serving your floor.
 - Open the sun menu for presets or move the slider between 06:00 and 22:00. Desktop GPUs enable cascaded shadows, contact shading, depth-based reflections and bloom. Mobile and software WebGL use a lighter path. The cutaway renders on demand.
-- Walkthrough links can include a destination such as `?mode=walk&room=Boardroom&floor=23` or `?mode=walk&room=Reception`. The room determines the floor for fixed locations. Other links accept `?mode=cutaway&floor=18`, `?mode=walk&floor=1`, and `?mode=walk&floor=-2`. Use `quality=high` or `quality=low` to override automatic graphics selection.
+- Walkthrough links can include a destination such as `?mode=walk&room=Boardroom&floor=23` or `?mode=walk&room=Reception`. The room determines the floor for fixed locations. Use `layout=bare` or `layout=cowork` on office links to change the fit-out. Other links accept `?mode=cutaway&floor=18`, `?mode=walk&floor=1`, and `?mode=walk&floor=-2`. Use `quality=high` or `quality=low` to override automatic graphics selection.
 
 ## Rendering
 

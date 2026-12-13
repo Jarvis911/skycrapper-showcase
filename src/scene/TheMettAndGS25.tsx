@@ -115,7 +115,7 @@ export function TheMettAndGS25({ time, walk }: { time: number; walk: boolean }) 
     doors.current.children.forEach((o, i) => (o.position.x = (i ? 1 : -1) * (0.91 + motion.store * 1.68))),
   )
   return (
-    <group position={[-65, 0, -8]}>
+    <group position={[0, 0, 77]} rotation-y={Math.PI}>
       <Curtain mett time={time} />
       <Model
         make={(b) => {

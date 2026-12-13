@@ -1,3 +1,4 @@
+import { services } from './ShellServices'
 import type { Layout } from '../model'
 import { type Draw, Model, pi } from './kit'
 import {
@@ -123,8 +124,13 @@ export function OfficeFloorplate({ layout, cut }: { layout: Layout; cut: boolean
           b.box(0, -0.28, 0, 50, 0.45, 40, '#d4d4d4')
           for (let x = -22.5; x <= 23; x += 5)
             for (let z = -17.5; z < 20; z += 5)
-              b.box(x, -0.035, z, 5, 0.07, 5, 'white', layout === 'Bare Shell' ? 'stone' : 'carpet')
-          glazing(b, 50, 40, 2.75)
+              b.box(x, -0.035, z, 5, 0.07, 5, 'white', layout === 'Bare Shell' ? 'screed' : 'carpet')
+          glazing(b, 50, 40, layout === 'Bare Shell' ? 3.88 : 2.75)
+          if (layout === 'Bare Shell') {
+            if (!cut) services(b)
+            restroomWC(b)
+            return
+          }
           if (!cut) {
             ceiling(b)
             for (const side of [-1, 1])
@@ -136,7 +142,7 @@ export function OfficeFloorplate({ layout, cut }: { layout: Layout; cut: boolean
               }
           }
           restroomWC(b)
-          if (layout === 'Bare Shell') return
+
           meeting(b, -16, 16, 0)
           meeting(b, -2.5, 11, 1)
           meeting(b, 8.5, 11, 2)

@@ -1,18 +1,51 @@
+import { identity } from './Identity'
 import { Reflector } from 'three/addons/objects/Reflector.js'
 import { useFrame } from '@react-three/fiber'
 import { useRef, useMemo, useEffect } from 'react'
 import * as T from 'three'
 import { motion } from '../controls/CameraRig'
 import { level, liftX, zone } from '../model'
-import { Model, pi, type Draw } from './kit'
-import { lounge, tree, station, espresso, stool, planter } from './FurnitureLibrary'
+import { Model, pi, random, type Draw } from './kit'
+import { lounge, tree, chair, espresso, stool, planter } from './FurnitureLibrary'
 import { sides } from './HallmarkExterior'
 const metal = '#a7b0b5',
   dark = '#233544'
+function concourse(b: Draw, floor: number, cut: boolean) {
+  const lobby = floor === 1
+  const shell = '#efe4d5'
+  const bronze = '#41352f'
+  for (let j = 0; j < 10; j++) {
+    const x = liftX(j)
+    b.box(x, 0.003, 6.65, 2.657, 0.016, 3.036, 'white', 'travertine')
+    if (!cut) {
+      b.box(x, 2.693, 6.65, 2.653, 0.114, 3.04, '#f5e5d6')
+      b.box(x, 2.632, 6.65, 0.164, 0.017, 2.91, '#291f19')
+      for (let k = -1; k <= 1; k++) {
+        b.cyl(x, 2.618, 6.65 + k * 0.814, 0.051, 0.016, '#cec3ab', 'metal')
+        b.cyl(x, 2.608, 6.65 + k * 0.814, 0.031, 0.01, 'white', 'lit#ffefda')
+      }
+      for (const z of [5.28, 8.06]) b.box(x, 2.608, z, 2.663, 0.033, 0.061, 'white', 'lit#ffdfaf')
+    }
+    if ((lobby && Math.abs(Math.abs(x) - 5.32) < 2.1) || (!lobby && (Math.abs(x) < 2 || Math.abs(x) > 10)))
+      continue
+    b.wall(x, 1.315, 8.169, 2.658, 2.63, 0.136, shell, 'stone')
+    b.box(x, 0.068, 8.074, 2.65, 0.122, 0.056, bronze, 'steel')
+    b.box(x, 2.338, 8.092, 2.65, 0.008, 0.014, '#9f8e79')
+    for (const side of [-1, 1])
+      b.box(x + side * 1.28, 1.311, 8.066, 0.03, 2.622, 0.042, 'white', 'lit#ffdea8')
+    if (j === 2 || j === 7) {
+      b.box(x, 1.291, 8.077, 1.176, 2.554, 0.085, bronze, 'metal')
+      b.box(x, 1.219, 8.01, 1.003, 2.405, 0.121, '#5a453a', 'steel')
+      b.cyl(x + 0.385, 1.123, 7.891, 0.024, 0.408, '#dbc9a7', 'metal')
+    }
+  }
+}
+
 function liftBank(b: Draw, floor: number, cut: boolean) {
   b.wall(0, 1.37, 0, 26.6, 2.74, 2.3, dark)
   for (const s of [-1, 1])
     b.at(0, 0, 0, s > 0 ? 0 : pi, () => {
+      if (floor === 1 || floor > 5) concourse(b, floor, cut)
       b.box(0, 2.664, 5.009, 26.6, 0.142, 0.344, '#3b352e')
       b.box(0, 2.656, 5.187, 26.6, 0.027, 0.023, 'white', 'lit#ffdfac')
       for (let x = -13.1; x < 13.31; x += 2.66) {
@@ -22,7 +55,7 @@ function liftBank(b: Draw, floor: number, cut: boolean) {
       }
       if (floor === 1) {
         for (let i = 0; i < 20; i++)
-          b.box((i - 9.5) * 1.33, 4.674, 4.86, 1.319, 4.042, 0.58, '#d6cabe', 'marble')
+          b.box((i - 9.5) * 1.33, 4.674, 4.86, 1.319, 4.042, 0.58, '#b09c88', 'stone')
         b.box(0, 3.08, 5.18, 26.6, 0.14, 0.065, '#ae8d57', 'metal')
         b.box(0, 4.796, 5.18, 26.6, 0.04, 0.065, '#ae8d57', 'metal')
       }
@@ -34,16 +67,20 @@ function liftBank(b: Draw, floor: number, cut: boolean) {
           b.box(0, 0.043, 4.94, 1.82, 0.075, 0.43, '#473f3c', 'metal')
           b.box(0, 1.53, 2.41, 2.27, 1.74, 0.041, '#8498a6', 'shiny')
           for (const side of [-1, 1]) {
-            b.wall(side * 1.129, 1.31, 5, 0.402, 2.62, 0.35, '#dad7cd', 'marble')
-            b.box(side * 0.928, 1.16, 5.06, 0.055, 2.32, 0.2, metal, 'metal')
+            b.wall(side * 1.129, 1.31, 5, 0.402, 2.62, 0.35, '#f0e3d4', 'stone')
+            b.box(side * 1.024, 1.324, 5.189, 0.041, 2.628, 0.017, 'white', 'lit#ffefcd')
+            b.box(side * 0.949, 1.307, 5.183, 0.089, 2.62, 0.035, '#45372e', 'steel')
+            b.box(side * 0.928, 1.16, 5.06, 0.055, 2.32, 0.2, '#524236', 'metal')
             b.beam([side * 1.14, 0.96, 2.6], [side * 1.14, 0.96, 4.83], 0.027, metal)
           }
           b.beam([-1.13, 0.95, 2.61], [1.13, 0.95, 2.61], 0.035, metal)
-          b.box(0, 2.5, 5, 2.65, 0.39, 0.34, '#ece9dd', 'marble')
+          b.box(0, 2.5, 5, 2.65, 0.39, 0.34, '#41372f', 'steel')
           b.sign('▲   ' + level(floor), 0, 2.5, 5.19, 0.62, 0.23, '#12202a', '#ffd575')
           b.sign(zone(i), 1.14, 1.62, 5.184, 0.37, 0.18)
-          b.box(1.12, 1.21, 5.21, 0.151, 0.31, 0.06, dark)
-          b.orb(1.12, 1.23, 5.25, 0.074, 0.075, 0.02, 'white', 'lit#fbc27b')
+          b.box(1.169, 0.586, 5.229, 0.153, 1.16, 0.135, '#685545', 'steel')
+          b.shape('bevel', [1.164, 1.234, 5.273], [0.206, 0.377, 0.085], '#282321', 'shiny', [-0.232, 0, 0])
+          b.shape('plane', [1.164, 1.239, 5.321], [0.17, 0.317, 1], 'white', 'code', [-0.232, 0, 0])
+          b.box(1.16, 1.062, 5.32, 0.122, 0.009, 0.018, 'white', 'lit#3e9efa')
           b.box(1.19, 1.31, 4.18, 0.1, 1.15, 0.61, '#777e85', 'metal')
           for (let t = 0; t < 33; t++)
             b.orb(
@@ -77,7 +114,7 @@ export function Elevators({ floor, cut }: { floor: number; cut: boolean }) {
       <Model make={(b) => liftBank(b, floor, cut)} deps={[floor, cut]} />
       <instancedMesh ref={doors} args={[undefined, undefined, 40]} frustumCulled={false}>
         <boxGeometry args={[0.907, 2.31, 0.09]} />
-        <meshStandardMaterial color="#abb5bd" metalness={0.7} roughness={0.29} />
+        <meshStandardMaterial color="#665046" metalness={0.73} roughness={0.33} />
       </instancedMesh>
     </>
   )
@@ -100,127 +137,152 @@ export function glazing(b: Draw, w: number, d: number, h: number) {
   )
 }
 function lobby(b: Draw, cut: boolean) {
+  const bronze = '#3b302a',
+    armor = '#7d7064',
+    darkBronze = '#211b18'
   for (let i = -30; i <= 30; i += 4)
-    for (let j = -24; j <= 24; j += 4)
-      b.box(i, -0.06, j, 4, 0.12, 4, 'white', 'marble', false, i % 8 === 2 ? pi : 0)
-  for (let i = -28; i <= 28; i += 4) b.box(i, 0.007, 0, 0.034, 0.014, 52, '#c9a762', 'metal')
+    for (let j = -25; j <= 25; j += 2) {
+      b.box(i, -0.07, j, 3.998, 0.14, 1.997, '#f8eee6', 'travertine', false, (i + j) % 4 ? 0 : pi)
+    }
   glazing(b, 64, 52, 6.85)
   if (!cut) {
-    for (const side of [-1, 1]) {
-      for (let x = 0; x < 46; x++)
-        b.box(side * (5.65 + x * 0.212), 6.48, 15, 0.119, 0.32, 19, '#bca285', 'wood')
-      b.box(side * 5.5, 6.39, 15, 0.054, 0.098, 19, 'white', 'lit#ffda9a')
-      for (const j of [-1, 1]) {
-        const x = side * 16.2,
-          z = 17 + j * 5
-        b.cyl(x, 3.35, z, 0.55, 6.7, 'white', 'marble', true)
-        b.cyl(x, 0.205, z, 0.59, 0.41, '#a17d4f', 'metal')
-        b.cyl(x, 6.28, z, 0.61, 0.18, '#c89f5d', 'metal')
-        b.cyl(x, 6.4, z, 0.62, 0.044, 'white', 'lit#ffd98a')
-        b.shade(x, 0, z, 3.5, 3.5)
+    b.box(0, 5.09, 0, 64, 0.26, 52, '#ebdfd0')
+    for (let x = -30; x <= 30; x += 3) {
+      b.box(x, 4.948, 0, 0.201, 0.032, 51.8, '#231f19')
+      b.box(x + 1.48, 4.956, 0, 0.012, 0.013, 51.8, '#796b5f')
+      for (let i = -23; i < 26; i += 3) {
+        b.cyl(x, 4.932, i, 0.078, 0.043, armor, 'metal')
+        b.cyl(x, 4.909, i, 0.049, 0.014, 'white', 'lit#ffdfaf')
       }
     }
-    for (let j = 0; j < 37; j++) {
-      const angle = j * 2.4,
-        r = Math.sqrt(j / 37) * 3.86,
-        x = Math.cos(angle) * r,
-        z = 17 + Math.sin(angle) * r * 0.64
-      const y = 4.38 + Math.sin(j * 0.57) * 0.7
-      b.cyl(x, (6.67 + y) * 0.5, z, 0.009, 6.67 - y, '#90744b', 'metal')
-      b.cyl(x, y, z, 0.068, 0.42, '#c69f62', 'metal')
-      b.orb(x, y - 0.295, z, 0.255, 0.255, 0.255, 'white', 'lit#ffddab')
-      b.orb(x, y - 0.275, z, 0.426, 0.426, 0.426, '#ebca90', 'glass')
-    }
-    b.box(0, 6.83, 0, 64, 0.3, 52, '#dbcbb3')
-    for (let x = -30; x <= 30; x += 3) b.box(x, 6.64, 0, 0.087, 0.09, 51, 'white', 'lit#ffdea4')
+    for (let x = -28; x <= 28; x += 8)
+      for (let i = 0; i < 3; i++) b.box(x + i * 0.083, 4.943, 20, 0.047, 0.04, 8, '#423931')
   }
   for (const s of [-1, 1]) {
-    for (const z of [-16, 1, 17]) {
-      lounge(b, s * 21, z)
-      b.cyl(s * 25, 0.56, z, 0.81, 1.12, 'white', 'stone', true)
-      tree(b, s * 25, 1.11, z, 4.5)
+    for (const z of [-16, 0, 18]) {
+      lounge(b, s * 22, z)
+      b.cyl(s * 25, 0.5, z, 0.612, 1, '#433c38', 'stone', true)
+      tree(b, s * 25, 1, z, 3.46)
     }
-    b.wall(18.6 * s, 1.45, 12, 26.8, 2.9, 0.18, '#889ba5', 'glass')
-    for (let x = 6; x < 32; x += 2) b.box(s * x, 1.45, 12, 0.085, 2.9, 0.11, metal)
-  }
-  b.at(-10, 0, 16, 0, () => {
-    b.shade(0, 0, 0, 10.78, 2.96)
-    b.wall(0, 3.3, -3.54, 10.72, 6.6, 0.38, '#49382b')
-    for (let i = -46; i <= 46; i++) b.box(i * 0.114, 3.3, -3.28, 0.073, 6.6, 0.138, '#af845c', 'wood')
-    b.box(0, 3.39, -3.11, 7.117, 5.44, 0.257, 'white', 'marble')
-    for (const side of [-1, 1]) {
-      b.box(side * 3.59, 3.35, -3.1, 0.033, 5.55, 0.143, 'white', 'lit#ffdfaa')
-      b.box(side * 3.64, 3.36, -3.08, 0.036, 5.67, 0.18, '#ccaa70', 'metal')
-      b.cyl(4.37 * side, 0.436, -0.39, 0.487, 0.87, '#756653', 'stone', true)
-      tree(b, 4.37 * side, 0.875, -0.39, 3.42, true, true)
+    b.wall(20 * s, 2.44, 12, 24, 4.88, 0.24, '#b3a08b', 'stone')
+    for (let j = 0; j < 10; j++)
+      for (let i = 0; i < 4; i++) {
+        b.box(s * (9.2 + 2.4 * j), 0.6 + i * 1.2, 12.144, 2.392, 1.193, 0.048, '#fff4ec', 'stone')
+      }
+    b.box(s * 20, 4.855, 12.27, 24, 0.061, 0.155, 'white', 'lit#ffd49a')
+    b.box(s * 20, 0.075, 12.182, 24, 0.15, 0.05, bronze, 'steel')
+    b.sign(s < 0 ? 'L29' : 'L16', s * 8.5, 2.15, 12.19, 0.377, 0.257, 'transparent', '#29221b')
+    b.sign(s < 0 ? 'L17' : 'L01', s * 8.5, 1.89, 12.19, 0.377, 0.257, 'transparent', '#29221b')
+    for (const x of [3.45, 7.97]) {
+      b.wall(s * x, 1.895, 12, 0.36, 3.79, 0.61, bronze, 'steel')
+      b.box(s * x, 1.92, 12.323, 0.37, 3.84, 0.071, darkBronze, 'metal')
     }
-    b.sign('T H E   H A L L M A R K', 0, 3.45, -2.963, 5.44, 0.69, 'transparent', '#694625')
-    b.box(0, 1.185, 0, 6.07, 0.053, 0.867, '#ffebcf', 'marble')
-    b.box(0, 0.168, 0.422, 6, 0.029, 0.025, 'white', 'lit#ffc780')
-    b.wall(0, 0.58, 0, 6, 1.16, 0.8, 'white', 'marble')
-    b.box(0, 0.26, 0.41, 6, 0.12, 0.055, '#b79754', 'metal')
-    for (const s of [-1, 1]) {
-      b.cyl(3 * s, 0.58, 0, 0.4, 1.16, 'white', 'marble', true)
-      b.at(s * 1.37, 0, -0.67, pi, () => {
-        station(b, 0, 0, 0, true)
-        b.box(0, 0.74, 0, 1.97, 0.07, 0.71, tan)
-        b.box(0.79, 0.83, 0, 0.19, 0.13, 0.24, dark)
-        b.orb(0.84, 0.94, 0, 0.073, 0.07, 0.26, '#1d2e33')
-      })
-    }
-    b.box(0, 0.356, 0.409, 6, 0.02, 0.039, '#cfa05d', 'metal')
-    for (const side of [-1, 1]) {
-      for (let i = 0; i < 14; i++)
-        b.box(side * (2.235 + i * 0.056), 0.75, 0.414, 0.024, 0.765, 0.036, '#b79964', 'metal')
-      b.cyl(4.37 * side, 0.839, -0.39, 0.492, 0.026, '#c19854', 'metal')
-      b.shade(4.37 * side, 0, -0.39, 2.46, 2.46)
-    }
-    b.at(-2.57, 1.212, 0, 0, () => {
-      b.cyl(0, 0.15, 0, 0.12, 0.3, '#907e65', 'metal')
-      b.orb(0, 0.15, 0, 0.31, 0.234, 0.31, '#bda67a', 'metal')
-      for (let i = 0; i < 9; i++) {
-        const x = Math.sin(i * 2.4) * 0.22,
-          z = Math.cos(i * 2.4) * 0.15,
-          y = 0.54 + 0.28 * Math.sin(i * 0.91) ** 2
-        b.beam([0, 0.24, 0], [x, y, z], 0.007, '#4c6e44')
-        for (let j = 0; j < 5; j++)
-          b.orb(
-            x + 0.049 * Math.sin(j * 1.26),
-            y + 0.047 * Math.cos(j * 1.26),
-            z,
-            0.073,
-            0.083,
-            0.061,
-            '#fff7ea',
+    b.box(s * 5.71, 3.739, 10.19, 4.3, 0.151, 4.11, '#40332c', 'metal')
+    b.box(s * 5.71, 3.79, 12.27, 4.41, 0.18, 0.2, bronze, 'metal')
+    for (const x of [3.78, 7.62]) b.box(s * x, 3.65, 10.2, 0.038, 0.055, 4.22, 'white', 'lit#ffdb9a')
+    // Satin metal gates with sloping scanner housings and hinged glass leaves.
+    for (let i = 0; i < 4; i++) {
+      const x = s * (3.861 + i * 1.23)
+      b.shade(x, 0, 13.2, 0.91, 3.7)
+      for (const z of [12.36, 14.04]) {
+        b.cyl(x, 0.512, z, 0.119, 1.02, '#c4b8a7', 'steel', true)
+        b.cyl(x, 0.075, z, 0.121, 0.15, armor, 'metal')
+        b.shape('bevel', [x, 1.03, z], [0.226, 0.085, 0.232], armor, 'steel', [0.22, 0, 0])
+      }
+      b.wall(x, 0.915, 13.2, 0.227, 0.21, 1.62, bronze, 'metal')
+      b.box(x, 0.522, 13.2, 0.042, 0.605, 1.62, '#b8aaa1', 'glass')
+      b.shape('bevel', [x, 1.056, 13.2], [0.242, 0.087, 1.59], darkBronze, 'shiny')
+      b.shape('bevel', [x, 1.096, 13.85], [0.177, 0.027, 0.293], '#12262b', 'shiny', [0.094, 0, 0])
+      b.box(x, 1.113, 13.733, 0.114, 0.005, 0.022, 'white', i === 0 ? 'lit#e64e32' : 'lit#77deb6')
+      for (let k = 0; k < 36; k++)
+        if (Math.sin(k * 87) > 0.1)
+          b.box(
+            x + ((k % 6) - 2.5) * 0.015,
+            1.114,
+            13.753 + Math.floor(k / 6) * 0.014,
+            0.013,
+            0.005,
+            0.012,
+            'white',
           )
-        b.orb(x, y, z + 0.029, 0.036, 0.036, 0.031, '#d59838')
+    }
+  }
+  b.wall(0, 1.93, 12, 6.59, 3.86, 0.24, bronze)
+  b.box(0, 1.89, 12.16, 6.43, 3.78, 0.075, 'white', 'goldWash')
+  for (let j = -16; j <= 16; j++) {
+    b.box(j * 0.197, 1.91, 12.34, 0.072, 3.82, 0.316, '#2b2623', 'metal')
+    b.box(j * 0.197, 1.91, 12.506, 0.05, 3.82, 0.023, '#514943', 'steel')
+  }
+  if (!cut) {
+    b.box(0, 4.376, 12.14, 16.28, 1.16, 0.48, 'white', 'goldWash')
+    for (let j = -41; j <= 41; j++) b.box(j * 0.196, 4.391, 12.493, 0.066, 1.132, 0.218, bronze, 'metal')
+    b.box(0, 3.788, 12.528, 16.3, 0.175, 0.265, darkBronze, 'metal')
+    b.box(0, 4.92, 12.473, 16.3, 0.036, 0.12, 'white', 'lit#ffe1ad')
+  }
+  identity(b, 0, 2.31, 12.555, 1.93, true)
+  for (const s of [-1, 1]) {
+    b.at(2.585 * s, 0, 13.34, 0, () => {
+      b.shade(0, 0, 0, 2.35, 2.22)
+      b.cyl(0, 0.279, 0, 0.303, 0.558, '#2b2923', 'metal', true)
+      b.cyl(0, 0.566, 0, 0.31, 0.04, '#312b24')
+      const r = random(s === 1 ? 3933 : 814)
+      for (let j = 0; j < 13; j++) {
+        const x = (r() - 0.5) * 0.59,
+          z = (r() - 0.5) * 0.54,
+          h = 1.19 + r() * 0.97
+        b.beam([x * 0.31, 0.56, z * 0.31], [x, h, z], 0.019, '#564636', 'matte')
+        for (let i = 0; i < 26; i++) {
+          const a = 2.4 * i + r(),
+            tilt = (r() - 0.74) * 1.53,
+            length = 0.31 + r() * 0.27
+          b.at(x, h - i * 0.012, z, a, () =>
+            b.shape(
+              'blade',
+              [0, Math.sin(tilt) * length * 0.5, Math.cos(tilt) * length * 0.5],
+              [0.081, length, length * 0.91],
+              ['#374723', '#788643', '#435b2f', '#6c7937'][i % 4],
+              'botanical',
+              [pi / 2 - tilt, 0, 0],
+            ),
+          )
+        }
       }
     })
-  })
-  for (let j = -3; j <= 2; j++) {
-    const x = j * 2 + 1
-    b.wall(x, 0.53, 12, 0.36, 1.06, 1.93, metal, 'metal')
-    b.box(x, 1.08, 12, 0.33, 0.06, 1.76, dark)
-    b.box(x, 1.12, 12, 0.08, 0.036, 1.65, 'white', j === 2 ? 'lit#ff4525' : 'lit#26e695')
-    b.sign('myPORT', x, 0.91, 12.98, 0.32, 0.13)
-    for (let k = 0; k < 36; k++)
-      if (Math.sin(k * 87) > 0.1)
-        b.box(
-          x + ((k % 6) - 2.5) * 0.034,
-          1.126,
-          12.6 + Math.floor(k / 6) * 0.034,
-          0.03,
-          0.015,
-          0.03,
-          'white',
-        )
   }
+  b.at(0, 0, 15.42, 0, () => {
+    b.shade(0, 0, 0, 6.8, 2.22)
+    b.shade(0, 0.001, 0, 5.5, 1.668)
+    b.wall(0, 0.524, 0, 3.714, 0.935, 0.679, '#342e27')
+    b.box(0, 0.082, 0.412, 3.64, 0.035, 0.066, 'white', 'lit#ffdd98')
+    for (const [x, w, y, h] of [
+      [-1.581, 0.613, 0.63, 1.083],
+      [-0.796, 0.943, 0.79, 0.76],
+      [-0.236, 0.157, 0.79, 0.76],
+      [-0.716, 1.111, 0.247, 0.32],
+      [0.488, 1.27, 0.548, 0.921],
+      [1.515, 0.771, 0.63, 1.083],
+    ]) {
+      b.box(x, y, 0.327, w - 0.006, h - 0.006, 0.161, '#f8edde', 'breccia')
+    }
+    b.box(0.49, 1.079, 0.318, 1.27, 0.129, 0.191, '#3c3430', 'steel')
+    b.box(0.49, 1.158, 0.278, 1.3, 0.038, 0.31, bronze, 'metal')
+    for (const s of [-1, 1]) {
+      b.box(s * 1.812, 0.632, -0.24, 0.17, 1.088, 0.965, 'white', 'breccia')
+      b.box(s * 1.815, 1.18, -0.19, 0.196, 0.036, 1.102, 'white', 'breccia')
+      b.at(s * 0.569, 0, -0.54, pi, () => {
+        b.box(0, 0.74, 0, 1.05, 0.067, 0.715, '#745944', 'wood')
+        b.cyl(0, 0.936, -0.181, 0.024, 0.32, metal, 'metal')
+        b.shape('bevel', [0, 1.151, -0.145], [0.55, 0.31, 0.062], '#242426', 'matte', [-0.072, 0, 0])
+        b.shape('plane', [0, 1.151, -0.111], [0.523, 0.285, 1], 'white', 'document', [-0.072, 0, 0])
+        b.box(0, 0.795, 0.133, 0.39, 0.031, 0.14, dark)
+        chair(b, 0, 0.717, pi)
+      })
+    }
+  })
   for (let j = -1; j <= 1; j += 2) {
     b.cyl(j * 3, 1.6, 26, 0.057, 3.2, metal, 'metal', true)
     b.cyl(j * 3, 3.26, 26, 1.11, 0.1, metal, 'metal')
   }
-  b.sign('LOW ZONE     ↑     HIGH ZONE   →', 0, 3.4, 11.9, 6, 0.54)
-  for (const side of [-1, 1]) b.cyl(side * 2.67, 5.05, 11.9, 0.018, 3.21, dark)
   b.box(0, 3.4, 26, 8, 0.34, 0.26, '#b18854', 'metal')
   for (const x of [-4, -2, 2, 4]) b.box(x, 3.26, 26, 0.093, 6.59, 0.13, '#48392d', 'metal')
   b.box(0, 5.04, 26, 7.96, 3.12, 0.059, 'white', 'glass')
@@ -239,7 +301,10 @@ function MarbleReflection() {
     const mat = m.material as T.ShaderMaterial
     mat.transparent = true
     mat.depthWrite = false
-    mat.fragmentShader = mat.fragmentShader.replace('blendOverlay( base.rgb, color ), 1.0', 'base.rgb, .19')
+    mat.fragmentShader = mat.fragmentShader.replace(
+      'blendOverlay( base.rgb, color ), 1.0',
+      'base.rgb, .235',
+    )
     m.rotation.x = -pi / 2
     m.position.y = 0.006
     m.raycast = () => {}
@@ -271,10 +336,10 @@ export function Lobby({ cut }: { cut: boolean }) {
     <>
       {!cut && <MarbleReflection />}
       <Model make={(b) => lobby(b, cut)} deps={[cut]} />
-      <group ref={panes} position-z={12}>
-        {Array.from({ length: 5 }, (_, j) => (
-          <mesh position={[j * 2 - 4, 0.88, 0]} key={j}>
-            <boxGeometry args={[1.6, 0.82, 0.09]} />
+      <group ref={panes} position-z={13.24}>
+        {Array.from({ length: 6 }, (_, j) => (
+          <mesh position={[(j < 3 ? 1 : -1) * (4.476 + (j % 3) * 1.23), 0.68, 0]} key={j}>
+            <boxGeometry args={[1.03, 0.752, 0.046]} />
             <meshStandardMaterial transparent opacity={0.42} color="#71a1b5" />
           </mesh>
         ))}

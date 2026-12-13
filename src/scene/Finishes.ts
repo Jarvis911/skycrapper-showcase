@@ -25,23 +25,59 @@ export function surface(type: string) {
     const wood = type === 'wood',
       marble = type === 'marble',
       rug = type === 'carpet'
-    const base = marble
-      ? [226, 218, 204]
-      : wood
-        ? [195, 151, 107]
-        : rug
-          ? [120, 120, 114]
-          : type === 'steel'
-            ? [206, 211, 212]
-            : type === 'stone'
-              ? [203, 199, 190]
-              : [232, 231, 224]
+    const base =
+      type === 'screed'
+        ? [137, 142, 143]
+        : type === 'travertine'
+          ? [209, 187, 166]
+          : type === 'breccia'
+            ? [224, 218, 201]
+            : marble
+              ? [226, 218, 204]
+              : wood
+                ? [195, 151, 107]
+                : rug
+                  ? [120, 120, 114]
+                  : type === 'steel'
+                    ? [206, 211, 212]
+                    : type === 'stone'
+                      ? [203, 199, 190]
+                      : [232, 231, 224]
     for (let y = 0; y < 512; y++) {
       const band = r()
       for (let x = 0; x < 512; x++) {
         const i = (512 * y + x) * 4
         let light = 0
-        if (wood) {
+        if (type === 'foil') {
+          const v = y + noise(x * 0.013, y * 0.016) * 26
+          light =
+            45 * noise(x * 0.011, v * 0.172) +
+            57 * noise(x * 0.16, v * 0.12) +
+            32 * noise(x * 0.51, v * 0.71) +
+            32 * Math.sin(0.049 * v) +
+            12 * (r() - 0.5)
+        } else if (type === 'screed') {
+          light = 7 * noise(x * 0.011, y * 0.017) + 7 * noise(x * 0.04, y * 0.04) + 12 * (r() - 0.5)
+          if (x % 64 === 0 || y % 64 === 0) light -= 27
+          if (r() < 0.001) light += 66
+        } else if (type === 'travertine') {
+          const v = y + 0.018 * x + noise(x * 0.005, y * 0.02) * 4
+          light =
+            9 * noise(x * 0.006, v * 0.6) +
+            13 * noise(x * 0.004, v * 0.106) +
+            15 * noise(x * 0.002, v * 0.045) +
+            5 * (r() - 0.5)
+          light -= Math.max(0, noise(x * 0.018, v * 0.12) - 0.285) * 65
+        } else if (type === 'breccia') {
+          const dr = noise(x * 0.086, y * 0.05) * 5
+          light =
+            noise(x * 0.071, y * 0.069) * 29 +
+            noise(x * 0.85, y * 0.61) * 21 +
+            noise(x * 0.021, y * 0.035) * 29 -
+            31 * Math.exp(-Math.abs(noise((x + dr) * 0.032, y * 0.027)) * 63) +
+            r() * 16 -
+            9
+        } else if (wood) {
           const yy = y + noise(x * 0.006, y * 0.02) * 8 + noise(x * 0.018, y * 0.034) * 1.6
           light =
             12 * noise(x * 0.01, yy * 0.28) +

@@ -21,6 +21,8 @@ if (start === 'cutaway' || start === 'walk') {
 const level = Number(params.get('floor'))
 if (Number.isInteger(level) && level >= -3 && level <= 30 && level !== 0) initial.floor = level
 if (initial.floor < 0 && initial.mode === 'City Orbit') initial.mode = 'Cutaway'
+if (params.get('layout') === 'bare') initial.layout = 'Bare Shell'
+if (params.get('layout') === 'cowork') initial.layout = 'Co-working'
 startRoom(params.get('room'), initial)
 function App() {
   const [view, set] = useState(initial)
@@ -55,7 +57,7 @@ function App() {
           <TheMettAndGS25 time={view.time} walk={view.mode === 'Walkthrough'} />
         )}
         {view.mode === 'Walkthrough' && view.floor > 1 && (
-          <group position={[-65, 0, -8]}>
+          <group position={[0, 0, 77]} rotation-y={Math.PI}>
             <Curtain mett time={view.time} />
           </group>
         )}

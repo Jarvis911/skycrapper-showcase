@@ -62,7 +62,11 @@ try {
   await icon('Collapse panel')
   await icon('Measure')
   await seen('Select two points')
+  await page.evaluate(
+    () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve(true)))),
+  )
   await page.mouse.click(341, 370)
+  await seen('Select the second point')
   console.log(await page.locator('.hint').innerText())
   await page.mouse.click(416, 349)
   console.log(await page.locator('.hint').innerText())
@@ -99,6 +103,9 @@ try {
   await page.waitForTimeout(3500)
   assert.deepEqual(failures, [])
   console.log('Checks passed')
+} catch (error) {
+  await page.screenshot({ path: '/tmp/hallmark-test-error.jpg', timeout: 30000 }).catch(() => {})
+  throw error
 } finally {
   await browser.close()
 }

@@ -7,10 +7,10 @@ import { act, actions, height, liftX, zone, serves, type View, type Patch } from
 import { type Block, pi, type V } from '../scene/kit'
 const points: Record<string, V> = {
   'Main entrance': [0, 41, 0],
-  Reception: [-6.8, 23, 0.414],
+  Reception: [-0.44, 22.14, -0.044],
   Elevators: [1.33, 7.45, 0],
-  GS25: [-65, 17, 0],
-  'Ba Son Bridge': [65, -34, -0.45],
+  GS25: [0, 51, pi],
+  'Ba Son Bridge': [141, -47, -0.655],
   'Sky Terrace Café': [1.5, 16.36, 0.288],
   Workstations: [0, 17.65, -1.11],
   Boardroom: [-15.1, -11.34, 0.23],
@@ -97,7 +97,7 @@ export function CameraRig({ view: v, patch }: { view: View; patch: Patch }) {
       const selectedLift = v.floor < 0 ? 17 : v.floor > 28 ? 19 : v.floor > 15 ? 8 : 5
       const [x, z, a] =
         pending === 'Elevators'
-          ? [liftX(selectedLift), selectedLift >= 10 ? -7.22 : 7.22, selectedLift >= 10 ? pi : 0]
+          ? [liftX(selectedLift), selectedLift >= 10 ? -7.22 : 7.22, selectedLift >= 10 ? pi - 1.13 : 1.13]
           : points[pending] ||
             (v.floor < 0
               ? [0, 14, 0]
@@ -105,10 +105,12 @@ export function CameraRig({ view: v, patch }: { view: View; patch: Patch }) {
                 ? points['Main entrance']
                 : v.floor === 5
                   ? [0, 21, 0]
-                  : [0, 17.65, -1.11])
+                  : v.layout === 'Bare Shell'
+                    ? [-15, 12.91, -1.51]
+                    : [0, 17.65, -1.11])
       pending = ''
       yaw.current = a
-      pitch.current = v.floor === 1 ? 0.036 : -0.105
+      pitch.current = v.floor === 1 ? 0.036 : v.layout === 'Bare Shell' ? 0.073 : -0.105
       camera.position.set(x, base + 1.63, z)
       if (arriving !== -1) {
         const i = arriving
@@ -123,9 +125,9 @@ export function CameraRig({ view: v, patch }: { view: View; patch: Patch }) {
       camera.rotation.set(0, yaw.current, 0, 'YXZ')
     } else if (orbit.current) {
       const target = orbit.current.target
-      target.set(0, city ? 63 : base + 0.6, 0)
+      target.set(0, city ? 60.5 : base + 0.6, 0)
       const ratio = size.width / size.height
-      const pos = city ? new T.Vector3(148, 23, 220) : new T.Vector3(43, 69, 65)
+      const pos = city ? new T.Vector3(-227, 38, -143) : new T.Vector3(43, 69, 65)
       const distance =
         pos.length() * Math.max(1, (city ? 0.7 : 1.25) / ratio) * (size.width <= 800 ? 1.17 : 1)
       camera.position.copy(pos.setLength(distance)).add(target)
@@ -181,7 +183,7 @@ export function CameraRig({ view: v, patch }: { view: View; patch: Patch }) {
       )
       if (city && !v.measure) {
         const hit = ray.ray.intersectBox(
-          new T.Box3(new T.Vector3(-25, 0, -20), new T.Vector3(25, 130, 20)),
+          new T.Box3(new T.Vector3(-27.5, 0, -17.5), new T.Vector3(27.5, 130, 17.5)),
           new T.Vector3(),
         )
         if (hit) {
@@ -255,8 +257,12 @@ export function CameraRig({ view: v, patch }: { view: View; patch: Patch }) {
     scene.updateMatrixWorld(true)
     scene.traverse((o) => {
       if (o.userData.blocks && o.parent?.name !== 'traffic') {
-        const { x, z } = o.getWorldPosition(new T.Vector3())
-        for (const [a, b, c, d] of o.userData.blocks) list.push([a + x, b + z, c + x, d + z])
+        for (const [a, b, c, d] of o.userData.blocks) {
+          const bounds = new T.Box3(new T.Vector3(a, 0, b), new T.Vector3(c, 0, d)).applyMatrix4(
+            o.matrixWorld,
+          )
+          list.push([bounds.min.x, bounds.min.z, bounds.max.x, bounds.max.z])
+        }
       }
     })
     blocks.current = list
@@ -304,9 +310,12 @@ export function CameraRig({ view: v, patch }: { view: View; patch: Patch }) {
       }
     }
     if (city && v.labels && !v.measure) {
-      label('mett-tag', new T.Vector3(-70, 94, 4))
-      label('bridge-tag', new T.Vector3(69, 23, -84))
-      label('floor-tag', new T.Vector3(v.floor < 5 ? 32 : 25, height(v.floor) + 2, v.floor < 5 ? 26 : 20))
+      label('mett-tag', new T.Vector3(0, 94, 77))
+      label('bridge-tag', new T.Vector3(161, 40, -84))
+      label(
+        'floor-tag',
+        new T.Vector3(v.floor < 5 ? -32 : -27.5, height(v.floor) + 2, v.floor < 5 ? -26 : -17.5),
+      )
     }
     if (dots.length === 2) label('length-tag', dots[0].clone().lerp(dots[1], 0.5))
     if (!walk) {
@@ -331,10 +340,15 @@ export function CameraRig({ view: v, patch }: { view: View; patch: Patch }) {
       fn = () => goTo('Elevators', f, patch)
     }
     if (f === 1) {
-      motion.store = T.MathUtils.damp(motion.store, near(-65, 9.5, 4) ? 1 : 0, 6, delta)
+      motion.store = T.MathUtils.damp(motion.store, near(0, 59.5, 4) ? 1 : 0, 6, delta)
       motion.entry = T.MathUtils.damp(motion.entry, near(0, 26, 5) ? 1 : 0, 6, delta)
       motion.gate = T.MathUtils.damp(motion.gate, access.current ? 1 : 0, 6, delta)
-      if (!access.current && Math.abs(pos.x) < 6 && Math.abs(pos.z - 12) < 3) {
+      if (
+        !access.current &&
+        Math.abs(pos.x) > 3.5 &&
+        Math.abs(pos.x) < 7.89 &&
+        Math.abs(pos.z - 13.24) < 3
+      ) {
         message = 'Scan myPORT pass'
         fn = () => {
           access.current = true
@@ -389,11 +403,12 @@ export function CameraRig({ view: v, patch }: { view: View; patch: Patch }) {
         if (Math.abs(z - 26) < 0.35 && Math.abs(x) > 1.9 && Math.abs(x) < 4.19) return false
         if (
           x < -104 ||
-          x > 70 ||
-          Math.abs(z) > 68 ||
-          (Math.abs(x) < 6 && Math.abs(z - 12) < 0.27 && motion.gate < 0.68) ||
+          x > 160 ||
+          z < -68 ||
+          z > 98 ||
+          (Math.abs(x) < 8.1 && Math.abs(x) > 3.45 && Math.abs(z - 13.24) < 0.27 && motion.gate < 0.68) ||
           (Math.abs(z - 26) < 0.28 && Math.abs(x) < 2 && motion.entry < 0.56) ||
-          (Math.abs(z - 9.5) < 0.23 && Math.abs(x + 65) < 1.8 && motion.store < 0.5)
+          (Math.abs(z - 59.5) < 0.23 && Math.abs(x) < 1.8 && motion.store < 0.5)
         )
           return false
       } else if (Math.abs(x) > (f <= 5 ? 31.7 : 24.68) || Math.abs(z) > (f <= 5 ? 25.65 : 19.7))

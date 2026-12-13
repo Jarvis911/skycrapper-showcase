@@ -1,3 +1,4 @@
+import { riverfront } from './ThuThiem'
 import { updateField, addIndoorLighting } from './LightField'
 import { sunVector } from './CurtainGlass'
 import * as T from 'three'
@@ -17,11 +18,11 @@ uniform float warmth;uniform vec3 sun;varying vec3 dir;
 float n(vec2 p){return texture2D(noiseMap,p/256.).r;}
 void main(){
 vec3 d=normalize(dir);float h=max(0.,d.y);
-vec2 uv=vec2(1.,1.5)*d.xz/(h+.035);
+vec2 uv=vec2(1.,1.5)*d.xz/(h+.091);
 float f=.5*n(uv*2.)+.25*n(uv*4.)+.125*n(uv*9.)+.065*n(uv*20.)+.035*n(uv*48.);
-float cloud=smoothstep(.48,.72,f)*smoothstep(.015,.18,h);
+float cloud=smoothstep(.425,.655,f)*smoothstep(.015,.18,h);
 float s=max(0.,dot(d,sun));
-vec3 col=mix(horizon,air,1.-exp(-6.*h));
+vec3 col=mix(horizon,air,1.-exp(-8.*h));
 col=mix(col,horizon*1.34,cloud*.8);
 col+=warmth*(1.-night)*vec3(.98,.34,.095)*pow(s,5.)*exp(-4.*abs(h-.095));
 col*=1.-.12*smoothstep(.06,.3,h);
@@ -43,10 +44,10 @@ float bridge=(-85.-v.z)/ray.z;
 if(bridge>0.&&bridge*ray.y<12.) col*=.54;
 float py=bridge*ray.y-1.85;
 float px=v.x+ray.x*bridge;
-if(bridge>0.&&py>9.&&py<113.&&abs(px-(91.-27.*pow((py-9.)/104.,2.)))<4.) col=mix(col,vec3(.53,.64,.71),.43);
+if(bridge>0.&&py>9.&&py<113.&&abs(px-(181.-27.*pow((py-9.)/104.,2.)))<4.) col=mix(col,vec3(.53,.64,.71),.43);
 if(bridge>0.&&abs(py-8.)<2.) col+=night*vec3(.05,.36,.68);
 col+=pow(max(0.,dot(ray,sun)),220.)*vec3(2.,1.55,.9)*(1.-night);
-float bank=(306.-v.x)/ray.x;
+float bank=(396.-v.x)/ray.x;
 if(bank>0.&&bank*ray.y<n(vec2(floor((v.z+ray.z*bank)*.067),1.))*91.)col*=.78;
 col*=.77+.25*a;col+=pow(max(0.,a-.38),9.)*vec3(.37,.47,.53)*(1.-night);
 col=mix(col,horizon,smoothstep(230.,920.,distance(cameraPosition,v)));
@@ -69,7 +70,7 @@ function skyline(b: Draw, night: boolean) {
   for (let i = 0; i < 840; i++) {
     const x = r() * 1760 - 880,
       z = r() * 1760 - 880
-    if ((x > 64 && x < 312) || (Math.abs(x) < 280 && Math.abs(z) < 340)) continue
+    if (Math.abs(z + 85) < 26 || (x > 156 && x < 402) || (Math.abs(x) < 280 && Math.abs(z) < 340)) continue
     const h = 10 + r() ** 3 * 96,
       w = r() * 28 + 13,
       d = r() * 19 + 18
@@ -96,9 +97,9 @@ function skyline(b: Draw, night: boolean) {
     b.box(x + 1, h + 1, z, w * 0.43, 1.8, d * 0.34, '#949188')
   }
   for (let i = 0; i < 3; i++) {
-    const x = [-390, 330, 368][i],
-      z = [-602, -183, 71][i],
-      h = [177, 194, 210][i]
+    const x = [-390, 469, 502][i],
+      z = [-602, -82, 164][i],
+      h = [177, 141, 136][i]
     for (let j = 0; j < h; j += 4) {
       if (!i) {
         const radius = 14 + 12 * Math.sin(j * 0.014)
@@ -106,7 +107,7 @@ function skyline(b: Draw, night: boolean) {
         b.cyl(x, j + 2, z, radius + 0.25, 0.46, '#d2d6d5')
         if (j === 176) b.cyl(x + 19, j, z, 19, 3, '#8198a4')
       } else {
-        b.box(x, j, z, 39, 4, 34, '#396278', 'shiny')
+        b.box(x, j, z, 39, 4, 34, '#396278', 'skyline2')
         b.box(x, j + 1.9, z, 39.5, 0.32, 34.5, '#b7c1ba')
       }
     }
@@ -114,10 +115,10 @@ function skyline(b: Draw, night: boolean) {
 }
 function streets(b: Draw) {
   const r = random(121)
-  b.box(-458, -2, 0, 1060, 3.8, 2000, '#e1e2dc', 'streets')
-  b.box(670, -2, 0, 740, 3.8, 2000, '#e1e2dc', 'streets')
-  b.box(-38, -0.12, 0, 151, 0.22, 128, '#c7bda9', 'stone')
-  b.wall(71, -0.79, 0, 1, 2, 1000, '#bdb8ae')
+  b.box(-413, -2, 0, 1150, 3.8, 2000, '#e1e2dc', 'streets')
+  b.box(715, -2, 0, 650, 3.8, 2000, '#e1e2dc', 'streets')
+  b.box(-2, -0.12, 28, 80, 0.22, 161, '#c7bda9', 'stone')
+  b.wall(161, -0.79, 0, 1, 2, 1000, '#bdb8ae')
   const road = (x: number, z: number, a: number, len: number) =>
     b.at(x, 0, z, a, () => {
       b.box(0, -0.06, 0, 19, 0.131, len, '#495258')
@@ -129,11 +130,12 @@ function streets(b: Draw) {
       }
     })
   road(47, 0, 0, 985)
-  road(-111, 0, 0, 800)
-  road(-110, 59, pi / 2, 292)
+  road(-51, 0, 0, 800)
+  road(-110, 119, pi / 2, 292)
   road(-110, -60, pi / 2, 292)
   for (const z of [-48, 48]) for (let x = 38; x < 57; x++) b.box(x, 0.03, z, 0.48, 0.04, 4, '#e4e2d8')
   for (let i = -300; i < 350; i += 12) {
+    if (Math.abs(i + 85) < 13) continue
     lamp(b, 37, i)
     if (i % 24 === 0) lamp(b, -101, i)
     tree(b, 47, 0.15, i, 5 + r() * 2, false, true)
@@ -146,22 +148,24 @@ function streets(b: Draw) {
   for (let z = -170; z < 300; z += 10)
     for (let x = -226; x < 40; x += 10) {
       if (
-        Math.abs(z - 58) < 10 ||
+        Math.abs(z + 85) < 18 ||
+        Math.abs(z - 119) < 10 ||
         Math.abs(z + 60) < 10 ||
-        Math.abs(x + 111) < 9 ||
-        (Math.abs(z) < 46 && x > -103 && x < 33)
+        Math.abs(x + 51) < 9 ||
+        (z > -46 && z < 110 && x > -44 && x < 33)
       )
         continue
       if (r() < 0.54) tree(b, x + r() * 4, 0, z + r() * 4, 5 + r() * 9, false)
     }
-  for (let i = 0; i < 120; i++) tree(b, 307 + r() * 56, 0, r() * 850 - 425, 7 + r() * 12, false)
+  for (let i = 0; i < 120; i++) tree(b, 397 + r() * 56, 0, r() * 850 - 425, 7 + r() * 12, false)
   for (let j = 0; j < 185; j++) {
     const x = r() * 235 - 206,
       z = r() * 528 - 264
     if (
-      (Math.abs(z) < 93 && x > -124) ||
-      Math.abs(x + 111) < 13 ||
-      Math.abs(z - 59) < 12 ||
+      (Math.abs(z) < 170 && x > -124) ||
+      Math.abs(x + 51) < 13 ||
+      Math.abs(z + 85) < 22 ||
+      Math.abs(z - 119) < 12 ||
       Math.abs(z + 60) < 12
     )
       continue
@@ -170,6 +174,17 @@ function streets(b: Draw) {
     b.box(x + 1, h + 0.8, z, 7, 1.6, 6, '#a6a39b')
     b.box(x, h, z, 14.7, 0.46, 13.5, '#b1aba3')
   }
+  for (const x of [-63, -38])
+    for (let i = 0; i < 11; i++) b.box(x, 0.03, -69.1 + i * 1.78, 4, 0.04, 0.71, '#dddac9')
+  for (const z of [-72, -48])
+    for (let i = 0; i < 11; i++) b.box(-60 + i * 1.78, 0.03, z, 0.71, 0.04, 4, '#dddac9')
+  for (let j = 0; j < 4; j++)
+    b.at(-51, 0, -60, pi * 0.5 * j, () => {
+      b.cyl(-12.5, 4, -12.5, 0.109, 8, '#4b5454', 'metal')
+      b.beam([-12.5, 6.2, -12.5], [-12.5, 6.2, -3], 0.079, '#454f4f')
+      b.box(-12.5, 6.15, -4, 0.43, 0.58, 1.74, '#22282b')
+      b.orb(-12.74, 6.15, -4, 0.036, 0.327, 0.327, 'white', j % 2 ? 'lit#fb4735' : 'lit#44ec84')
+    })
   for (let j = 0; j < 6; j++) {
     b.shade(-25 + j * 10, 0.015, 25, 17, 7)
     b.shade(-25 + j * 10, 0.015, -25, 17, 7)
@@ -179,14 +194,14 @@ function streets(b: Draw) {
     tree(b, -97 + j * 7, 0, -37, 7 + r() * 4, true)
   }
   for (let j = -4; j < 4; j++) {
-    b.box(-38, 0.33, j * 6, 3, 0.75, 5.8, '#b7ae9a', 'stone')
+    b.box(-37, 0.33, j * 6, 3, 0.75, 5.8, '#b7ae9a', 'stone')
     tree(b, -38, 0.71, j * 6, 7 + r() * 2, true)
   }
   b.shade(0, 0.04, 0, 114, 94)
-  b.shade(-65, 0.04, -8, 82, 69)
-  b.box(-42, 0.002, 36, 147, 0.019, 10, '#777978')
-  for (let i = -102; i < 33; i += 8) b.box(i, 0.017, 36, 4, 0.011, 0.14, '#ded8be')
-  for (let x = -88; x < 29; x += 8) {
+  b.shade(0, 0.04, 77, 82, 69)
+  b.box(-2, 0.002, 42, 79, 0.019, 10, '#777978')
+  for (let i = -36; i < 33; i += 8) b.box(i, 0.017, 42, 4, 0.011, 0.14, '#ded8be')
+  for (let x = -36; x < 29; x += 8) {
     if (Math.abs(x + 60) < 9 || Math.abs(x) < 12) continue
     tree(b, x, 0, 43, r() * 3 + 6, true, true)
   }
@@ -270,8 +285,8 @@ export function Environment({ view: v, quality }: { view: View; quality: boolean
     gold = T.MathUtils.smoothstep(hour, 14, 17.5) * (1 - night)
   const mix = (a: string, b: string, c: string) =>
     new T.Color(a).lerp(new T.Color(b), gold).lerp(new T.Color(c), night)
-  const air = mix('#256da9', '#3769a7', '#06142b'),
-    horizon = mix('#c5d8e0', '#ffcf9d', '#27395a')
+  const air = mix('#166cc2', '#2459a7', '#06142b'),
+    horizon = mix('#c0d5e5', '#ffca98', '#27395a')
   const sky = useRef<T.ShaderMaterial>(null),
     river = useRef<T.ShaderMaterial>(null)
   const uniform = useMemo(() => {
@@ -293,6 +308,8 @@ export function Environment({ view: v, quality }: { view: View; quality: boolean
   uniform.night.value = night
   uniform.sun.value.copy(sunVector(hour))
   useFrame(({ clock }) => {
+    // Compensate for daylight lost in the occlusion and HDR passes.
+    gl.toneMappingExposure = quality && v.mode === 'City Orbit' ? 1.62 - night * 0.46 : 1
     updateField(v)
     for (const shader of [sky.current, river.current]) {
       if (!shader) continue
@@ -352,17 +369,17 @@ export function Environment({ view: v, quality }: { view: View; quality: boolean
       {walk && v.floor > 0 && v.floor !== 5 && (
         <>
           <pointLight
-            position={[0, v.floor === 1 ? 5 : height(v.floor) + 2.52, 15.3]}
-            intensity={v.floor === 1 ? 42 : 8}
+            position={[0, v.floor === 1 ? 3.55 : height(v.floor) + 2.52, 15.3]}
+            intensity={v.floor === 1 ? 20 : 8}
             color="#fff0d3"
             distance={11}
           />
           {v.floor === 1 && (
-            <pointLight position={[-10, 4.22, 16.4]} intensity={55} color="#ffdaa4" distance={10} />
+            <pointLight position={[1.65, 3.48, 13.97]} intensity={15} color="#ffdaa4" distance={10} />
           )}
         </>
       )}
-      <fogExp2 attach="fog" args={[horizon, 0.00164]} />
+      <fogExp2 attach="fog" args={[horizon, 0.00131]} />
       {v.mode !== 'Cutaway' && v.floor > 0 ? (
         <mesh frustumCulled={false} raycast={() => null}>
           <sphereGeometry args={[1, 40, 24]} />
@@ -402,7 +419,7 @@ export function Environment({ view: v, quality }: { view: View; quality: boolean
       )}
       {v.mode !== 'Cutaway' && v.floor > 0 && (
         <>
-          <mesh position={[187, -1.85, 0]} rotation-x={-pi / 2}>
+          <mesh position={[277, -1.85, 0]} rotation-x={-pi / 2}>
             <planeGeometry args={[232, 2300]} />
             <shaderMaterial
               ref={river}
@@ -418,23 +435,27 @@ export function Environment({ view: v, quality }: { view: View; quality: boolean
           ) : (
             <Model
               make={(b) => {
-                b.box(-458, -2, 0, 1060, 3.8, 2000, '#e1e2dc', 'streets')
-                b.box(670, -2, 0, 740, 3.8, 2000, '#e1e2dc', 'streets')
-                b.box(-38, -0.12, 0, 151, 0.22, 128, '#c7bda9', 'stone')
+                b.box(-413, -2, 0, 1150, 3.8, 2000, '#e1e2dc', 'streets')
+                b.box(715, -2, 0, 650, 3.8, 2000, '#e1e2dc', 'streets')
+                b.box(-2, -0.12, 28, 80, 0.22, 161, '#c7bda9', 'stone')
                 b.box(47, 0, 0, 19, 0.03, 985, '#48505b')
-                b.box(-110, 0, 59, 292, 0.03, 19, '#48505b')
+                b.box(-110, 0, 119, 292, 0.03, 19, '#48505b')
                 for (let i = -300; i < 350; i += 14) tree(b, 62, 0, i, 8, false)
               }}
             />
           )}
           <Model make={(b) => skyline(b, night > 0.38)} deps={[night > 0.38]} />
+          <Model make={(b) => riverfront(b, night > 0.38)} deps={[night > 0.38]} />
           <BaSonBridge night={night > 0.38} />
           <StreetTraffic />
+          <group position-x={-98}>
+            <StreetTraffic />
+          </group>
         </>
       )}
       {quality && (
         <EffectComposer multisampling={2}>
-          <N8AO aoRadius={walk ? 0.43 : 1.7} intensity={1.35} quality="low" halfRes />
+          <N8AO aoRadius={walk ? 0.43 : 1.7} intensity={walk ? 1.06 : 1.35} quality="low" halfRes />
           <primitive object={reflection} />
           <Bloom mipmapBlur luminanceThreshold={1.13} intensity={0.57} radius={0.55} />
           <ToneMapping mode={ToneMappingMode.ACES_FILMIC} />

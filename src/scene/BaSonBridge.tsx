@@ -34,6 +34,8 @@ export function car(b: Draw, x: number, y: number, z: number, a: number, i: numb
   })
 }
 const bridgeZ = -85
+const deck = (x: number) =>
+  0.04 + 9.36 * T.MathUtils.clamp(Math.min((x + 120) / 120, (550 - x) / 120), 0, 1)
 export function BaSonBridge({ night }: { night: boolean }) {
   const flow = useRef<T.Group>(null!),
     boats = useRef<T.Group>(null!),
@@ -42,6 +44,9 @@ export function BaSonBridge({ night }: { night: boolean }) {
     const t = clock.elapsedTime
     flow.current.children.forEach((o, i) => {
       o.position.x = (((t * (i % 2 ? 11 : 14) + i * 93) % 540) - 270) * (i % 2 ? -1 : 1) + 155
+      const theta = o.position.x < 0 ? Math.atan2(9.36, 120) : 0
+      o.position.y = deck(o.position.x) - 9.42 * Math.cos(theta)
+      o.rotation.z = theta
     })
     boats.current.children.forEach((o, i) => {
       o.position.z = (((t * 5 + 190 * i + 176) % 560) - 280) * (i % 2 ? -1 : 1)
@@ -52,51 +57,99 @@ export function BaSonBridge({ night }: { night: boolean }) {
       .multiplyScalar(2)
   })
   return (
-    <group position-z={bridgeZ}>
+    <group position-z={bridgeZ} position-x={90}>
       <Model
         deps={[night]}
         make={(b) => {
           const pearl = '#e7e4d9'
-          b.box(155, 8, 0, 550, 2.5, 21, '#a1abae')
-          b.box(155, 9.32, 0, 550, 0.17, 20, '#42484d')
-          for (let x = -105; x <= 430; x += 54) {
-            if (x > 80 && x < 249) continue
-            b.box(x, 2, 0, 5, 12, 13, '#9faaaa')
-            b.box(x, 5.8, 0, 9, 2, 18, '#acb4b7')
-          }
-          for (const s of [-1, 1]) {
-            for (let j = 0; j < 3; j++) b.box(155, 9.54 + 0.42 * j, s * 10.4, 550, 0.08, 0.09, pearl)
-            b.box(155, 9.36, s * 9.7, 550, 0.34, 1.54, '#b1b4ab')
-            b.box(155, 7.9, s * 10.6, 550, 0.21, 0.11, 'white', 'lit#7fe1ff')
-            for (let x = -116; x <= 428; x += 4) {
-              b.box(x, 9.94, 10.38 * s, 0.089, 1.22, 0.09, pearl)
-              b.box(x, 9.43, s * 4.5, 1.9, 0.035, 0.15, 'white')
-              if (x % 24 === 0) lamp(b, x, 9.1 * s, 9.4)
+          // Keep the near approach at the level of the boulevard, then
+          // follow the same grade as the traffic onto the main span.
+          const grade = Math.atan2(9.36, 120)
+          for (const [x, y, w, a] of [
+            [-316, 0.04, 392, 0],
+            [-60, 4.72, Math.hypot(120, 9.36), grade],
+            [215, 9.4, 430, 0],
+            [490, 4.72, Math.hypot(120, 9.36), -grade],
+          ]) {
+            const slab = (
+              z: number,
+              offset: number,
+              width: number,
+              h: number,
+              color: string,
+              k = 'matte',
+            ) => b.shape('box', [x, y + offset, z], [w, h, width], color, k, [0, 0, a])
+            slab(0, -1.29, 21, 2.38, '#929798')
+            slab(0, -0.053, 20, 0.106, '#404649')
+            slab(0, 0.12, 0.45, 0.24, pearl)
+            for (const s of [-1, 1]) {
+              slab(9.7 * s, 0.09, 1.52, 0.192, '#b1b4ab')
+              if (x !== -316) {
+                for (let j = 0; j < 3; j++) slab(s * 10.4, 0.21 + j * 0.39, 0.09, 0.08, pearl)
+                slab(10.57 * s, -1.56, 0.081, 0.176, '#98aeb1', night ? 'lit#7fe1ff' : 'metal')
+              }
             }
           }
-          b.box(155, 9.47, 0, 550, 0.34, 0.44, pearl)
+          for (let x = -76; x <= 508; x += 54) {
+            if (x > 80 && x < 249) continue
+            const h = deck(x) - 2.42
+            b.box(x, (h - 3) * 0.5, 0, 5, h + 3, 13, '#9faaaa')
+            b.box(x, h - 0.57, 0, 9, 1.24, 18, '#acb4b7')
+          }
+          for (const s of [-1, 1])
+            for (let x = -416; x <= 544; x += 4) {
+              const y = deck(x)
+              if (x >= -120) b.box(x, y + 0.58, 10.38 * s, 0.089, 1.181, 0.09, pearl)
+              b.shape('box', [x, y + 0.023, s * 4.5], [1.92, 0.031, 0.143], 'white', 'matte', [
+                0,
+                0,
+                x < 0 && x >= -120 ? grade : x > 430 ? -grade : 0,
+              ])
+              if (x % 28 === 0) lamp(b, x, s * 9.3, y)
+            }
           const p = (u: number) => [91 - 27 * u * u, 9 + 104 * u, 0] as [number, number, number]
           for (let j = 0; j < 32; j++) {
             const u = j / 32
-            b.beam(p(u), p((j + 1) / 32), 3.9 - 2.9 * u, pearl, 'matte')
+            for (const side of [-1, 1]) {
+              const leg = (u: number): [number, number, number] => [
+                p(u)[0],
+                p(u)[1],
+                side * (1.32 + 13.19 * (1 - u) ** 0.8),
+              ]
+              b.beam(leg(u), leg((j + 1) / 32), 2.11 - 0.69 * u, pearl, 'matte')
+              if (j > 5) {
+                b.beam(
+                  leg(u),
+                  [85 + (j - 6) * 7.37, 9.4, 9.6 * side],
+                  0.097,
+                  '#e6e5df',
+                  night ? 'lit#74aadd' : 'matte',
+                )
+                b.beam(
+                  leg(u),
+                  [91 - (j - 6) * 4.97, 9.4, 9.6 * side],
+                  0.089,
+                  '#e6e5df',
+                  night ? 'lit#67bbd6' : 'matte',
+                )
+              }
+            }
             if (night) {
               const a = p(u),
                 c = p((j + 1) / 32)
-              a[2] = 3.9 - 2.9 * u
-              c[2] = 3.9 - 2.9 * ((j + 1) / 32)
+              a[2] = 1.32 + 13.19 * (1 - u) ** 0.8 + 2.12 - 0.69 * u
+              c[2] = 1.32 + 13.19 * (1 - (j + 1) / 32) ** 0.8 + 2.12 - 0.69 * u
               b.beam(a, c, 0.37, 'white', 'lit#60a8ff')
             }
-            if (j > 6) {
-              b.beam(p(u), [85 + (j - 6) * 7.37, 9.4, 0], 0.126, '#f2f2e6', night ? 'lit#74aadd' : 'matte')
-              b.beam(p(u), [91 - (j - 6) * 5.2, 9.4, 0], 0.114, '#f6f2df', night ? 'lit#67bbd6' : 'matte')
-            }
           }
-          b.box(91, 3.5, 0, 8, 14, 13, '#a5a9a6')
+          b.beam([64, 113, -1.4], [64, 113, 1.4], 1.49, pearl, 'matte')
+          for (const side of [-1, 1]) b.box(91, 3.5, side * 14.55, 8, 14, 6, '#9fa6a8')
+          b.box(91, 3.4, 0, 8, 4, 31, '#a5a9a6')
           b.cyl(64, 113, 0, 0.54, 1, 'white', 'lit#ff4828')
         }}
       />
-      <mesh ref={lights} position={[155, 8.5, 10.58]}>
-        <boxGeometry args={[550, 0.12, 0.08]} />
+      <mesh ref={lights} position={[215, 8.5, 10.58]} visible={night}>
+        <boxGeometry args={[430, 0.12, 0.08]} />
         <meshBasicMaterial />
       </mesh>
       <group ref={flow} name="traffic">

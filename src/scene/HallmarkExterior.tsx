@@ -1,109 +1,198 @@
+import { identity } from './Identity'
 import { cityReflection, glassVertex, glassFragment, sunVector } from './CurtainGlass'
 import * as T from 'three'
 import { height, type View } from '../model'
 import { Draw, Model, pi } from './kit'
 import { planter, tree } from './FurnitureLibrary'
-export const W = 50,
-  D = 40
+export const W = 55,
+  D = 35
 export function sides(w: number, d: number, fn: (span: number, i: number) => void, b: Draw) {
   for (let i = 0; i < 4; i++)
     b.at([0, w / 2, 0, -w / 2][i], 0, [d / 2, 0, -d / 2, 0][i], (i * pi) / 2, () => fn(i % 2 ? d : w, i))
 }
+type Wall = { x: number; z: number; a: number; span: number; n: number; fins: boolean; mark?: boolean }
+function faces(mett: boolean): Wall[] {
+  if (mett)
+    return [0, 1, 2, 3].map((i) => ({
+      x: [0, 22, 0, -22][i],
+      z: [17.5, 0, -17.5, 0][i],
+      a: (i * pi) / 2,
+      span: i % 2 ? 35 : 44,
+      n: i % 2 ? 22 : 28,
+      fins: i % 2 === 0,
+    }))
+  return [
+    { x: -26.65, z: -12.55, a: -pi / 2, span: 9.9, n: 7, fins: true },
+    { x: -27.5, z: 5.75, a: -pi / 2, span: 23.5, n: 16, fins: false, mark: true },
+    { x: -24.25, z: -6.8, a: -pi / 2, span: 1.6, n: 1, fins: false },
+    { x: -25.45, z: -7.6, a: 0, span: 2.4, n: 2, fins: false },
+    { x: -25.875, z: -6, a: pi, span: 3.25, n: 2, fins: false },
+    { x: 0.425, z: -17.5, a: pi, span: 54.15, n: 37, fins: true },
+    { x: 0, z: 17.5, a: 0, span: 55, n: 38, fins: true },
+    { x: 27.5, z: 0, a: pi / 2, span: 35, n: 24, fins: false, mark: true },
+  ]
+}
+function Glass({
+  wall: w,
+  y,
+  h,
+  floors,
+  time,
+  secondary = 0,
+}: {
+  wall: Wall
+  y: number
+  h: number
+  floors: number
+  time: number
+  secondary?: number
+}) {
+  const night = T.MathUtils.smoothstep(time, 17.5, 19.8)
+  return (
+    <mesh position={[w.x, y + h / 2, w.z]} rotation-y={w.a} castShadow>
+      <boxGeometry args={[w.span, h, 0.03]} />
+      <shaderMaterial
+        vertexShader={glassVertex}
+        fragmentShader={glassFragment}
+        uniforms={{
+          panorama: { value: cityReflection() },
+          sun: { value: sunVector(time) },
+          secondary: { value: secondary },
+          gold: { value: T.MathUtils.smoothstep(time, 14, 17.5) * (1 - night) },
+          night: { value: night },
+          grid: { value: new T.Vector2(w.n, floors) },
+          finned: { value: w.fins ? 1 : 0 },
+        }}
+      />
+    </mesh>
+  )
+}
+const graphite = '#252d34'
 export function Curtain({ mett = false, time }: { mett?: boolean; time: number }) {
-  const w = mett ? 44 : W,
-    d = mett ? 35 : D,
-    h = mett ? 86.1 : 109.2,
-    y = mett ? 6 : 20.8
-  const night = T.MathUtils.smoothstep(time, 17.5, 19.8),
-    gold = T.MathUtils.smoothstep(time, 14, 17.5) * (1 - night)
+  const walls = faces(mett),
+    top = mett ? 94.2 : 130,
+    y = mett ? 6 : 20.8,
+    h = top - y,
+    floors = mett ? 21 : 26
   return (
     <>
-      {[0, 1, 2, 3].map((i) => (
-        <mesh
-          key={i}
-          position={[[0, w / 2, 0, -w / 2][i], y + h / 2, [d / 2, 0, -d / 2, 0][i]]}
-          rotation-y={(i * pi) / 2}
-          castShadow
-        >
-          <boxGeometry args={[i % 2 ? d : w, h, 0.03]} />
-          <shaderMaterial
-            vertexShader={glassVertex}
-            fragmentShader={glassFragment}
-            uniforms={{
-              panorama: { value: cityReflection() },
-              sun: { value: sunVector(time) },
-              secondary: { value: mett ? 1 : 0 },
-              gold: { value: gold },
-              night: { value: night },
-              grid: { value: new T.Vector2(i % 2 ? 26 : 32, mett ? 21 : 26) },
-            }}
-          />
-        </mesh>
+      {walls.map((wall, i) => (
+        <Glass key={i} wall={wall} y={y} h={h} floors={floors} time={time} secondary={mett ? 1 : 0} />
       ))}
       <Model
+        deps={[mett]}
         make={(b) => {
-          const top = y + h,
-            metal = mett ? '#9cabb2' : '#bdcbd4'
-          sides(
-            w,
-            d,
-            (span, i) => {
-              const count = i % 2 ? 26 : 32
-              for (let j = 0; j <= count; j++) {
-                const x = -span / 2 + (span * j) / count
-                b.box(x, y + h / 2, 0.085, mett ? 0.09 : 0.058, h, 0.18, metal, 'metal')
-                if (j === 0 || j === count || (!mett && (j === 1 || j === count - 1 || j === count / 2))) {
-                  b.box(x, y + h / 2, 0.23, 0.32, h + 0.45, 0.44, '#dde2e2', 'metal')
-                  b.box(x, y + h / 2, 0.47, 0.06, h, 0.04, 'white', 'lit#ffe0a0')
+          for (const wall of walls) {
+            const { span, n, x, z, a, fins } = wall
+            b.at(x, 0, z, a, () => {
+              for (let i = 0; i <= n; i++) {
+                const u = span * (i / n - 0.5)
+                b.box(u, y + h / 2, 0.03, 0.044, h, 0.056, graphite, 'metal')
+                if (fins) {
+                  b.box(u, y + h / 2, 0.235, 0.165, h, 0.42, '#222830', 'metal')
+                  b.box(u, y + h / 2, 0.452, 0.151, h, 0.023, '#525b60', 'steel')
                 }
+                b.box(u, top + 0.755, 0, 0.058, 1.51, 0.075, graphite, 'metal')
               }
-              for (let f = 0; f < (mett ? 21 : 26); f++) {
-                const yy = y + f * (mett ? 4.1 : 4.2)
-                b.box(0, yy, 0.1, span, 0.095, 0.22, metal, 'metal')
-                b.box(0, yy + 0.94, 0.068, span, 0.066, 0.14, '#172938', 'metal')
-                b.box(0, yy + 0.8, 0.05, span, 0.035, 0.105, '#8d9da4', 'metal')
-                if (mett || f === 0 || f === 25) b.box(0, yy + 0.22, 0.19, span, 0.22, 0.48, metal, 'metal')
+              b.box(0, top + 0.76, 0, span, 1.5, 0.024, '#688899', 'glass')
+              b.box(0, top + 1.52, 0, span + 0.06, 0.066, 0.109, graphite, 'metal')
+              b.box(0, top - 0.06, 0, span, 0.12, 0.105, graphite, 'metal')
+              for (let i = 0; i < floors; i++) {
+                const band = y + (i * h) / floors
+                b.box(0, band, 0.038, span, 0.049, 0.037, '#18242c', 'metal')
+                if (!fins) b.box(0, band + 1.09, 0.031, span, 0.041, 0.033, '#131e25', 'metal')
               }
-              for (const edge of [-1, 1]) {
-                for (let k = 0; k < 4; k++) {
-                  b.box(
-                    edge * (span / 2 - 0.26 - k * 0.27),
-                    y + h / 2,
-                    0.32,
-                    0.058,
-                    h,
-                    0.52,
-                    '#b7b3a7',
-                    'metal',
-                  )
-                }
+              if (wall.mark) {
+                const center = -span / 2 + 8.61
+                for (const offset of [-2.18, 1.2])
+                  b.box(center, top - 5.62 + offset, 0.119, 14.96, 0.105, 0.17, '#232b2f', 'metal')
+                identity(b, center, top - 5.09, 0.37, 14.52)
               }
-              b.box(0, top - 1.76, 0.18, span, 3.45, 0.24, '#203c50', 'metal')
-              for (let j = 0; j < 8; j++)
-                b.box(0, top - j * 0.45, 0.34, span, 0.07, 0.12, '#97a7aa', 'metal')
-              b.box(0, top, 0.17, span + 0.6, 0.42, 0.64, metal, 'metal')
-              if (i === 0 || i === 1)
-                b.sign(
-                  mett ? 'The METT' : 'T H E   H A L L M A R K',
-                  span / 2 - 11,
-                  top - 1.7,
-                  0.49,
-                  mett ? 13 : 16,
-                  2.66,
-                  '#223947',
-                  '#fff2cc',
-                )
-            },
-            b,
-          )
-          b.box(0, top - 0.32, 0, w, 0.6, d, '#737e84')
-          b.box(0, top + 1, 0, w * 0.62, 2, d * 0.55, '#657682', 'metal')
+            })
+          }
+          const w = mett ? 44 : 55
+          b.box(0, top - 0.42, 0, w - 0.32, 0.71, 34.77, '#818888')
+          b.box(0.8, top + 0.1, 1, w * 0.64, 1.8, 19, '#50575b', 'metal')
           for (let x = -10; x <= 10; x += 4)
-            for (let z = -5; z <= 5; z += 5) {
-              b.box(x, top + 2, z, 3.6, 1.5, 4, '#abb3b2')
-              b.cyl(x, top + 2.8, z, 1.4, 0.15, '#434e55')
+            for (const z of [-5, 0, 5]) {
+              b.box(x, top + 1.33, z, 3.65, 0.95, 4, '#7c8688', 'steel')
+              b.cyl(x, top + 1.855, z, 1.42, 0.13, '#273039')
+              for (let k = -5; k <= 5; k++)
+                b.box(
+                  x + k * 0.24,
+                  top + 1.94,
+                  z,
+                  0.036,
+                  0.031,
+                  Math.sqrt(1.96 - (k * 0.24) ** 2) * 2,
+                  '#a4a8a2',
+                )
             }
-          for (const x of [-16, 16]) b.cyl(x, top + 2, 0, 0.06, 6, '#777777')
+        }}
+      />
+    </>
+  )
+}
+const podium: Wall[] = [
+  { x: 0, z: 26, a: 0, span: 64, n: 40, fins: true },
+  { x: 32, z: 0, a: pi / 2, span: 52, n: 32, fins: true },
+  { x: 3, z: -26, a: pi, span: 58, n: 36, fins: true },
+  { x: -32, z: 3, a: -pi / 2, span: 46, n: 28, fins: true },
+  { x: -29, z: -23, a: (-3 * pi) / 4, span: Math.sqrt(72), n: 5, fins: false },
+]
+function Podium({ time, orbit }: { time: number; orbit: boolean }) {
+  return (
+    <>
+      {podium.map((wall, i) => (
+        <Glass key={i} wall={wall} y={6.46} h={14.23} floors={3} time={time} secondary={2} />
+      ))}
+      <Model
+        deps={[orbit]}
+        make={(b) => {
+          for (const w of podium)
+            b.at(w.x, 0, w.z, w.a, () => {
+              const s = w.span
+              b.box(0, 20.74, -0.74, s, 0.45, 2.01, '#b6b8ae', 'metal')
+              b.box(0, 6.41, -0.63, s, 0.28, 1.82, '#999e99', 'metal')
+              b.box(0, 6.244, -0.28, s, 0.035, 0.048, 'white', 'lit#ffd89c')
+              if (orbit) {
+                b.box(0, 3.14, -1.02, s + 0.86, 6.28, 0.1, '#17313a', 'shiny')
+                for (let i = 0; i <= w.n; i++) {
+                  const x = s * (i / w.n - 0.5)
+                  b.box(x, 3.15, -0.91, 0.086, 6.3, 0.15, '#5c5e5d', 'metal')
+                  if (i % 4 === 0) b.box(x, 3.15, -0.411, 0.425, 6.3, 0.74, '#726b64', 'stone')
+                }
+              }
+              for (let i = 0; i <= w.n; i++) {
+                const x = s * (i / w.n - 0.5)
+                b.box(x, 13.53, 0.071, 0.096, 14.2, 0.172, '#495258', 'metal')
+                if (i % 2 === 0 && w.fins) b.box(x, 13.53, 0.31, 0.213, 14.2, 0.495, '#84898a', 'metal')
+                b.box(x, 21.57, 0.05, 0.039, 1.19, 0.055, '#545953', 'metal')
+                if (w.a === -pi / 2 && i > 13)
+                  b.box(x - 0.8, 15.32, 0.178, 1.56, 10.15, 0.24, '#aaa9a2', 'metal')
+              }
+              b.box(0, 21.57, 0.01, s, 1.22, 0.04, '#93adba', 'glass')
+              b.box(0, 22.175, 0.024, s, 0.033, 0.072, '#787d76', 'metal')
+              for (let i = 0; i < 3; i++)
+                b.box(0, 6.65 + i * 4.68, 0.12, s, 0.072, 0.103, '#646e71', 'metal')
+              if (w.fins) {
+                b.box(0, 21.14, -1.41, s - 1, 0.58, 1.36, '#908b7a', 'stone')
+                for (let j = 0; j < w.n; j++) {
+                  const x = s * ((j + 0.5) / w.n - 0.5)
+                  b.shape('plane', [x, 21.65, -1.41], [2.22, 1.34, 1], '#bdd583', 'canopy', [0, 0.1, 0])
+                  if (j % 5 === 2)
+                    tree(b, x, 21.27, -1.43, 2.88 + Math.sin(j * 6.71) * 0.83, false, j % 3 === 0)
+                }
+              }
+            })
+          b.box(0.25, 20.42, 0, 51.48, 0.74, 51.77, '#8b8d82')
+          b.box(-0.05, 20.41, 3, 63.75, 0.74, 45.73, '#8b8d82')
+          for (const z of [-22, 22])
+            for (const x of [-19, -2, 17]) {
+              b.box(x, 23.61, z, 6, 0.143, 3.81, '#efe7d2')
+              for (const s of [-1, 1])
+                b.beam([x + s * 2.12, 20.78, z], [x + s * 2.9, 23.59, z], 0.079, '#ded4b7')
+            }
         }}
       />
     </>
@@ -116,45 +205,36 @@ export function HallmarkExterior({ view: v }: { view: View }) {
   return (
     <>
       <Curtain time={v.time} />
+      <Podium orbit={orbit} time={v.time} />
       <Model
-        deps={[orbit]}
         make={(b) => {
-          sides(
-            64,
-            52,
-            (s) => {
-              if (orbit) {
-                b.box(0, 3.45, 0, s, 6.9, 0.08, '#213748', 'shiny')
-                for (let i = -s / 2; i <= s / 2; i += 2)
-                  b.box(i, 3.45, 0.09, 0.09, 6.9, 0.12, '#b7a489', 'metal')
-                for (let i = -s / 2; i <= s / 2; i += 8) b.box(i, 3.45, 0.18, 0.62, 6.9, 0.58, '#c7b896')
-              }
-              b.box(0, 13.8, 0, s, 13.6, 0.12, '#385366', 'shiny')
-              for (let floor = 0; floor < 3; floor++)
-                for (let j = -s / 2 + 0.8; j < s / 2; j += 1.6) {
-                  const a = 7 + 4.6 * floor
-                  if (Math.sin(j * 1.8 + floor) > 0.15)
-                    b.box(j, a + 2.22, 0.075, 1.54, 3.9, 0.025, '#826a4c', 'shiny')
-                  b.box(j, a + 3.92, 0.1, 1.57, 0.043, 0.11, 'white', 'lit#ffe0a3')
-                  b.box(j, a + 0.69, 0.1, 1.57, 0.09, 0.14, '#544a38', 'metal')
-                }
-              for (let i = -s / 2; i <= s / 2; i += 1.6)
-                b.box(i, 13.8, 0.2, 0.13, 13.6, 0.4, '#b3a692', 'metal')
-              for (let j = 0; j <= 3; j++) {
-                b.box(0, 7 + j * 4.6, 0.45, s + 1.3, 0.6, 1.1, '#c7c1af')
-                b.box(0, 6.65 + j * 4.6, 0.45, s + 1.3, 0.1, 1.2, 'white', 'lit#ffd89c')
-              }
-            },
-            b,
-          )
-          b.box(0, 20.6, 0, 64, 0.42, 52, '#909287')
-          for (let i = -28; i <= 28; i += 4)
-            for (const s of [-1, 1]) tree(b, i, 20.8, 23.5 * s, 2.7 + Math.sin(i), false)
-          b.box(0, 5.32, 29, 29, 0.18, 11, '#7399a8', 'shiny')
-          for (let x = -14; x < 15; x += 2) b.box(x, 5.5, 29, 0.13, 0.55, 11, '#b6ae9d', 'metal')
-          b.box(0, 5.34, 34.55, 29, 0.72, 0.19, '#e0ddcc', 'metal')
-          b.sign('T H E   H A L L M A R K', 0, 5.33, 34.67, 10, 0.69)
-          b.sign('THE HALLMARK', -19, 3, 26.4, 8, 4, '#132f42', '#ffd292')
+          for (let j = -11; j < 11; j++) {
+            const x = (j + 0.5) * 1.35
+            for (let k = 0; k < 4; k++)
+              b.box(x, 5.835, 27.015 + k * 1.93, 1.33, 0.054, 1.917, '#74bdbe', 'glass')
+            b.box(x - 0.675, 5.711, 29.85, 0.135, 0.321, 7.76, graphite, 'steel')
+            b.box(x - 0.675, 5.546, 29.85, 0.211, 0.038, 7.76, '#35484c', 'metal')
+          }
+          for (let j = 0; j <= 4; j++)
+            b.box(0, 5.787, 26.054 + j * 1.93, 29.81, 0.089, 0.066, graphite, 'metal')
+          for (const x of [-14.85, -5.85, 5.85, 14.85]) {
+            b.wall(x, 2.828, 26.5, 0.672, 5.656, 1.07, '#414d4c', 'steel')
+            b.box(x, 2.86, 27.04, 0.042, 5.71, 0.031, '#9fa399', 'metal')
+          }
+          b.box(0, 5.747, 33.87, 30.11, 0.472, 0.21, graphite, 'metal')
+          b.box(0, 5.522, 33.87, 30.11, 0.034, 0.22, '#b5b7ae', 'metal')
+          b.box(0, 5.947, 33.984, 30.11, 0.039, 0.04, '#b5b7ae', 'metal')
+          for (const x of [-11.75, 11.75]) {
+            b.shape('bevel', [x, 0.883, 31.85], [0.912, 1.765, 0.249], '#464d4d', 'steel', [0, 0, 0], true)
+            b.box(x, 0.667, 31.968, 0.877, 0.826, 0.126, '#ddd8cf', 'stone')
+            identity(b, x, 1.417, 32.001, 0.604, true)
+          }
+          b.box(0, 4.327, 26.108, 11.1, 1.72, 0.124, '#343e42', 'shiny')
+          identity(b, 0, 4.37, 26.241, 2.918, true)
+          for (let i = -10; i <= 10; i++)
+            b.box(i * 1.45, 12.92, 26.478, 1.432, 12.41, 0.134, '#5b5c58', 'steel')
+          for (let i = 0; i < 94; i++)
+            b.box(0, 6.74 + i * 0.134, 26.561, 30.4, 0.058, 0.105, graphite, 'metal')
           for (const x of [-22, 22]) {
             planter(b, x, 0, 31, 11, 4)
             tree(b, x, 0.7, 31, 6)

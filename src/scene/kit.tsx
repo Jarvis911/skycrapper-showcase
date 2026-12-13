@@ -78,7 +78,45 @@ function material(k: string) {
   if (mats.has(k)) return mats.get(k)!
   let m: T.Material
   if (k === 'mesh' || k === 'fabric') m = fabric(k === 'mesh')
-  else if (k === 'streets') m = streetMap()
+  else if (k === 'gilt') {
+    const gilded = new T.MeshStandardMaterial({
+      roughness: 0.33,
+      metalness: 0.52,
+      emissive: '#ffb146',
+      emissiveIntensity: 0.41,
+    })
+    m = gilded
+  } else if (k === 'goldWash') {
+    const map = paint(128, 512, (c) => {
+      const g = c.createLinearGradient(0, 0, 0, 512)
+      for (const [t, v] of [
+        [0, '#fff9cd'],
+        [0.1, '#f8c980'],
+        [0.34, '#9e805a'],
+        [0.55, '#76654d'],
+        [0.86, '#d2a762'],
+        [1, '#ffde98'],
+      ] as const)
+        g.addColorStop(t, v)
+      c.fillStyle = g
+      c.fillRect(0, 0, 128, 512)
+    })
+    m = new T.MeshBasicMaterial({ map })
+  } else if (k === 'botanical') {
+    const map = paint(64, 256, (c) => {
+      const g = c.createLinearGradient(0, 0, 64, 0)
+      g.addColorStop(0, '#89867b')
+      g.addColorStop(0.47, '#d6d8ca')
+      g.addColorStop(0.51, '#fffde8')
+      g.addColorStop(0.55, '#b8b8ae')
+      g.addColorStop(1, '#868379')
+      c.fillStyle = g
+      c.beginPath()
+      c.ellipse(32, 128, 31, 127, 0, 0, Math.PI * 2)
+      c.fill()
+    })
+    m = new T.MeshStandardMaterial({ map, roughness: 0.49, alphaTest: 0.35, side: T.DoubleSide })
+  } else if (k === 'streets') m = streetMap()
   else if (k.startsWith('skyline')) m = cityMaterial(k)
   else if (k === 'canopy' || k === 'frond') m = leaves(k)
   else if (k.startsWith('snack')) m = wrapper(Number(k.slice(5)))
@@ -181,7 +219,20 @@ function material(k: string) {
       transparent: true,
       depthWrite: false,
     })
-  else if (['marble', 'carpet', 'tile', 'wood', 'stone', 'steel'].includes(k)) {
+  else if (
+    [
+      'foil',
+      'screed',
+      'travertine',
+      'breccia',
+      'marble',
+      'carpet',
+      'tile',
+      'wood',
+      'stone',
+      'steel',
+    ].includes(k)
+  ) {
     const tex = surface(k)
     const relief = tex.clone()
     relief.colorSpace = T.NoColorSpace
@@ -203,8 +254,21 @@ function material(k: string) {
       roughnessMap: relief,
       normalMap: normal,
       metalnessMap: relief,
-      roughness: k === 'steel' ? 0.32 : k === 'marble' ? 0.17 : k === 'wood' ? 0.4 : 0.92,
-      metalness: k === 'steel' ? 0.81 : k === 'marble' ? 0.24 : 0.03,
+      roughness:
+        k === 'foil'
+          ? 0.33
+          : k === 'travertine'
+            ? 0.185
+            : k === 'breccia'
+              ? 0.38
+              : k === 'steel'
+                ? 0.32
+                : k === 'marble'
+                  ? 0.17
+                  : k === 'wood'
+                    ? 0.4
+                    : 0.92,
+      metalness: k === 'foil' ? 0.66 : k === 'steel' ? 0.81 : k === 'marble' ? 0.24 : 0.03,
     })
   } else if (k === 'matte' || k === 'leaf') m = new T.MeshLambertMaterial({ flatShading: k === 'leaf' })
   else
