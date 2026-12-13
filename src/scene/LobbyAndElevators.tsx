@@ -1,5 +1,6 @@
+import { Reflector } from 'three/addons/objects/Reflector.js'
 import { useFrame } from '@react-three/fiber'
-import { useRef } from 'react'
+import { useRef, useMemo, useEffect } from 'react'
 import * as T from 'three'
 import { motion } from '../controls/CameraRig'
 import { level, liftX, zone } from '../model'
@@ -12,11 +13,25 @@ function liftBank(b: Draw, floor: number, cut: boolean) {
   b.wall(0, 1.37, 0, 26.6, 2.74, 2.3, dark)
   for (const s of [-1, 1])
     b.at(0, 0, 0, s > 0 ? 0 : pi, () => {
+      b.box(0, 2.664, 5.009, 26.6, 0.142, 0.344, '#3b352e')
+      b.box(0, 2.656, 5.187, 26.6, 0.027, 0.023, 'white', 'lit#ffdfac')
+      for (let x = -13.1; x < 13.31; x += 2.66) {
+        b.shade(x + 1.13, 0, 5.11, 4.47, 1.66)
+        b.box(x, 0.082, 5.18, 0.412, 0.163, 0.04, '#645e54', 'metal')
+        b.box(x, 1.388, 5.193, 0.022, 2.43, 0.04, '#c6a269', 'metal')
+      }
+      if (floor === 1) {
+        for (let i = 0; i < 20; i++)
+          b.box((i - 9.5) * 1.33, 4.674, 4.86, 1.319, 4.042, 0.58, '#d6cabe', 'marble')
+        b.box(0, 3.08, 5.18, 26.6, 0.14, 0.065, '#ae8d57', 'metal')
+        b.box(0, 4.796, 5.18, 26.6, 0.04, 0.065, '#ae8d57', 'metal')
+      }
       b.wall(0, 1.33, 2.31, 26.6, 2.66, 0.16, '#c4c1bb', 'metal')
       for (let j = 0; j <= 10; j++) b.wall((j - 5) * 2.66, 1.34, 3.6, 0.14, 2.68, 2.72, '#938c80', 'metal')
       for (let j = 0; j < 10; j++) {
         const i = s === 1 ? j : 19 - j
         b.at(liftX(j), 0, 0, 0, () => {
+          b.box(0, 0.043, 4.94, 1.82, 0.075, 0.43, '#473f3c', 'metal')
           b.box(0, 1.53, 2.41, 2.27, 1.74, 0.041, '#8498a6', 'shiny')
           for (const side of [-1, 1]) {
             b.wall(side * 1.129, 1.31, 5, 0.402, 2.62, 0.35, '#dad7cd', 'marble')
@@ -91,6 +106,31 @@ function lobby(b: Draw, cut: boolean) {
   for (let i = -28; i <= 28; i += 4) b.box(i, 0.007, 0, 0.034, 0.014, 52, '#c9a762', 'metal')
   glazing(b, 64, 52, 6.85)
   if (!cut) {
+    for (const side of [-1, 1]) {
+      for (let x = 0; x < 46; x++)
+        b.box(side * (5.65 + x * 0.212), 6.48, 15, 0.119, 0.32, 19, '#bca285', 'wood')
+      b.box(side * 5.5, 6.39, 15, 0.054, 0.098, 19, 'white', 'lit#ffda9a')
+      for (const j of [-1, 1]) {
+        const x = side * 16.2,
+          z = 17 + j * 5
+        b.cyl(x, 3.35, z, 0.55, 6.7, 'white', 'marble', true)
+        b.cyl(x, 0.205, z, 0.59, 0.41, '#a17d4f', 'metal')
+        b.cyl(x, 6.28, z, 0.61, 0.18, '#c89f5d', 'metal')
+        b.cyl(x, 6.4, z, 0.62, 0.044, 'white', 'lit#ffd98a')
+        b.shade(x, 0, z, 3.5, 3.5)
+      }
+    }
+    for (let j = 0; j < 37; j++) {
+      const angle = j * 2.4,
+        r = Math.sqrt(j / 37) * 3.86,
+        x = Math.cos(angle) * r,
+        z = 17 + Math.sin(angle) * r * 0.64
+      const y = 4.38 + Math.sin(j * 0.57) * 0.7
+      b.cyl(x, (6.67 + y) * 0.5, z, 0.009, 6.67 - y, '#90744b', 'metal')
+      b.cyl(x, y, z, 0.068, 0.42, '#c69f62', 'metal')
+      b.orb(x, y - 0.295, z, 0.255, 0.255, 0.255, 'white', 'lit#ffddab')
+      b.orb(x, y - 0.275, z, 0.426, 0.426, 0.426, '#ebca90', 'glass')
+    }
     b.box(0, 6.83, 0, 64, 0.3, 52, '#dbcbb3')
     for (let x = -30; x <= 30; x += 3) b.box(x, 6.64, 0, 0.087, 0.09, 51, 'white', 'lit#ffdea4')
   }
@@ -104,6 +144,19 @@ function lobby(b: Draw, cut: boolean) {
     for (let x = 6; x < 32; x += 2) b.box(s * x, 1.45, 12, 0.085, 2.9, 0.11, metal)
   }
   b.at(-10, 0, 16, 0, () => {
+    b.shade(0, 0, 0, 10.78, 2.96)
+    b.wall(0, 3.3, -3.54, 10.72, 6.6, 0.38, '#49382b')
+    for (let i = -46; i <= 46; i++) b.box(i * 0.114, 3.3, -3.28, 0.073, 6.6, 0.138, '#af845c', 'wood')
+    b.box(0, 3.39, -3.11, 7.117, 5.44, 0.257, 'white', 'marble')
+    for (const side of [-1, 1]) {
+      b.box(side * 3.59, 3.35, -3.1, 0.033, 5.55, 0.143, 'white', 'lit#ffdfaa')
+      b.box(side * 3.64, 3.36, -3.08, 0.036, 5.67, 0.18, '#ccaa70', 'metal')
+      b.cyl(4.37 * side, 0.436, -0.39, 0.487, 0.87, '#756653', 'stone', true)
+      tree(b, 4.37 * side, 0.875, -0.39, 3.42, true, true)
+    }
+    b.sign('T H E   H A L L M A R K', 0, 3.45, -2.963, 5.44, 0.69, 'transparent', '#694625')
+    b.box(0, 1.185, 0, 6.07, 0.053, 0.867, '#ffebcf', 'marble')
+    b.box(0, 0.168, 0.422, 6, 0.029, 0.025, 'white', 'lit#ffc780')
     b.wall(0, 0.58, 0, 6, 1.16, 0.8, 'white', 'marble')
     b.box(0, 0.26, 0.41, 6, 0.12, 0.055, '#b79754', 'metal')
     for (const s of [-1, 1]) {
@@ -115,7 +168,34 @@ function lobby(b: Draw, cut: boolean) {
         b.orb(0.84, 0.94, 0, 0.073, 0.07, 0.26, '#1d2e33')
       })
     }
-    b.sign('T H E   H A L L M A R K', 0, 0.76, 0.418, 3.6, 0.4)
+    b.box(0, 0.356, 0.409, 6, 0.02, 0.039, '#cfa05d', 'metal')
+    for (const side of [-1, 1]) {
+      for (let i = 0; i < 14; i++)
+        b.box(side * (2.235 + i * 0.056), 0.75, 0.414, 0.024, 0.765, 0.036, '#b79964', 'metal')
+      b.cyl(4.37 * side, 0.839, -0.39, 0.492, 0.026, '#c19854', 'metal')
+      b.shade(4.37 * side, 0, -0.39, 2.46, 2.46)
+    }
+    b.at(-2.57, 1.212, 0, 0, () => {
+      b.cyl(0, 0.15, 0, 0.12, 0.3, '#907e65', 'metal')
+      b.orb(0, 0.15, 0, 0.31, 0.234, 0.31, '#bda67a', 'metal')
+      for (let i = 0; i < 9; i++) {
+        const x = Math.sin(i * 2.4) * 0.22,
+          z = Math.cos(i * 2.4) * 0.15,
+          y = 0.54 + 0.28 * Math.sin(i * 0.91) ** 2
+        b.beam([0, 0.24, 0], [x, y, z], 0.007, '#4c6e44')
+        for (let j = 0; j < 5; j++)
+          b.orb(
+            x + 0.049 * Math.sin(j * 1.26),
+            y + 0.047 * Math.cos(j * 1.26),
+            z,
+            0.073,
+            0.083,
+            0.061,
+            '#fff7ea',
+          )
+        b.orb(x, y, z + 0.029, 0.036, 0.036, 0.031, '#d59838')
+      }
+    })
   })
   for (let j = -3; j <= 2; j++) {
     const x = j * 2 + 1
@@ -140,8 +220,44 @@ function lobby(b: Draw, cut: boolean) {
     b.cyl(j * 3, 3.26, 26, 1.11, 0.1, metal, 'metal')
   }
   b.sign('LOW ZONE     ↑     HIGH ZONE   →', 0, 3.4, 11.9, 6, 0.54)
+  for (const side of [-1, 1]) b.cyl(side * 2.67, 5.05, 11.9, 0.018, 3.21, dark)
+  b.box(0, 3.4, 26, 8, 0.34, 0.26, '#b18854', 'metal')
+  for (const x of [-4, -2, 2, 4]) b.box(x, 3.26, 26, 0.093, 6.59, 0.13, '#48392d', 'metal')
+  b.box(0, 5.04, 26, 7.96, 3.12, 0.059, 'white', 'glass')
+  for (const j of [-1, 1]) b.wall(j * 3.05, 1.59, 25.31, 0.12, 3.18, 0.18, metal, 'metal')
 }
 const tan = '#b1906b'
+function MarbleReflection() {
+  const plane = useMemo(() => {
+    const m = new Reflector(new T.PlaneGeometry(63.94, 51.92), {
+      textureWidth: 768,
+      textureHeight: 512,
+      clipBias: 0.001,
+      multisample: 0,
+      color: 0xaaaaaa,
+    })
+    const mat = m.material as T.ShaderMaterial
+    mat.transparent = true
+    mat.depthWrite = false
+    mat.fragmentShader = mat.fragmentShader.replace('blendOverlay( base.rgb, color ), 1.0', 'base.rgb, .19')
+    m.rotation.x = -pi / 2
+    m.position.y = 0.006
+    m.raycast = () => {}
+    return m
+  }, [])
+  useEffect(
+    () => () => {
+      plane.geometry.dispose()
+      plane.dispose()
+    },
+    [plane],
+  )
+  useFrame(({ camera }) => {
+    const { x, z } = camera.position
+    plane.visible = Math.abs(x) < 36 && Math.abs(z) < 32
+  })
+  return <primitive object={plane} />
+}
 export function Lobby({ cut }: { cut: boolean }) {
   const panes = useRef<T.Group>(null!),
     wings = useRef<T.Group>(null!)
@@ -153,6 +269,7 @@ export function Lobby({ cut }: { cut: boolean }) {
   })
   return (
     <>
+      {!cut && <MarbleReflection />}
       <Model make={(b) => lobby(b, cut)} deps={[cut]} />
       <group ref={panes} position-z={12}>
         {Array.from({ length: 5 }, (_, j) => (

@@ -1,3 +1,5 @@
+import { updateField, addIndoorLighting } from './LightField'
+import { sunVector } from './CurtainGlass'
 import * as T from 'three'
 import { useFrame, useThree } from '@react-three/fiber'
 import { useEffect, useMemo, useRef } from 'react'
@@ -7,11 +9,11 @@ import { ToneMappingMode, Effect } from 'postprocessing'
 import { Draw, Model, nightLights, paint, pi, random } from './kit'
 import { tree } from './FurnitureLibrary'
 import { lamp, BaSonBridge, StreetTraffic } from './BaSonBridge'
-import type { View } from '../model'
+import { height, type View } from '../model'
 const skyVS = `varying vec3 dir;
 void main(){dir=position;vec4 p=projectionMatrix*viewMatrix*vec4(position+cameraPosition,1.);gl_Position=p.xyww;}`
 const skyFS = `uniform vec3 air; uniform vec3 horizon; uniform sampler2D noiseMap;uniform float night;
-uniform vec3 sun;varying vec3 dir;
+uniform float warmth;uniform vec3 sun;varying vec3 dir;
 float n(vec2 p){return texture2D(noiseMap,p/256.).r;}
 void main(){
 vec3 d=normalize(dir);float h=max(0.,d.y);
@@ -21,12 +23,14 @@ float cloud=smoothstep(.48,.72,f)*smoothstep(.015,.18,h);
 float s=max(0.,dot(d,sun));
 vec3 col=mix(horizon,air,1.-exp(-6.*h));
 col=mix(col,horizon*1.34,cloud*.8);
-col+=(1.-night)*vec3(1.,.83,.54)*(.64*pow(s,12.)+3.*pow(s,600.)+13.*smoothstep(.9998,.99996,s));
+col+=warmth*(1.-night)*vec3(.98,.34,.095)*pow(s,5.)*exp(-4.*abs(h-.095));
+col*=1.-.12*smoothstep(.06,.3,h);
+col+=(1.-night)*vec3(1.,.83,.54)*(.25*pow(s,15.)+1.6*pow(s,490.)+18.*smoothstep(.99991,.99996,s));
 gl_FragColor=vec4(col,1.);
 #include <tonemapping_fragment>
 #include <colorspace_fragment>
 }`
-const riverFS = `varying vec3 v;uniform float t;uniform vec3 air;uniform vec3 horizon;uniform float night;uniform sampler2D noiseMap;
+const riverFS = `varying vec3 v;uniform vec3 sun;uniform float t;uniform vec3 air;uniform vec3 horizon;uniform float night;uniform sampler2D noiseMap;
 float n(vec2 p){return texture2D(noiseMap,p/256.).r;}
 void main(){
 vec2 p=v.xz; vec3 eye=normalize(cameraPosition-v);
@@ -36,7 +40,12 @@ vec3 ray=reflect(-eye,norm);
 float fres=pow(1.-max(0.,dot(eye,norm)),3.);
 vec3 col=mix(vec3(.041,.205,.221)*(1.-.9*night),mix(horizon,air,ray.y),.11+fres*.55);
 float bridge=(-85.-v.z)/ray.z;
-if(bridge>0.&&bridge*ray.y<11.) col*=.57;
+if(bridge>0.&&bridge*ray.y<12.) col*=.54;
+float py=bridge*ray.y-1.85;
+float px=v.x+ray.x*bridge;
+if(bridge>0.&&py>9.&&py<113.&&abs(px-(91.-27.*pow((py-9.)/104.,2.)))<4.) col=mix(col,vec3(.53,.64,.71),.43);
+if(bridge>0.&&abs(py-8.)<2.) col+=night*vec3(.05,.36,.68);
+col+=pow(max(0.,dot(ray,sun)),220.)*vec3(2.,1.55,.9)*(1.-night);
 float bank=(306.-v.x)/ray.x;
 if(bank>0.&&bank*ray.y<n(vec2(floor((v.z+ray.z*bank)*.067),1.))*91.)col*=.78;
 col*=.77+.25*a;col+=pow(max(0.,a-.38),9.)*vec3(.37,.47,.53)*(1.-night);
@@ -57,7 +66,7 @@ function skyTexture() {
 }
 function skyline(b: Draw, night: boolean) {
   const r = random(112)
-  for (let i = 0; i < 430; i++) {
+  for (let i = 0; i < 840; i++) {
     const x = r() * 1760 - 880,
       z = r() * 1760 - 880
     if ((x > 64 && x < 312) || (Math.abs(x) < 280 && Math.abs(z) < 340)) continue
@@ -65,16 +74,26 @@ function skyline(b: Draw, night: boolean) {
       w = r() * 28 + 13,
       d = r() * 19 + 18
     b.at(x, 0, z, (r() - 0.5) * 0.25, () => {
-      const c = ['#9ba6a8', '#cfcebe', '#91a2ac', '#a7b5b9', '#648093', '#9ca3a0'][i % 6]
-      b.box(0, h * 0.5, 0, w, h, d, c)
-      b.box(0, h + 1, 0, w * 0.56, 3, d * 0.7, '#88979b')
-      for (let y = 4; y < h; y += 4) {
-        b.box(0, y, 0, w + 0.1, 1.8, d + 0.1, '#536875')
-        if (night && r() > 0.45)
-          b.box((r() - 0.5) * w * 0.5, y, 0, w * 0.36, 1.3, d + 0.2, 'white', 'lit#ffda82')
-      }
-      for (const s of [-1, 1]) b.box(s * w * 0.44, h / 2, 0, 1.4, h, d + 0.32, c)
+      const n = h > 83 ? 3 : h > 51 ? 2 : h > 29 ? 1 : 0
+      const color = ['#f9e6da', '#fef7e8', '#c9dadb', '#d2d8d9', '#cee3f3'][i % 5]
+      const k = 'skyline' + (night ? 'night' : '') + n
+      b.box(0, h / 2, 0, w, h, d, color, k)
+      if (i % 2 === 0) b.box(-w * 0.15, h * 0.41, d * 0.12, w * 0.51, h * 0.82, d * 1.21, color, k)
+      b.box(0, h + 0.1, 0, w + 0.1, 0.64, d + 0.1, '#aaa9a2')
+      b.box(w * 0.12, h + 1, 0, w * 0.5, 2 + r() * 3, d * 0.63, '#757d80')
+      if (i % 3 === 0) b.cyl(0, h + 4, 0, 0.17, 9, '#8e9496')
     })
+  }
+  for (let i = 0; i < 1600; i++) {
+    const x = r() * 868 - 806,
+      z = r() * 1310 - 655
+    if ((x > -230 && Math.abs(z) < 183) || Math.abs(x - 47) < 19 || Math.abs(z + 85) < 13) continue
+    const w = 8 + r() * 19,
+      h = 5 + r() ** 2 * 31,
+      d = r() * 15 + 10
+    b.box(x, h * 0.5, z, w, h, d, iColor(i), 'skyline' + (night ? 'night' : '') + '0')
+    b.box(x, h + 0.21, z, w + 0.6, 0.58, d + 0.6, iColor(i))
+    b.box(x + 1, h + 1, z, w * 0.43, 1.8, d * 0.34, '#949188')
   }
   for (let i = 0; i < 3; i++) {
     const x = [-390, 330, 368][i],
@@ -95,9 +114,9 @@ function skyline(b: Draw, night: boolean) {
 }
 function streets(b: Draw) {
   const r = random(121)
-  b.box(-458, -2, 0, 1060, 3.8, 2000, '#607845')
-  b.box(670, -2, 0, 740, 3.8, 2000, '#8a9b78')
-  b.box(-38, -0.12, 0, 151, 0.22, 128, '#d4cfc2', 'stone')
+  b.box(-458, -2, 0, 1060, 3.8, 2000, '#e1e2dc', 'streets')
+  b.box(670, -2, 0, 740, 3.8, 2000, '#e1e2dc', 'streets')
+  b.box(-38, -0.12, 0, 151, 0.22, 128, '#c7bda9', 'stone')
   b.wall(71, -0.79, 0, 1, 2, 1000, '#bdb8ae')
   const road = (x: number, z: number, a: number, len: number) =>
     b.at(x, 0, z, a, () => {
@@ -133,10 +152,10 @@ function streets(b: Draw) {
         (Math.abs(z) < 46 && x > -103 && x < 33)
       )
         continue
-      if (r() < 0.66) tree(b, x + r() * 4, 0, z + r() * 4, 5 + r() * 9, false)
+      if (r() < 0.54) tree(b, x + r() * 4, 0, z + r() * 4, 5 + r() * 9, false)
     }
   for (let i = 0; i < 120; i++) tree(b, 307 + r() * 56, 0, r() * 850 - 425, 7 + r() * 12, false)
-  for (let j = 0; j < 115; j++) {
+  for (let j = 0; j < 185; j++) {
     const x = r() * 235 - 206,
       z = r() * 528 - 264
     if (
@@ -146,11 +165,25 @@ function streets(b: Draw) {
       Math.abs(z + 60) < 12
     )
       continue
-    const h = r() * 18 + 6
-    b.box(x, h / 2, z, 14, h, 13, iColor(j))
-    for (let k = 3; k < h; k += 3) b.box(x, k, z, 14.2, 1.5, 13.2, '#597585')
+    const h = r() ** 2 * 22 + 5
+    b.box(x, h / 2, z, 14, h, 13, iColor(j), 'skyline0')
+    b.box(x + 1, h + 0.8, z, 7, 1.6, 6, '#a6a39b')
     b.box(x, h, z, 14.7, 0.46, 13.5, '#b1aba3')
   }
+  for (let j = 0; j < 6; j++) {
+    b.shade(-25 + j * 10, 0.015, 25, 17, 7)
+    b.shade(-25 + j * 10, 0.015, -25, 17, 7)
+  }
+  for (let j = 0; j < 8; j++) {
+    tree(b, -97 + j * 7, 0, 21, 6 + r() * 3, true)
+    tree(b, -97 + j * 7, 0, -37, 7 + r() * 4, true)
+  }
+  for (let j = -4; j < 4; j++) {
+    b.box(-38, 0.33, j * 6, 3, 0.75, 5.8, '#b7ae9a', 'stone')
+    tree(b, -38, 0.71, j * 6, 7 + r() * 2, true)
+  }
+  b.shade(0, 0.04, 0, 114, 94)
+  b.shade(-65, 0.04, -8, 82, 69)
   b.box(-42, 0.002, 36, 147, 0.019, 10, '#777978')
   for (let i = -102; i < 33; i += 8) b.box(i, 0.017, 36, 4, 0.011, 0.14, '#ded8be')
   for (let x = -88; x < 29; x += 8) {
@@ -188,12 +221,14 @@ function Sun({ hour, walk, variant }: { hour: number; walk: boolean; variant: st
         !used.has(o.material)
       ) {
         csm.setupMaterial(o.material)
+        if (o.material.userData.room) addIndoorLighting(o.material)
         used.add(o.material)
       }
     })
     return () => {
       csm.remove()
       csm.dispose()
+      for (const mat of used) if (mat.userData.room) addIndoorLighting(mat)
       csm.lights.forEach((l) => l.dispose())
     }
   }, [csm, scene, variant])
@@ -235,8 +270,8 @@ export function Environment({ view: v, quality }: { view: View; quality: boolean
     gold = T.MathUtils.smoothstep(hour, 14, 17.5) * (1 - night)
   const mix = (a: string, b: string, c: string) =>
     new T.Color(a).lerp(new T.Color(b), gold).lerp(new T.Color(c), night)
-  const air = mix('#1f66b0', '#856597', '#05132b'),
-    horizon = mix('#b0d0e6', '#ffc981', '#27395a')
+  const air = mix('#256da9', '#3769a7', '#06142b'),
+    horizon = mix('#c5d8e0', '#ffcf9d', '#27395a')
   const sky = useRef<T.ShaderMaterial>(null),
     river = useRef<T.ShaderMaterial>(null)
   const uniform = useMemo(() => {
@@ -244,6 +279,7 @@ export function Environment({ view: v, quality }: { view: View; quality: boolean
     m.colorSpace = T.NoColorSpace
     m.minFilter = T.LinearFilter
     return {
+      warmth: { value: gold },
       air: { value: air },
       horizon: { value: horizon },
       noiseMap: { value: m },
@@ -255,13 +291,15 @@ export function Environment({ view: v, quality }: { view: View; quality: boolean
   uniform.air.value = air
   uniform.horizon.value = horizon
   uniform.night.value = night
-  uniform.sun.value.set(-0.3, Math.max(0.065, Math.sin(((hour - 5) / 13) * pi)), -0.91).normalize()
+  uniform.sun.value.copy(sunVector(hour))
   useFrame(({ clock }) => {
+    updateField(v)
     for (const shader of [sky.current, river.current]) {
       if (!shader) continue
       shader.uniforms.t.value = clock.elapsedTime
       shader.uniforms.air.value = air
       shader.uniforms.horizon.value = horizon
+      shader.uniforms.warmth.value = gold
       shader.uniforms.night.value = night
       shader.uniforms.sun.value = uniform.sun.value
     }
@@ -311,7 +349,20 @@ export function Environment({ view: v, quality }: { view: View; quality: boolean
   )
   return (
     <>
-      <fogExp2 attach="fog" args={[horizon, 0.00165]} />
+      {walk && v.floor > 0 && v.floor !== 5 && (
+        <>
+          <pointLight
+            position={[0, v.floor === 1 ? 5 : height(v.floor) + 2.52, 15.3]}
+            intensity={v.floor === 1 ? 42 : 8}
+            color="#fff0d3"
+            distance={11}
+          />
+          {v.floor === 1 && (
+            <pointLight position={[-10, 4.22, 16.4]} intensity={55} color="#ffdaa4" distance={10} />
+          )}
+        </>
+      )}
+      <fogExp2 attach="fog" args={[horizon, 0.00164]} />
       {v.mode !== 'Cutaway' && v.floor > 0 ? (
         <mesh frustumCulled={false} raycast={() => null}>
           <sphereGeometry args={[1, 40, 24]} />
@@ -327,7 +378,7 @@ export function Environment({ view: v, quality }: { view: View; quality: boolean
       ) : (
         <color attach="background" args={['#536778']} />
       )}
-      <hemisphereLight args={['#f4f8ff', '#d4cabb', walk ? 2.17 : 1.58 - night * 1.05]} />
+      <hemisphereLight args={['#f4f8ff', '#d4cabb', walk ? 2.26 : 1.58 - night * 1.05]} />
       {quality ? (
         <Sun
           key={v.mode + v.layout + v.floor}
@@ -363,13 +414,13 @@ export function Environment({ view: v, quality }: { view: View; quality: boolean
             />
           </mesh>
           {v.mode === 'City Orbit' || v.floor === 1 ? (
-            <Model make={streets} />
+            <Model key="street-level" make={streets} />
           ) : (
             <Model
               make={(b) => {
-                b.box(-458, -2, 0, 1060, 3.8, 2000, '#718f56')
-                b.box(670, -2, 0, 740, 3.8, 2000, '#889577')
-                b.box(-38, -0.12, 0, 151, 0.22, 128, '#d4cfc2', 'stone')
+                b.box(-458, -2, 0, 1060, 3.8, 2000, '#e1e2dc', 'streets')
+                b.box(670, -2, 0, 740, 3.8, 2000, '#e1e2dc', 'streets')
+                b.box(-38, -0.12, 0, 151, 0.22, 128, '#c7bda9', 'stone')
                 b.box(47, 0, 0, 19, 0.03, 985, '#48505b')
                 b.box(-110, 0, 59, 292, 0.03, 19, '#48505b')
                 for (let i = -300; i < 350; i += 14) tree(b, 62, 0, i, 8, false)

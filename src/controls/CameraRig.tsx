@@ -7,20 +7,20 @@ import { act, actions, height, liftX, zone, serves, type View, type Patch } from
 import { type Block, pi, type V } from '../scene/kit'
 const points: Record<string, V> = {
   'Main entrance': [0, 41, 0],
-  Reception: [-10, 19, 0],
+  Reception: [-6.8, 23, 0.414],
   Elevators: [1.33, 7.45, 0],
   GS25: [-65, 17, 0],
   'Ba Son Bridge': [65, -34, -0.45],
-  'Sky Terrace Café': [0, 14.6, 0],
-  Workstations: [0, 17, 0],
-  Boardroom: [-16, -8, 0],
+  'Sky Terrace Café': [1.5, 16.36, 0.288],
+  Workstations: [0, 17.65, -1.11],
+  Boardroom: [-15.1, -11.34, 0.23],
   'Phone booths': [-19, 7, pi / 2],
   Pantry: [-19, -5, pi / 2],
-  Restrooms: [14.5, -1, -pi / 2],
+  Restrooms: [20.2, -8.9, 0.49],
   'EV charging': [16, 10, -pi / 2],
 }
-export function goTo(dest: string, floor: number, patch: Patch) {
-  const f = ['Main entrance', 'Reception', 'GS25', 'Ba Son Bridge'].includes(dest)
+function destinationFloor(dest: string, floor: number) {
+  return ['Main entrance', 'Reception', 'GS25', 'Ba Son Bridge'].includes(dest)
     ? 1
     : dest === 'Sky Terrace Café'
       ? 5
@@ -31,10 +31,27 @@ export function goTo(dest: string, floor: number, patch: Patch) {
           : floor >= 6
             ? floor
             : 18
+}
+export function goTo(dest: string, floor: number, patch: Patch, layout?: View['layout']) {
+  const f = destinationFloor(dest, floor)
+  const furnish = f >= 6 && dest !== 'Elevators' && dest !== 'Restrooms' && layout === 'Bare Shell'
   pending = dest
-  patch({ mode: 'Walkthrough', floor: f, panel: false, measure: false, serial: Date.now() })
+  patch({
+    mode: 'Walkthrough',
+    floor: f,
+    panel: false,
+    measure: false,
+    serial: Date.now(),
+    ...(furnish ? { layout: 'Fitted Office' } : {}),
+  })
 }
 let pending = ''
+export function startRoom(room: string | null, v: View) {
+  if (v.mode === 'Walkthrough' && room && Object.hasOwn(points, room)) {
+    v.floor = destinationFloor(room, v.floor)
+    pending = room
+  }
+}
 let arriving = -1
 export const motion = { gate: 0, store: 0, door: 0, lift: -1, ride: false, entry: 0 }
 export function CameraRig({ view: v, patch }: { view: View; patch: Patch }) {
@@ -55,7 +72,7 @@ export function CameraRig({ view: v, patch }: { view: View; patch: Patch }) {
     access = useRef(false)
   const goal = useRef(1)
   useEffect(() => {
-    camera.fov = walk ? 69 : city ? 39 : 36
+    camera.fov = walk ? 65 : city ? 39 : 36
     camera.near = walk ? 0.035 : 0.55
     camera.far = 1800
     camera.clearViewOffset()
@@ -88,9 +105,10 @@ export function CameraRig({ view: v, patch }: { view: View; patch: Patch }) {
                 ? points['Main entrance']
                 : v.floor === 5
                   ? [0, 21, 0]
-                  : [0, 17, 0])
+                  : [0, 17.65, -1.11])
       pending = ''
       yaw.current = a
+      pitch.current = v.floor === 1 ? 0.036 : -0.105
       camera.position.set(x, base + 1.63, z)
       if (arriving !== -1) {
         const i = arriving
@@ -105,9 +123,9 @@ export function CameraRig({ view: v, patch }: { view: View; patch: Patch }) {
       camera.rotation.set(0, yaw.current, 0, 'YXZ')
     } else if (orbit.current) {
       const target = orbit.current.target
-      target.set(0, city ? 66 : base + 0.6, 0)
+      target.set(0, city ? 63 : base + 0.6, 0)
       const ratio = size.width / size.height
-      const pos = city ? new T.Vector3(96, 19, 244) : new T.Vector3(43, 69, 65)
+      const pos = city ? new T.Vector3(148, 23, 220) : new T.Vector3(43, 69, 65)
       const distance =
         pos.length() * Math.max(1, (city ? 0.7 : 1.25) / ratio) * (size.width <= 800 ? 1.17 : 1)
       camera.position.copy(pos.setLength(distance)).add(target)

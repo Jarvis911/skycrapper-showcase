@@ -1,3 +1,7 @@
+import { addIndoorLighting } from './LightField'
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
+import { fabric, surface, wrapper } from './Finishes'
+import { cityMaterial, leaves, shadowMaterial, streetMap } from './Scenery'
 import * as T from 'three'
 import { useFrame } from '@react-three/fiber'
 import { useMemo, useEffect, type DependencyList } from 'react'
@@ -7,9 +11,47 @@ export function random(seed: number) {
   return () => (seed = (Math.imul(1664525, seed) + 1013904223) >>> 0) / 4294967296
 }
 export const pi = Math.PI
+// Bend and cup each palm blade once, then instance it like the other foliage.
+const blade = new T.PlaneGeometry(1, 1, 4, 12)
+const vertices = blade.attributes.position
+for (let i = 0; i < vertices.count; i++) {
+  const t = vertices.getY(i) + 0.5,
+    u = vertices.getX(i)
+  vertices.setZ(i, 0.95 * t * t - 0.67 * t + 0.39 * u * u)
+}
+blade.computeVertexNormals()
+const top = new T.Shape()
+top.moveTo(-0.65, -0.325)
+top.lineTo(0.65, -0.325)
+top.lineTo(0.65, 0.325)
+top.lineTo(-0.65, 0.325)
+top.closePath()
+const cutout = new T.Path()
+cutout.absellipse(0, -0.042, 0.289, 0.192, 0, 2 * pi, true, 0)
+top.holes.push(cutout)
+const vanityTop = new T.ExtrudeGeometry(top, { depth: 0.05, bevelEnabled: false, curveSegments: 24 })
+vanityTop.rotateX(-pi / 2)
+const basin = new T.LatheGeometry(
+  [
+    [0, -0.135],
+    [0.15, -0.128],
+    [0.23, -0.104],
+    [0.273, -0.078],
+    [0.296, -0.037],
+    [0.3, 0],
+  ]
+    .reverse()
+    .map(([x, y]) => new T.Vector2(x, y)),
+  48,
+)
 const geo = {
+  vanityTop,
+  basin,
+  blade,
   box: new T.BoxGeometry(),
-  orb: new T.SphereGeometry(0.5, 8, 5),
+  cushion: new RoundedBoxGeometry(1, 1, 1, 2, 0.16),
+  bevel: new RoundedBoxGeometry(1, 1, 1, 1, 0.046),
+  orb: new T.SphereGeometry(0.5, 12, 8),
   leaf: new T.IcosahedronGeometry(0.5, 0),
   tube: new T.CylinderGeometry(0.5, 0.5, 1, 12),
   cone: new T.CylinderGeometry(0.26, 0.5, 1, 16),
@@ -28,44 +70,20 @@ export function paint(w: number, h: number, draw: (c: CanvasRenderingContext2D) 
   m.wrapS = m.wrapT = T.RepeatWrapping
   return m
 }
-function surface(type: string) {
-  const r = random(234)
-  return paint(512, 512, (c) => {
-    const marble = type === 'marble',
-      wood = type === 'wood',
-      carpet = type === 'carpet'
-    c.fillStyle = marble ? '#efece5' : wood ? '#cda57c' : carpet ? '#828789' : '#dedbd3'
-    c.fillRect(0, 0, 512, 512)
-    for (let i = 0; i < 40000; i++) {
-      c.fillStyle = r() > 0.5 ? '#ffffff28' : '#1111111a'
-      c.fillRect(r() * 512, r() * 512, wood ? r() * 125 : carpet ? 4 : 2, carpet ? 3 : 1)
-    }
-    if (marble)
-      for (let j = 0; j < 24; j++) {
-        c.beginPath()
-        let x = r() * 700 - 100
-        c.moveTo(x, 0)
-        for (let i = 0; i <= 512; i += 3) c.lineTo((x += r() * 7 - 2.6), i)
-        c.strokeStyle = '#87796d30'
-        c.lineWidth = r() * 2
-        c.stroke()
-      }
-    const n = wood ? 16 : marble ? 2 : 8
-    for (let i = 0; i < n; i++) {
-      c.fillStyle = '#25262655'
-      c.fillRect(0, (512 * i) / n, 512, 2)
-      if (!wood) c.fillRect((512 * i) / n, 0, 2, 512)
-    }
-  })
-}
 const lightMats = new Set<T.MeshBasicMaterial>()
 export function nightLights(t: number) {
-  for (const m of lightMats) m.color.copy(m.userData.base).multiplyScalar(0.85 + 3 * t)
+  for (const m of lightMats) m.color.copy(m.userData.base).multiplyScalar(1.32 + 2.5 * t)
 }
 function material(k: string) {
   if (mats.has(k)) return mats.get(k)!
   let m: T.Material
-  if (k === 'monitor') {
+  if (k === 'mesh' || k === 'fabric') m = fabric(k === 'mesh')
+  else if (k === 'streets') m = streetMap()
+  else if (k.startsWith('skyline')) m = cityMaterial(k)
+  else if (k === 'canopy' || k === 'frond') m = leaves(k)
+  else if (k.startsWith('snack')) m = wrapper(Number(k.slice(5)))
+  else if (k === 'shade') m = shadowMaterial()
+  else if (k === 'monitor') {
     const tex = paint(512, 288, (c) => {
       c.fillStyle = '#203b53'
       c.fillRect(0, 0, 512, 288)
@@ -92,18 +110,63 @@ function material(k: string) {
       }
     })
     m = new T.MeshBasicMaterial({ map: tex })
+  } else if (k === 'document' || k === 'design' || k === 'code') {
+    const tex = paint(512, 288, (c) => {
+      const r = random(13),
+        night = k === 'code'
+      c.fillStyle = night ? '#1d2735' : '#cbd5dc'
+      c.fillRect(0, 0, 512, 288)
+      c.fillStyle = night ? '#161f2a' : '#446685'
+      c.fillRect(0, 0, 512, 16)
+      c.fillStyle = '#223143'
+      c.fillRect(0, 0, 82, 288)
+      for (let j = 0; j < 15; j++) {
+        c.fillStyle = '#567191'
+        c.fillRect(9, 22 + j * 11, 22 + 48 * r(), 4)
+      }
+      if (k === 'design') {
+        c.fillStyle = '#eee7db'
+        c.fillRect(110, 37, 360, 232)
+        c.fillStyle = '#223132'
+        c.font = 'bold 16px Arial'
+        c.fillText('Space planning', 134, 68)
+        for (let j = 0; j < 8; j++) {
+          c.strokeStyle = '#79756f'
+          c.strokeRect(135 + (j % 4) * 74, 92 + Math.floor(j / 4) * 72, 74, 72)
+          for (let k = 0; k < 3; k++) {
+            c.fillStyle = '#acb2a2'
+            c.fillRect(140 + (j % 4) * 74 + k * 22, 98 + Math.floor(j / 4) * 72, 18, 34)
+          }
+        }
+      } else {
+        if (!night) {
+          c.fillStyle = '#f4f5f5'
+          c.fillRect(160, 30, 230, 258)
+        }
+        for (let j = 0; j < 27; j++) {
+          c.fillStyle = night ? ['#b6bcc4', '#95cab8', '#e1b692'][j % 3] : '#818d95'
+          c.fillRect(night ? 108 + (j % 5) * 13 : 182, 49 + j * 9, 67 + r() * 107, night ? 3 : 2)
+        }
+      }
+    })
+    m = new T.MeshBasicMaterial({ map: tex })
   } else if (k.startsWith('sign|')) {
     const [, title, bg, ink] = k.split('|')
     const tex = paint(512, 128, (c) => {
       c.fillStyle = bg
       c.fillRect(0, 0, 512, 128)
       c.fillStyle = ink
-      c.font = 'bold 76px Arial'
+      c.font = bg === 'transparent' ? '68px Georgia, serif' : 'bold 76px Arial'
       c.textAlign = 'center'
       c.textBaseline = 'middle'
       c.fillText(title, 256, 69, 478)
     })
-    m = new T.MeshBasicMaterial({ map: tex, side: T.DoubleSide, toneMapped: false })
+    m = new T.MeshBasicMaterial({
+      map: tex,
+      side: T.DoubleSide,
+      toneMapped: false,
+      alphaTest: bg === 'transparent' ? 0.36 : 0,
+    })
   } else if (k.startsWith('lit')) {
     const l = new T.MeshBasicMaterial({ color: k.slice(3) })
     l.userData.base = l.color.clone()
@@ -118,7 +181,7 @@ function material(k: string) {
       transparent: true,
       depthWrite: false,
     })
-  else if (['marble', 'carpet', 'tile', 'wood', 'stone'].includes(k)) {
+  else if (['marble', 'carpet', 'tile', 'wood', 'stone', 'steel'].includes(k)) {
     const tex = surface(k)
     const relief = tex.clone()
     relief.colorSpace = T.NoColorSpace
@@ -140,8 +203,8 @@ function material(k: string) {
       roughnessMap: relief,
       normalMap: normal,
       metalnessMap: relief,
-      roughness: k === 'marble' ? 0.17 : k === 'wood' ? 0.4 : 0.92,
-      metalness: k === 'marble' ? 0.24 : 0.03,
+      roughness: k === 'steel' ? 0.32 : k === 'marble' ? 0.17 : k === 'wood' ? 0.4 : 0.92,
+      metalness: k === 'steel' ? 0.81 : k === 'marble' ? 0.24 : 0.03,
     })
   } else if (k === 'matte' || k === 'leaf') m = new T.MeshLambertMaterial({ flatShading: k === 'leaf' })
   else
@@ -150,6 +213,14 @@ function material(k: string) {
       metalness: k === 'metal' ? 0.76 : k === 'shiny' ? 0.44 : 0,
       flatShading: k === 'leaf',
     })
+  if (
+    (m instanceof T.MeshStandardMaterial || m instanceof T.MeshLambertMaterial) &&
+    !k.startsWith('skyline') &&
+    k !== 'streets'
+  ) {
+    m.userData.room = true
+    addIndoorLighting(m)
+  }
   mats.set(k, m)
   return m
 }
@@ -216,6 +287,22 @@ export class Draw {
       e = new T.Euler().setFromQuaternion(q)
     this.shape('tube', center.toArray(), [r * 2, to.distanceTo(from), r * 2], c, k, [e.x, e.y, e.z])
   }
+  soft(
+    x: number,
+    y: number,
+    z: number,
+    w: number,
+    h: number,
+    d: number,
+    c: string,
+    k = 'fabric',
+    tilt = 0,
+  ) {
+    this.shape('cushion', [x, y, z], [w, h, d], c, k, [tilt, 0, 0])
+  }
+  shade(x: number, y: number, z: number, w: number, d: number) {
+    this.shape('plane', [x, y + 0.009, z], [w, d, 1], 'white', 'shade', [-pi / 2, 0, 0])
+  }
   sign(
     t: string,
     x: number,
@@ -239,10 +326,15 @@ export class Draw {
         mesh.setColorAt(i, b.colors[i])
       })
       mesh.castShadow =
+        b.key !== 'glass' &&
+        b.key !== 'frost' &&
+        !key.endsWith('detail') &&
+        !b.key.startsWith('skyline') &&
         !key.endsWith('far') &&
         !mesh.material.transparent &&
         !(mesh.material instanceof T.MeshBasicMaterial)
       mesh.receiveShadow = true
+      if (b.key === 'shade') mesh.raycast = () => {}
       if (key.endsWith('detail')) {
         mesh.computeBoundingSphere()
         mesh.userData.detail = true

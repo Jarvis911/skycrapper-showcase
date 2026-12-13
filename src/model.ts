@@ -41,10 +41,10 @@ export const defaultView: View = {
   mode: 'City Orbit',
   floor: 18,
   layout: 'Fitted Office',
-  time: 9,
+  time: 16.25,
   measure: false,
-  labels: true,
-  panel: true,
+  labels: false,
+  panel: false,
   serial: 0,
 }
 export type Patch = (changes: Partial<View>) => void

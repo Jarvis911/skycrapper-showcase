@@ -1,89 +1,13 @@
-import { useMemo, useEffect } from 'react'
+import { cityReflection, glassVertex, glassFragment, sunVector } from './CurtainGlass'
 import * as T from 'three'
 import { height, type View } from '../model'
-import { Draw, Model, paint, pi, random } from './kit'
+import { Draw, Model, pi } from './kit'
 import { planter, tree } from './FurnitureLibrary'
 export const W = 50,
   D = 40
 export function sides(w: number, d: number, fn: (span: number, i: number) => void, b: Draw) {
   for (let i = 0; i < 4; i++)
     b.at([0, w / 2, 0, -w / 2][i], 0, [d / 2, 0, -d / 2, 0][i], (i * pi) / 2, () => fn(i % 2 ? d : w, i))
-}
-function facadeTexture(mett: boolean, side: number, evening: number, night: number) {
-  const r = random(side + 118)
-  return paint(1024, 2048, (c) => {
-    let g = c.createLinearGradient(0, 0, 100, 2048)
-    const palette =
-      side % 2 === 0
-        ? ['#5894bc', '#a3c8e4', '#769bb1', '#193446']
-        : ['#1e567a', '#407da4', '#285779', '#102c41']
-    if (mett)
-      palette.splice(
-        0,
-        4,
-        ...(side % 2
-          ? ['#405e70', '#517b8b', '#274356', '#172735']
-          : ['#779bad', '#aac2c8', '#628390', '#2d4855']),
-      )
-    palette.forEach((a, i) =>
-      g.addColorStop(
-        [0, 0.29, 0.49, 1][i],
-        new T.Color(a)
-          .lerp(new T.Color(['#766e98', '#ffca91', '#a17368', '#332b43'][i]), evening)
-          .lerp(new T.Color(i === 0 ? '#122341' : '#061425'), night)
-          .getStyle(),
-      ),
-    )
-    c.fillStyle = g
-    c.fillRect(0, 0, 1024, 2048)
-    for (let i = 0; i < 55; i++) {
-      const x = r() * 1100 - 50,
-        y = 600 + r() * 960,
-        w = 28 + r() * 120
-      c.fillStyle = 'rgba(16,45,62,' + (0.08 + r() * 0.25) + ')'
-      c.fillRect(x, y, w, 1800)
-      for (let j = y; j < 1800; j += 17) {
-        c.fillStyle = '#cbeaff22'
-        c.fillRect(x, j, w, 3)
-      }
-    }
-    const rows = mett ? 21 : 26,
-      cols = side % 2 ? 26 : 32,
-      ww = 1024 / cols,
-      hh = 2048 / rows
-    for (let f = 0; f < rows; f++) {
-      const y = f * hh
-      let bright = false
-      for (let j = 0; j < cols; j++) {
-        const x = j * ww
-        if (j % 4 === 0) bright = r() < 0.37 * night + 0.04
-        if (bright) {
-          c.fillStyle = 'rgba(255,213,146,' + (0.15 + r() * 0.52) + ')'
-          c.fillRect(x, y, ww, hh)
-        }
-        c.fillStyle = r() < 0.5 ? 'rgba(255,255,255,' + r() * 0.13 + ')' : 'rgba(0,20,41,' + r() * 0.2 + ')'
-        c.fillRect(x, y, ww, hh)
-        if (r() < 0.22) {
-          c.fillStyle = '#fff6df35'
-          c.fillRect(x, y, ww, hh * r() * 0.78)
-        }
-        if (r() < 0.44) {
-          c.fillStyle = bright ? '#ffedbc' : '#fffffe66'
-          c.fillRect(x + 5, y + hh * 0.25, ww * 0.55, 2)
-        }
-        c.fillStyle = '#041c3299'
-        c.fillRect(x, y, 1.7, hh)
-        c.fillStyle = '#e5f9ff88'
-        c.fillRect(x + 2, y, 1, hh)
-      }
-      c.fillStyle = '#07213490'
-      c.fillRect(0, y + hh * 0.78, 1024, hh * 0.22)
-      c.fillStyle = '#051f30'
-      c.fillRect(0, y + hh * 0.77, 1024, 2.7)
-      c.fillStyle = '#d0edffad'
-      c.fillRect(0, y, 1024, 2)
-    }
-  })
 }
 export function Curtain({ mett = false, time }: { mett?: boolean; time: number }) {
   const w = mett ? 44 : W,
@@ -92,14 +16,9 @@ export function Curtain({ mett = false, time }: { mett?: boolean; time: number }
     y = mett ? 6 : 20.8
   const night = T.MathUtils.smoothstep(time, 17.5, 19.8),
     gold = T.MathUtils.smoothstep(time, 14, 17.5) * (1 - night)
-  const maps = useMemo(
-    () => [0, 1, 2, 3].map((i) => facadeTexture(mett, i, gold, night)),
-    [mett, Math.round(gold * 10), Math.round(night * 10)],
-  )
-  useEffect(() => () => maps.forEach((map) => map.dispose()), [maps])
   return (
     <>
-      {maps.map((map, i) => (
+      {[0, 1, 2, 3].map((i) => (
         <mesh
           key={i}
           position={[[0, w / 2, 0, -w / 2][i], y + h / 2, [d / 2, 0, -d / 2, 0][i]]}
@@ -107,14 +26,17 @@ export function Curtain({ mett = false, time }: { mett?: boolean; time: number }
           castShadow
         >
           <boxGeometry args={[i % 2 ? d : w, h, 0.03]} />
-          <meshStandardMaterial
-            map={map}
-            color="#a2b5c7"
-            roughness={0.22}
-            metalness={0.28}
-            emissiveMap={map}
-            emissiveIntensity={0.34 + night * 0.83}
-            emissive="white"
+          <shaderMaterial
+            vertexShader={glassVertex}
+            fragmentShader={glassFragment}
+            uniforms={{
+              panorama: { value: cityReflection() },
+              sun: { value: sunVector(time) },
+              secondary: { value: mett ? 1 : 0 },
+              gold: { value: gold },
+              night: { value: night },
+              grid: { value: new T.Vector2(i % 2 ? 26 : 32, mett ? 21 : 26) },
+            }}
           />
         </mesh>
       ))}
@@ -129,7 +51,7 @@ export function Curtain({ mett = false, time }: { mett?: boolean; time: number }
               const count = i % 2 ? 26 : 32
               for (let j = 0; j <= count; j++) {
                 const x = -span / 2 + (span * j) / count
-                b.box(x, y + h / 2, 0.085, mett ? 0.11 : 0.085, h, 0.18, metal, 'metal')
+                b.box(x, y + h / 2, 0.085, mett ? 0.09 : 0.058, h, 0.18, metal, 'metal')
                 if (j === 0 || j === count || (!mett && (j === 1 || j === count - 1 || j === count / 2))) {
                   b.box(x, y + h / 2, 0.23, 0.32, h + 0.45, 0.44, '#dde2e2', 'metal')
                   b.box(x, y + h / 2, 0.47, 0.06, h, 0.04, 'white', 'lit#ffe0a0')
@@ -137,8 +59,24 @@ export function Curtain({ mett = false, time }: { mett?: boolean; time: number }
               }
               for (let f = 0; f < (mett ? 21 : 26); f++) {
                 const yy = y + f * (mett ? 4.1 : 4.2)
-                b.box(0, yy, 0.14, span, 0.13, 0.3, metal, 'metal')
+                b.box(0, yy, 0.1, span, 0.095, 0.22, metal, 'metal')
+                b.box(0, yy + 0.94, 0.068, span, 0.066, 0.14, '#172938', 'metal')
+                b.box(0, yy + 0.8, 0.05, span, 0.035, 0.105, '#8d9da4', 'metal')
                 if (mett || f === 0 || f === 25) b.box(0, yy + 0.22, 0.19, span, 0.22, 0.48, metal, 'metal')
+              }
+              for (const edge of [-1, 1]) {
+                for (let k = 0; k < 4; k++) {
+                  b.box(
+                    edge * (span / 2 - 0.26 - k * 0.27),
+                    y + h / 2,
+                    0.32,
+                    0.058,
+                    h,
+                    0.52,
+                    '#b7b3a7',
+                    'metal',
+                  )
+                }
               }
               b.box(0, top - 1.76, 0.18, span, 3.45, 0.24, '#203c50', 'metal')
               for (let j = 0; j < 8; j++)
@@ -191,7 +129,15 @@ export function HallmarkExterior({ view: v }: { view: View }) {
                   b.box(i, 3.45, 0.09, 0.09, 6.9, 0.12, '#b7a489', 'metal')
                 for (let i = -s / 2; i <= s / 2; i += 8) b.box(i, 3.45, 0.18, 0.62, 6.9, 0.58, '#c7b896')
               }
-              b.box(0, 13.8, 0, s, 13.6, 0.12, '#305468', 'shiny')
+              b.box(0, 13.8, 0, s, 13.6, 0.12, '#385366', 'shiny')
+              for (let floor = 0; floor < 3; floor++)
+                for (let j = -s / 2 + 0.8; j < s / 2; j += 1.6) {
+                  const a = 7 + 4.6 * floor
+                  if (Math.sin(j * 1.8 + floor) > 0.15)
+                    b.box(j, a + 2.22, 0.075, 1.54, 3.9, 0.025, '#826a4c', 'shiny')
+                  b.box(j, a + 3.92, 0.1, 1.57, 0.043, 0.11, 'white', 'lit#ffe0a3')
+                  b.box(j, a + 0.69, 0.1, 1.57, 0.09, 0.14, '#544a38', 'metal')
+                }
               for (let i = -s / 2; i <= s / 2; i += 1.6)
                 b.box(i, 13.8, 0.2, 0.13, 13.6, 0.4, '#b3a692', 'metal')
               for (let j = 0; j <= 3; j++) {
@@ -243,7 +189,7 @@ export function HallmarkExterior({ view: v }: { view: View }) {
           }
         }}
       />
-      {orbit && v.floor > 0 && (
+      {orbit && (v.labels || v.panel) && v.floor > 0 && (
         <Model
           deps={[v.floor]}
           make={(b) => {

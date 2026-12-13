@@ -14,13 +14,13 @@ await page.goto((process.env.BASE || 'http://localhost:3000/') + (process.env.UR
 await page.waitForTimeout(4200)
 for (const name of process.argv.slice(2)) {
   if (name === 'cut' || name === 'walk')
-    await page.getByText(name === 'cut' ? 'Cutaway' : 'Walkthrough', { exact: true }).click()
+    await page.getByTitle(name === 'cut' ? 'Cutaway' : 'Walkthrough', { exact: true }).click()
   if (name === 'night' || name === 'gold') {
-    await page.getByText('Morning Sun').first().click()
+    await page.locator('.daylight > button').click()
     await page.getByText(name === 'night' ? 'Night Mode' : 'Saigon Golden Hour').click()
   }
   await page.waitForTimeout(2200)
-  await page.screenshot({ path: '/tmp/' + name + '.jpg', quality: 90, timeout: 40000 })
+  await page.screenshot({ path: '/tmp/' + name + '.jpg', quality: 90, timeout: 100000 })
   console.log(name)
 }
 await browser.close()

@@ -10,7 +10,6 @@ import {
   CalendarDays,
   Check,
   ChevronDown,
-  ChevronLeft,
   ChevronUp,
   CircleHelp,
   Drone,
@@ -23,7 +22,6 @@ import {
   Minimize,
   Minus,
   Moon,
-  Mouse,
   Plus,
   RotateCcw,
   Ruler,
@@ -56,10 +54,6 @@ function Brand() {
       </svg>
       <div>
         <div className="wordmark">The Hallmark</div>
-        <span className="flex items-center gap-1.5">
-          <MapPin size={13} />
-          15 Tran Bach Dang, Thu Thiem
-        </span>
       </div>
     </div>
   )
@@ -229,7 +223,7 @@ export function LeasingHUD({ view: v, patch }: { view: View; patch: Patch }) {
       mode: m,
       floor: m === 'City Orbit' && floor < 0 ? 18 : floor,
       measure: false,
-      panel: m !== 'Walkthrough' && innerWidth > 800,
+      panel: false,
       serial: Date.now(),
     })
     pop('')
@@ -238,7 +232,7 @@ export function LeasingHUD({ view: v, patch }: { view: View; patch: Patch }) {
   const Light = v.time < 14 ? Sun : v.time < 18.75 ? Sunset : Moon
   const time = Math.round(v.time * 60)
   return (
-    <div className="hud">
+    <div className={v.panel ? 'hud panel-open' : 'hud'}>
       {city && v.labels && !v.measure && (
         <>
           <div className="anchor" id="mett-tag">
@@ -266,23 +260,61 @@ export function LeasingHUD({ view: v, patch }: { view: View; patch: Patch }) {
       {popup && <div className="dismiss" onClick={() => pop('')} />}
       <div className="top flex items-center justify-between">
         <Brand />
-        <nav className="glass flex">
-          {modes.map((m, i) => {
-            const Icon = modesIcon[i]
-            return (
-              <button key={m} className={m === v.mode ? 'active' : ''} onClick={() => mode(m)}>
-                <Icon />
-                {m}
-              </button>
-            )
-          })}
-        </nav>
-        <div className="flex gap-2.5">
-          <button className="glass icon" title="Help" onClick={() => open('help')}>
+        <div className="utilities glass flex">
+          <section className="daylight">
+            <button
+              className="icon"
+              title={light}
+              aria-label={light}
+              onClick={() => {
+                patch({ panel: false })
+                pop(popup === 'light' ? '' : 'light')
+              }}
+            >
+              <Light />
+            </button>
+            {popup === 'light' && (
+              <div className="popover">
+                {['Morning Sun', 'Saigon Golden Hour', 'Night Mode'].map((l, i) => (
+                  <button
+                    key={l}
+                    onClick={() => {
+                      patch({ time: [9, 17.5, 21][i] })
+                      pop('')
+                    }}
+                  >
+                    {l}
+                    {l === light && <Check />}
+                  </button>
+                ))}
+                <time>
+                  {String(Math.floor(time / 60)).padStart(2, '0')}:{String(time % 60).padStart(2, '0')}
+                </time>
+                <div className="slider flex items-center gap-3">
+                  <Sun size={15} />
+                  <input
+                    aria-label="Time of day"
+                    type="range"
+                    value={v.time}
+                    min={6}
+                    max={22}
+                    step={0.25}
+                    onChange={(e) => patch({ time: +e.target.value })}
+                    style={{
+                      background:
+                        'linear-gradient(90deg,var(--gold) ' + (v.time - 6) * 6.25 + '%,#ffffff38 0)',
+                    }}
+                  />
+                  <Moon size={14} />
+                </div>
+              </div>
+            )}
+          </section>
+          <button className="icon" title="Help" onClick={() => open('help')}>
             <CircleHelp />
           </button>
           <button
-            className="glass icon"
+            className="icon"
             title="Fullscreen"
             onClick={async () => {
               try {
@@ -301,7 +333,7 @@ export function LeasingHUD({ view: v, patch }: { view: View; patch: Patch }) {
         <aside className="glass leasing">
           <header className="flex justify-between items-center">
             <span className="eyebrow flex items-center gap-2">
-              <Building2 size={17} /> Leasing explorer
+              <Building2 size={17} /> Leasing
             </span>
             <button className="icon small" title="Collapse panel" onClick={() => patch({ panel: false })}>
               <Minus />
@@ -366,27 +398,31 @@ export function LeasingHUD({ view: v, patch }: { view: View; patch: Patch }) {
               <>
                 <div className="stats grid grid-cols-2">
                   <div>
-                    Net leasable area
+                    Area
                     <strong>
                       {unit.area.toLocaleString('en-US')} <em>m²</em>
                     </strong>
                   </div>
                   <div>
-                    Monthly rent
+                    Rent / mo
                     <strong>
                       ${unit.rent} <em>/ m²</em>
                     </strong>
                   </div>
                 </div>
                 <div className="layouts">
-                  <span>Office layout</span>
                   <div className="grid grid-cols-3 gap-2">
                     {layouts.map((l, i) => (
                       <button
                         key={l}
                         className={v.layout === l ? 'chosen' : ''}
                         onClick={() =>
-                          patch({ layout: l, mode: city ? 'Cutaway' : v.mode, measure: false })
+                          patch({
+                            layout: l,
+                            panel: false,
+                            mode: city ? 'Cutaway' : v.mode,
+                            measure: false,
+                          })
                         }
                       >
                         <Plan type={i} />
@@ -407,116 +443,98 @@ export function LeasingHUD({ view: v, patch }: { view: View; patch: Patch }) {
               Book a private viewing
               <ArrowUpRight className="ml-auto" />
             </button>
-            <div className="sample">Illustrative leasing data</div>
+            <div className="sample">Sample rates & availability</div>
           </div>
         </aside>
       ) : (
-        <button className="glass reopen" onClick={() => patch({ panel: true })}>
-          <Building2 />
+        <button
+          className="glass reopen"
+          onClick={() => {
+            pop('')
+            patch({ panel: true })
+          }}
+        >
+          <Layers />
           {floor < 0 ? 'Level' : 'Floor'} {level(floor)}
-          <ChevronLeft />
+          <ChevronUp />
         </button>
       )}
-      {walk && (
-        <div className="jump">
-          <button className="glass" onClick={() => pop(popup === 'jump' ? '' : 'jump')}>
-            <MapPin />
-            Quick travel
-            <ChevronDown />
-          </button>
-          {popup === 'jump' && (
-            <div className="popover">
-              {destinations.map((n) => (
-                <button
-                  key={n}
-                  onClick={() => {
-                    goTo(n, floor, patch)
-                    pop('')
-                  }}
-                >
-                  {n}
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
-      )}
-      <div className="bottom flex justify-between items-end">
-        <section className="glass daylight">
-          <button
-            className="flex items-center w-full gap-2"
-            onClick={() => pop(popup === 'light' ? '' : 'light')}
-          >
-            <Light className="accent" />
-            {light}
-            <ChevronDown size={14} />
-            <time className="ml-auto">
-              {String(Math.floor(time / 60)).padStart(2, '0')}:{String(time % 60).padStart(2, '0')}
-            </time>
-          </button>
-          <div className="slider flex items-center gap-3">
-            <Sun size={15} />
-            <input
-              aria-label="Time of day"
-              type="range"
-              value={v.time}
-              min={6}
-              max={22}
-              step={0.25}
-              onChange={(e) => patch({ time: +e.target.value })}
-              style={{
-                background: 'linear-gradient(90deg,var(--gold) ' + (v.time - 6) * 6.25 + '%,#ffffff38 0)',
-              }}
-            />
-            <Moon size={14} />
-          </div>
-          {popup === 'light' && (
-            <div className="popover">
-              {['Morning Sun', 'Saigon Golden Hour', 'Night Mode'].map((l, i) => (
-                <button
-                  key={l}
-                  onClick={() => {
-                    patch({ time: [9, 17.5, 21][i] })
-                    pop('')
-                  }}
-                >
-                  {l}
-                  {l === light && <Check />}
-                </button>
-              ))}
-            </div>
-          )}
-        </section>
-        <div className="glass tools flex">
+      <nav className="glass flex">
+        {modes.map((m, i) => {
+          const Icon = modesIcon[i]
+          return (
+            <button
+              key={m}
+              title={m}
+              aria-label={m}
+              aria-pressed={m === v.mode}
+              className={m === v.mode ? 'active' : ''}
+              onClick={() => mode(m)}
+            >
+              <Icon />
+              {m === v.mode && ['Orbit', 'Plan', 'Walk'][i]}
+            </button>
+          )
+        })}
+
+        <i />
+        <button
+          title="Quick travel"
+          aria-label="Quick travel"
+          className={popup === 'jump' ? 'accent' : ''}
+          onClick={() => {
+            patch({ panel: false })
+            pop(popup === 'jump' ? '' : 'jump')
+          }}
+        >
+          <MapPin />
+        </button>
+        <button
+          title="Measure"
+          className={v.measure ? 'accent' : ''}
+          onClick={() => patch({ measure: !v.measure })}
+        >
+          <Ruler />
+        </button>
+        {city && (
           <button
             title={v.labels ? 'Hide labels' : 'Show labels'}
-            className={city && v.labels ? 'accent' : ''}
-            onClick={() => (city ? patch({ labels: !v.labels }) : mode('City Orbit'))}
+            onClick={() => patch({ labels: !v.labels })}
           >
-            {city ? v.labels ? <Eye /> : <EyeOff /> : <Drone />}
+            {v.labels ? <Eye /> : <EyeOff />}
           </button>
-          <button
-            title="Measure"
-            className={v.measure ? 'active' : ''}
-            onClick={() => patch({ measure: !v.measure })}
-          >
-            <Ruler />
-          </button>
-          <button title="Reset camera" onClick={() => act('camera', 'reset')}>
-            <RotateCcw />
-          </button>
-          {!walk && (
-            <>
-              <i />
-              <button title="Zoom out" onClick={() => act('camera', 1.22)}>
-                <Minus />
-              </button>
-              <button title="Zoom in" onClick={() => act('camera', 0.82)}>
-                <Plus />
-              </button>
-            </>
-          )}
+        )}
+      </nav>
+      {popup === 'jump' && (
+        <div className="popover destinations">
+          {destinations.map((n) => (
+            <button
+              key={n}
+              onClick={() => {
+                goTo(n, floor, patch, v.layout)
+                pop('')
+              }}
+            >
+              {n}
+            </button>
+          ))}
         </div>
+      )}
+      <div className="glass tools flex">
+        <button title="Reset camera" onClick={() => act('camera', 'reset')}>
+          <RotateCcw />
+        </button>
+        {!walk && (
+          <>
+            <i />
+            <button title="Zoom out" onClick={() => act('camera', 1.22)}>
+              <Minus />
+            </button>
+            <button title="Zoom in" onClick={() => act('camera', 0.82)}>
+              <Plus />
+            </button>
+          </>
+        )}
       </div>
       <div className="hint">
         {notice ||
@@ -531,23 +549,14 @@ export function LeasingHUD({ view: v, patch }: { view: View; patch: Patch }) {
               <kbd>E</kbd>
               {prompt}
             </button>
-          ) : walk ? (
-            <>
-              <Footprints />
-              WASD to move <b /> Drag to look <b /> Shift to sprint
-            </>
-          ) : (
-            <>
-              <Mouse />
-              Drag to orbit <b /> Scroll to zoom
-            </>
-          ))}
+          ) : null)}
       </div>
       {walk && (
         <div className="pad glass">
           {[ArrowUp, ArrowLeft, ArrowDown, ArrowRight].map((Icon, i) => (
             <button
               key={i}
+              aria-label={['Forward', 'Left', 'Back', 'Right'][i]}
               onPointerDown={(e) => {
                 e.currentTarget.setPointerCapture(e.pointerId)
                 act(
@@ -576,12 +585,11 @@ export function LeasingHUD({ view: v, patch }: { view: View; patch: Patch }) {
         <Dialog title="Explore The Hallmark" close={close}>
           <p>
             Drag to orbit, pinch or scroll to zoom, and right-drag to pan. Select a level on the tower or
-            use the floor menu. Choose a layout to see the cutaway.
+            use the floor menu. Tap the eye for landmarks. Choose a layout to see the cutaway.
           </p>
           <p>
             In Walkthrough, drag to look around. Move with WASD or the arrow keys and hold Shift to sprint.
-            Approach a gate, lift or café and press E or tap the prompt. Quick travel takes you directly to
-            a room.
+            Approach a gate, lift or café and press E or tap the prompt. Use the map pin to jump to a room.
           </p>
           <p>Select the ruler and tap two surfaces for a distance in metres. Esc exits measuring.</p>
           <small>

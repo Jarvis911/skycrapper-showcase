@@ -13,7 +13,7 @@ import {
   tree,
 } from './FurnitureLibrary'
 import { glazing } from './LobbyAndElevators'
-import { restroomWC } from './RestroomWC'
+import { restroomWC, VanityMirrors } from './RestroomWC'
 const dark = '#23313d',
   steel = '#9ca8b1'
 function meeting(b: Draw, x: number, width: number, j: number) {
@@ -25,8 +25,23 @@ function meeting(b: Draw, x: number, width: number, j: number) {
       b.box(s * (half / 2 + 0.44), 1.31, 4.52, half - 0.88, 0.38, 0.08, 'white', 'frost')
       b.box(s * 0.9, 1.36, 4.53, 0.037, 2.72, 0.12, dark)
     }
+    b.shade(0, 0.001, 0.11, width * 0.95, 4.7)
+    for (const side of [-1, 1]) {
+      for (let j = 0; j < 16; j++)
+        b.box(side * (width * 0.5 - 0.1 - j * 0.096), 1.33, -4.147, 0.063, 2.66, 0.099, '#b18a61', 'wood')
+      b.box(side * (width * 0.5 - 1.66), 1.33, -4.145, 0.023, 2.66, 0.05, 'white', 'lit#ffdb93')
+      b.cyl(side * (width * 0.5 - 0.78), 0.34, -2.7, 0.34, 0.68, '#897862', 'stone')
+      tree(b, side * (width * 0.5 - 0.78), 0.68, -2.7, 1.89, true, true)
+    }
     b.wall(0, 1.35, -4.31, width, 2.7, 0.21, j === 0 ? '#496066' : '#b4a691', 'wood')
-    b.wall(0, 0.77, 0.11, width * 0.63, 0.084, 1.68, 'white', 'wood')
+    b.shape('bevel', [0, 0.77, 0.11], [width * 0.63, 0.084, 1.68], '#dfc4ad', 'wood', [0, 0, 0], true)
+    for (let k = -2; k <= 2; k++) {
+      for (const side of [-1, 1]) {
+        b.box(k * 1.12, 0.82, side * 0.46, 0.21, 0.01, 0.29, '#f9efdc', 'matte', false, 0.06 * k)
+        b.cyl(k * 1.12 + 0.28, 0.917, side * 0.46, 0.048, 0.206, '#889a96', 'glass')
+        b.cyl(k * 1.12 + 0.28, 0.862, side * 0.46, 0.046, 0.103, '#b4c6c9', 'shiny')
+      }
+    }
     for (const s of [-1, 1]) {
       b.box(s * width * 0.23, 0.38, 0.12, 0.22, 0.75, 1.07, dark)
       b.box(s * 1.14, 0.82, 0, 0.41, 0.024, 0.17, steel, 'metal')
@@ -64,6 +79,8 @@ function pantry(b: Draw) {
     b.box(0, 0.99, 0, 8.15, 0.09, 0.96, 'white', 'marble')
     for (let j = -3; j <= 3; j++) {
       b.wall(j, 2.12, -0.1, 0.974, 0.78, 0.58, '#e8e6da')
+      b.box(j, 0.452, 0.459, 0.987, 0.81, 0.024, '#c6a68d', 'wood')
+      b.box(j, 1.72, 0.12, 0.997, 0.025, 0.09, 'white', 'lit#ffdfaa')
       b.box(j, 0.83, 0.465, 0.41, 0.025, 0.045, steel, 'metal')
       b.box(j, 1.79, 0.21, 0.48, 0.023, 0.031, steel, 'metal')
     }
@@ -82,12 +99,14 @@ function pantry(b: Draw) {
   })
 }
 function ceiling(b: Draw) {
+  b.box(0, 2.89, 0, 50, 0.06, 40, '#545351')
   for (let x = -24; x < 25; x += 2)
     for (let z = -19; z < 20; z += 2) {
-      b.box(x, 2.81, z, 1.994, 0.12, 1.994, '#e4e6e6')
-      if ((x % 4 === 0 && z % 4 === 1) || (x % 4 !== 0 && z % 4 === -1))
-        b.box(x, 2.739, z, 1.26, 0.024, 0.44, 'white', 'lit#fff9ee')
-      else if (x % 6 === 0)
+      b.box(x, 2.81, z, 1.986, 0.12, 1.986, '#f0efeb')
+      if ((x % 4 === 0 && z % 4 === 1) || (x % 4 !== 0 && z % 4 === -1)) {
+        b.box(x, 2.742, z, 1.32, 0.017, 0.48, '#968e85', 'metal')
+        b.box(x, 2.728, z, 1.265, 0.018, 0.432, 'white', 'lit#fff9ee')
+      } else if (x % 6 === 0)
         for (let k = -1; k <= 1; k++) b.box(x, 2.738, z + k * 0.061, 1.43, 0.03, 0.035, '#69747b')
       else if (z % 5 === 0) {
         b.cyl(x, 2.725, z, 0.077, 0.061, 'white')
@@ -98,6 +117,7 @@ function ceiling(b: Draw) {
 export function OfficeFloorplate({ layout, cut }: { layout: Layout; cut: boolean }) {
   return (
     <>
+      {!cut && <VanityMirrors />}
       <Model
         make={(b) => {
           b.box(0, -0.28, 0, 50, 0.45, 40, '#d4d4d4')
@@ -105,13 +125,48 @@ export function OfficeFloorplate({ layout, cut }: { layout: Layout; cut: boolean
             for (let z = -17.5; z < 20; z += 5)
               b.box(x, -0.035, z, 5, 0.07, 5, 'white', layout === 'Bare Shell' ? 'stone' : 'carpet')
           glazing(b, 50, 40, 2.75)
-          if (!cut) ceiling(b)
+          if (!cut) {
+            ceiling(b)
+            for (const side of [-1, 1])
+              for (const z of [9.8, 15.1]) {
+                const x = side * 7.4
+                b.box(x, 2.315, z, 11.91, 0.08, 0.127, '#343637', 'metal')
+                b.box(x, 2.269, z, 11.81, 0.019, 0.107, 'white', 'lit#ffedc7')
+                for (const t of [-5.5, 0, 5.5]) b.cyl(x + t, 2.537, z, 0.009, 0.436, '#464e51')
+              }
+          }
           restroomWC(b)
           if (layout === 'Bare Shell') return
           meeting(b, -16, 16, 0)
           meeting(b, -2.5, 11, 1)
           meeting(b, 8.5, 11, 2)
           pantry(b)
+          for (const s of [-1, 1]) {
+            for (let j = 0; j < 10; j++) {
+              const x = s * (2.34 + j * 1.11)
+              b.wall(x, 0.311, 18.99, 1.104, 0.622, 0.485, '#887c6e', 'wood')
+              b.box(x, 0.649, 18.99, 1.108, 0.051, 0.514, '#eae2cd', 'marble')
+              for (const side of [-1, 1])
+                b.box(x + side * 0.275, 0.33, 18.74, 0.538, 0.552, 0.022, '#dbd6c9')
+              if (j % 3 === 0) {
+                b.cyl(x, 0.777, 18.99, 0.121, 0.22, '#8b6f4a', 'metal')
+                tree(b, x, 0.89, 18.99, 0.52, false, true)
+              } else
+                for (let i = 0; i < 3; i++)
+                  b.box(
+                    x,
+                    0.705 + i * 0.054,
+                    18.94,
+                    0.31,
+                    0.049,
+                    0.24,
+                    ['#7c533d', '#c8c0af', '#323e43'][i],
+                    'matte',
+                    false,
+                    i * 0.15,
+                  )
+            }
+          }
           for (let j = 0; j < 4; j++) phone(b, -23.8, 4 + j * 1.94)
           for (const s of [-1, 1]) {
             lounge(b, s * 19.49, 15.4)
