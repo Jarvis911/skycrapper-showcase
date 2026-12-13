@@ -53,6 +53,7 @@ const geo = {
   bevel: new RoundedBoxGeometry(1, 1, 1, 1, 0.046),
   orb: new T.SphereGeometry(0.5, 12, 8),
   leaf: new T.IcosahedronGeometry(0.5, 0),
+  polishedPost: new T.CylinderGeometry(0.5, 0.5, 1, 32),
   tube: new T.CylinderGeometry(0.5, 0.5, 1, 12),
   cone: new T.CylinderGeometry(0.26, 0.5, 1, 16),
   ring: new T.TorusGeometry(0.45, 0.05, 5, 24),
@@ -83,25 +84,60 @@ function material(k: string) {
       roughness: 0.33,
       metalness: 0.52,
       emissive: '#ffb146',
-      emissiveIntensity: 0.41,
+      emissiveIntensity: 1.32,
     })
     m = gilded
+  } else if (k.startsWith('shopWindow')) {
+    const r = random(893 + Number(k.at(-1)))
+    const map = paint(128, 512, (c) => {
+      const g = c.createLinearGradient(0, 0, 0, 512)
+      for (const [stop, tone] of [
+        [0, '#5a4a41'],
+        [0.29, '#e5bc83'],
+        [0.47, '#756455'],
+        [0.75, '#4b3931'],
+        [0.9, '#997453'],
+        [1, '#42382f'],
+      ] as const)
+        g.addColorStop(stop, tone)
+      c.fillStyle = g
+      c.fillRect(0, 0, 128, 512)
+      for (let j = 0; j < 5; j++) {
+        const y = 32 + j * 22
+        c.fillStyle = '#fff9d0'
+        c.fillRect(r() * 105, y, 17, 4)
+      }
+      for (let j = 0; j < 4; j++) {
+        const y = 289 + j * 33
+        for (let x = 0; x < 128; x += 7) {
+          c.fillStyle = ['#382c23', '#cb9a66', '#efcfac', '#707e76'][Math.floor(r() * 4)]
+          c.fillRect(x, y, 6, -r() * 29)
+        }
+        c.fillStyle = '#ffdba4'
+        c.fillRect(0, y, 128, 4)
+      }
+      for (let j = 0; j < 4; j++) {
+        c.fillStyle = '#16333870'
+        c.fillRect(r() * 117, 0, r() * 36, 512)
+      }
+    })
+    m = new T.MeshBasicMaterial({ map, color: new T.Color().setScalar(0.78 + r() * 1.8) })
   } else if (k === 'goldWash') {
     const map = paint(128, 512, (c) => {
       const g = c.createLinearGradient(0, 0, 0, 512)
       for (const [t, v] of [
         [0, '#fff9cd'],
         [0.1, '#f8c980'],
-        [0.34, '#9e805a'],
-        [0.55, '#76654d'],
-        [0.86, '#d2a762'],
-        [1, '#ffde98'],
+        [0.34, '#d9b278'],
+        [0.55, '#997a54'],
+        [0.86, '#ffcd81'],
+        [1, '#fff3ce'],
       ] as const)
         g.addColorStop(t, v)
       c.fillStyle = g
       c.fillRect(0, 0, 128, 512)
     })
-    m = new T.MeshBasicMaterial({ map })
+    m = new T.MeshBasicMaterial({ map, color: new T.Color().setScalar(1.61) })
   } else if (k === 'botanical') {
     const map = paint(64, 256, (c) => {
       const g = c.createLinearGradient(0, 0, 64, 0)
@@ -194,7 +230,7 @@ function material(k: string) {
       c.fillStyle = bg
       c.fillRect(0, 0, 512, 128)
       c.fillStyle = ink
-      c.font = bg === 'transparent' ? '68px Georgia, serif' : 'bold 76px Arial'
+      c.font = bg === 'transparent' ? 'bold 88px Arial, sans-serif' : 'bold 76px Arial'
       c.textAlign = 'center'
       c.textBaseline = 'middle'
       c.fillText(title, 256, 69, 478)
@@ -203,19 +239,21 @@ function material(k: string) {
       map: tex,
       side: T.DoubleSide,
       toneMapped: false,
-      alphaTest: bg === 'transparent' ? 0.36 : 0,
+      alphaTest: bg === 'transparent' ? 0.19 : 0,
     })
   } else if (k.startsWith('lit')) {
     const l = new T.MeshBasicMaterial({ color: k.slice(3) })
     l.userData.base = l.color.clone()
     lightMats.add(l)
     m = l
-  } else if (k === 'glass' || k === 'frost')
+  } else if (k === 'chrome')
+    m = new T.MeshStandardMaterial({ metalness: 0.965, roughness: 0.166, envMapIntensity: 1.51 })
+  else if (k === 'glass' || k === 'frost')
     m = new T.MeshStandardMaterial({
-      color: k === 'glass' ? 0xb5e2ed : 0xdff6ff,
+      color: k === 'glass' ? 0xdbf0ee : 0xdff6ff,
       roughness: 0.12,
       metalness: 0.22,
-      opacity: k === 'glass' ? 0.18 : 0.6,
+      opacity: k === 'glass' ? 0.106 : 0.6,
       transparent: true,
       depthWrite: false,
     })
@@ -253,10 +291,11 @@ function material(k: string) {
       map: tex,
       roughnessMap: relief,
       normalMap: normal,
+      normalScale: k === 'foil' ? new T.Vector2(4.1, 3.68) : new T.Vector2(0.82, 0.82),
       metalnessMap: relief,
       roughness:
         k === 'foil'
-          ? 0.33
+          ? 0.235
           : k === 'travertine'
             ? 0.185
             : k === 'breccia'
@@ -268,7 +307,7 @@ function material(k: string) {
                   : k === 'wood'
                     ? 0.4
                     : 0.92,
-      metalness: k === 'foil' ? 0.66 : k === 'steel' ? 0.81 : k === 'marble' ? 0.24 : 0.03,
+      metalness: k === 'foil' ? 0.93 : k === 'steel' ? 0.81 : k === 'marble' ? 0.24 : 0.03,
     })
   } else if (k === 'matte' || k === 'leaf') m = new T.MeshLambertMaterial({ flatShading: k === 'leaf' })
   else

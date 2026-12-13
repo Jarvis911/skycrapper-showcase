@@ -41,7 +41,7 @@ export const defaultView: View = {
   mode: 'City Orbit',
   floor: 18,
   layout: 'Fitted Office',
-  time: 15.67,
+  time: 18.58,
   measure: false,
   labels: false,
   panel: false,

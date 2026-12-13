@@ -140,6 +140,28 @@ export function station(b: Draw, x: number, z: number, a = 0, reception = false)
     b.orb(0.35, 0.8, 0.22, 0.066, 0.052, 0.11, black)
     const r = random(Math.abs(Math.floor(x * 937 + z * 273)))
     if (!reception) {
+      // Hanging service loop under the worktop and patch leads at each arm.
+      const sag = 0.09 + r() * 0.188
+      for (let j = 0; j < 8; j++) {
+        const cable = (i: number): [number, number, number] => [
+          0.023 + 0.069 * i,
+          0.69 - sag * Math.sin((i * pi) / 8),
+          -0.21 + 0.029 * Math.cos(i * 0.7),
+        ]
+        b.beam(cable(j), cable(j + 1), 0.006, '#19191b', 'matte')
+      }
+      for (const s of [-1, 1]) {
+        b.beam([s * 0.312, 1.02, -0.154], [s * 0.134, 0.923, -0.193], 0.004, '#282727', 'matte')
+        b.beam([s * 0.134, 0.923, -0.193], [s * 0.018, 0.91, -0.228], 0.004, '#282727', 'matte')
+      }
+      if (r() < 0.46)
+        b.at(-0.45, 0, 0.153, r() * 0.41 - 0.196, () => {
+          b.box(0, 0.776, 0, 0.216, 0.007, 0.272, '#faf7ec')
+          b.box(-0.032, 0.78, -0.088, 0.118, 0.001, 0.013, '#365263')
+          for (let j = 0; j < 11; j++)
+            b.box(0, 0.78, -0.052 + j * 0.014, 0.111 + 0.065 * r(), 0.001, 0.003, '#74797b')
+          b.box(0.081, 0.784, 0.065, 0.064, 0.003, 0.062, '#ffdb8a', 'matte', false, 0.13)
+        })
       b.shade(0, 0.767, 0.21, 0.73, 0.32)
       b.shade(-0.7, 0.767, 0.13, 0.22, 0.22)
       if (r() < 0.52) {

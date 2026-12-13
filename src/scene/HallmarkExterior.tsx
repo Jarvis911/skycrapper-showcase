@@ -160,6 +160,14 @@ function Podium({ time, orbit }: { time: number; orbit: boolean }) {
                 for (let i = 0; i <= w.n; i++) {
                   const x = s * (i / w.n - 0.5)
                   b.box(x, 3.15, -0.91, 0.086, 6.3, 0.15, '#5c5e5d', 'metal')
+                  if (i < w.n) {
+                    // Recessed shopfronts behind the colonnade.
+                    const cx = x + s / (2 * w.n)
+                    b.box(cx, 3.1, -0.955, s / w.n - 0.09, 5.85, 0.022, 'white', 'shopWindow' + (i % 5))
+                    b.box(cx, 3.84, -0.886, s / w.n, 0.063, 0.14, '#433e38', 'metal')
+                    b.box(cx, 5.89, -0.746, s / w.n - 0.34, 0.046, 0.33, 'white', 'lit#ffdea6')
+                    b.box(cx, 1.99, -0.896, 0.035, 3.81, 0.041, '#514e43', 'metal')
+                  }
                   if (i % 4 === 0) b.box(x, 3.15, -0.411, 0.425, 6.3, 0.74, '#726b64', 'stone')
                 }
               }
@@ -168,7 +176,7 @@ function Podium({ time, orbit }: { time: number; orbit: boolean }) {
                 b.box(x, 13.53, 0.071, 0.096, 14.2, 0.172, '#495258', 'metal')
                 if (i % 2 === 0 && w.fins) b.box(x, 13.53, 0.31, 0.213, 14.2, 0.495, '#84898a', 'metal')
                 b.box(x, 21.57, 0.05, 0.039, 1.19, 0.055, '#545953', 'metal')
-                if (w.a === -pi / 2 && i > 13)
+                if (w.a === -pi / 2 && i > 20)
                   b.box(x - 0.8, 15.32, 0.178, 1.56, 10.15, 0.24, '#aaa9a2', 'metal')
               }
               b.box(0, 21.57, 0.01, s, 1.22, 0.04, '#93adba', 'glass')

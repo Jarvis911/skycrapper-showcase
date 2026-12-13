@@ -63,12 +63,30 @@ export function addIndoorLighting(mat: T.Material) {
      float sunlit=(1.-smoothstep(ceiling-.4,ceiling-.18,rayHeight))*step(.19,rayHeight)*smoothstep(.018,.068,.5-frameDistance);
      sunlit*=(1.-room.w)*step(0.,room.y)*(1.-isCeiling);
      vec3 glare=mix(vec3(.85,.9,1.),vec3(1.45,.84,.44),smoothstep(13.,17.,room.z));
-     if(room.y==100.){bounce=vec3(.78,.93,.97)*(.84+.88*nearWindow+.26*pool);glare=vec3(.96,1.,.94);}
+     if(room.y==100.){
+       // The open slab receives a cool diffuse wash and grazing window glare.
+       float opening=max(0.,min(1.,(abs(p.z)-8.)*.88));
+       float core=exp(-abs(abs(p.z)-8.25)*4.)*(1.-smoothstep(11.,14.,abs(p.x)));
+       bounce=vec3(.72,.91,.886)*(.803+1.28*nearWindow+.14*pool);
+       bounce*=1.-.36*core*isGround;
+       glare=vec3(1.72,1.97,1.68);
+       sunlit*=step(0.,p.z)*smoothstep(2.54,3.59,wall+2.54);
+       float grazing=pow(1.-abs(normalize(cameraPosition-sitePos).y),3.);
+       outgoingLight+=vec3(.074,.106,.101)*grazing*(.45+nearWindow)*isGround*opening;
+       outgoingLight*=1.-.11*isCeiling;
+       if(p.y>2.77){
+         vec3 wn=inverseTransformDirection(normal,viewMatrix);
+         vec3 reflected=reflect(normalize(sitePos-cameraPosition),wn);
+         float panel=pow(abs(reflected.z),7.);
+         float spec=pow(.5+.5*sin(reflected.x*21.+reflected.z*6.),6.);
+         outgoingLight+=diffuseColor.rgb*(.07+.47*panel+.16*spec)*vec3(.76,.964,.96);
+       }
+     }
      if(room.y==1.){
       sunlit*=.08;
-      bounce*=.77;
+      bounce*=vec3(.86,.89,.961);
       float rib=exp(-abs(p.z-12.7)*1.12);
-      bounce+=vec3(1.0,.71,.44)*rib*(.31+1.76*exp(-abs(p.y-4.9)*3.6));
+      bounce+=vec3(1.0,.71,.44)*rib*(.31+3.12*exp(-abs(p.y-4.9)*3.6)+1.63*exp(-abs(p.y-.11)*1.47));
       bounce+=vec3(1.,.76,.48)*exp(-length(vec2(p.z-15.9,max(abs(p.x)-1.71,0.)))*4.)*(1.-smoothstep(.03,.31,p.y));
      }
      bounce+=sunlit*glare*1.33;
@@ -84,15 +102,30 @@ export function addIndoorLighting(mat: T.Material) {
      if(room.y==1.){
        // Warm diffuse bounce from the limestone and the backlit bronze screen.
        float wash=exp(-abs(p.z-13.45)*.6)*(.57+.43*cos(p.x*2.39));
-       float wallFill=.045+.092*wash;
+       float wallFill=.057+.119*wash;
        #ifdef USE_CSM
          wallFill+=.124+.118*wash+.073*isGround;
          outgoingLight*=vec3(1.02,1.066,1.12);
        #endif
        outgoingLight+=sqrt(diffuseColor.rgb)*wallFill*(1.-isCeiling)*vec3(1.,.932,.82);
      }
+     if(office && abs(p.x)<13.315 && abs(abs(p.z)-6.65)<1.54){
+       float poolX=pow(abs(cos((p.x+1.33)*1.181)),12.);
+       float cove=exp(-abs(abs(abs(p.z)-6.65)-1.417)*7.);
+       outgoingLight*=vec3(.86,.755,.711)*(.69+.285*poolX+.24*cove);
+       outgoingLight+=vec3(1.,.71,.48)*(poolX*.22*isGround+cove*.82*smoothstep(1.73,2.59,p.y));
+     }
+     if(office && p.x>=15. && p.z<3.51 && p.z> -19.7){
+       float vanityZ=mod(p.z+19.7,7.73);
+       float faceLight=exp(-abs(vanityZ-.52)*2.5);
+       float poolX=pow(abs(cos((p.x-18.47)*2.137)),9.);
+       float uplight=exp(-abs(vanityZ-.83)*3.)*(1.-smoothstep(.04,.43,p.y));
+       outgoingLight*=vec3(.88,.90,.934)*(.46+.23*poolX+.38*faceLight);
+       outgoingLight+=vec3(.98,.77,.48)*uplight*.283;
+       outgoingLight+=vec3(1.,.89,.72)*.28*faceLight*smoothstep(2.14,2.56,p.y);
+     }
      if(room.y==1.&&isGround>.99){
-       outgoingLight+=diffuseColor.rgb*vec3(.33,.28,.25);
+       outgoingLight+=diffuseColor.rgb*vec3(.44,.39,.34);
        vec3 r=reflect(normalize(sitePos-cameraPosition),vec3(0.,1.,0.));
        vec2 ceilPoint=p.xz+r.xz*(4.94/max(.01,r.y));
        float inside=1.-smoothstep(24.,27.,abs(ceilPoint.y));

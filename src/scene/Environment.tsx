@@ -1,3 +1,5 @@
+import { roomProbe } from './RoomProbe'
+import { CityLights } from './CityLights'
 import { riverfront } from './ThuThiem'
 import { updateField, addIndoorLighting } from './LightField'
 import { sunVector } from './CurtainGlass'
@@ -27,6 +29,13 @@ col=mix(col,horizon*1.34,cloud*.8);
 col+=warmth*(1.-night)*vec3(.98,.34,.095)*pow(s,5.)*exp(-4.*abs(h-.095));
 col*=1.-.12*smoothstep(.06,.3,h);
 col+=(1.-night)*vec3(1.,.83,.54)*(.25*pow(s,15.)+1.6*pow(s,490.)+18.*smoothstep(.99991,.99996,s));
+float dusk=smoothstep(.025,.39,night)*(1.-smoothstep(.51,.99,night));
+float west=.43+.57*max(-d.z,0.);
+vec3 twilight=mix(vec3(.308,.217,.214),vec3(.183,.281,.519),smoothstep(-.048,.255,h));
+twilight=mix(twilight,vec3(.076,.128,.277),smoothstep(.21,.73,h));
+twilight*=.81+.38*west+.15*cloud;
+twilight+=vec3(.07,.038,.024)*pow(max(.0,d.x),14.)*exp(-12.*h);
+col=mix(col,twilight,dusk);
 gl_FragColor=vec4(col,1.);
 #include <tonemapping_fragment>
 #include <colorspace_fragment>
@@ -71,7 +80,7 @@ function skyline(b: Draw, night: boolean) {
     const x = r() * 1760 - 880,
       z = r() * 1760 - 880
     if (Math.abs(z + 85) < 26 || (x > 156 && x < 402) || (Math.abs(x) < 280 && Math.abs(z) < 340)) continue
-    const h = 10 + r() ** 3 * 96,
+    const h = 10 + r() ** 3 * (x > 400 ? 77 : 94),
       w = r() * 28 + 13,
       d = r() * 19 + 18
     b.at(x, 0, z, (r() - 0.5) * 0.25, () => {
@@ -83,6 +92,14 @@ function skyline(b: Draw, night: boolean) {
       b.box(0, h + 0.1, 0, w + 0.1, 0.64, d + 0.1, '#aaa9a2')
       b.box(w * 0.12, h + 1, 0, w * 0.5, 2 + r() * 3, d * 0.63, '#757d80')
       if (i % 3 === 0) b.cyl(0, h + 4, 0, 0.17, 9, '#8e9496')
+      if (night && h > 43) {
+        if (i % 4 === 0) b.cyl(0, h + 8.51, 0, 0.36, 0.67, 'white', 'lit#ff5842')
+        if (i % 5 === 0)
+          b.box(0, h - 0.1, 0, w + 0.22, 0.39, d + 0.24, 'white', i % 2 ? 'lit#ffa14f' : 'lit#87b8ff')
+        if (i % 7 === 0)
+          for (const s of [-1, 1])
+            b.box(w * 0.5 * s, h * 0.52, -d * 0.5, 0.28, h * 0.93, 0.28, '#d1b591', 'lit#ffd491')
+      }
     })
   }
   for (let i = 0; i < 1600; i++) {
@@ -107,8 +124,8 @@ function skyline(b: Draw, night: boolean) {
         b.cyl(x, j + 2, z, radius + 0.25, 0.46, '#d2d6d5')
         if (j === 176) b.cyl(x + 19, j, z, 19, 3, '#8198a4')
       } else {
-        b.box(x, j, z, 39, 4, 34, '#396278', 'skyline2')
-        b.box(x, j + 1.9, z, 39.5, 0.32, 34.5, '#b7c1ba')
+        if (j === 0) b.box(x, h * 0.5, z, 39, h, 34, '#94a4b3', night ? 'skylinenight3' : 'skyline3')
+        if (j % 20 === 0) b.box(x, j + 1.9, z, 39.5, 0.22, 34.5, '#69707b')
       }
     }
   }
@@ -121,7 +138,7 @@ function streets(b: Draw) {
   b.wall(161, -0.79, 0, 1, 2, 1000, '#bdb8ae')
   const road = (x: number, z: number, a: number, len: number) =>
     b.at(x, 0, z, a, () => {
-      b.box(0, -0.06, 0, 19, 0.131, len, '#495258')
+      b.box(0, -0.06, 0, 19, 0.131, len, '#6c706b')
       b.box(0, 0.09, 0, 1.56, 0.2, len, '#617337')
       for (const s of [-1, 1]) {
         b.box(s * 9.66, 0.07, 0, 0.29, 0.23, len, '#babeb9')
@@ -253,7 +270,7 @@ function Sun({ hour, walk, variant }: { hour: number; walk: boolean; variant: st
       .normalize()
     for (const l of csm.lights) {
       l.color.set(hour > 15 ? '#ffd098' : '#fff3da')
-      l.intensity = hour > 18 ? 0.22 : 2.15
+      l.intensity = 2.15 - 1.95 * T.MathUtils.smoothstep(hour, 17.65, 18.38)
       l.shadow.normalBias = 0.075
     }
     csm.update()
@@ -287,6 +304,10 @@ export function Environment({ view: v, quality }: { view: View; quality: boolean
     new T.Color(a).lerp(new T.Color(b), gold).lerp(new T.Color(c), night)
   const air = mix('#166cc2', '#2459a7', '#06142b'),
     horizon = mix('#c0d5e5', '#ffca98', '#27395a')
+  const dusk = T.MathUtils.smoothstep(night, 0.025, 0.39) * (1 - T.MathUtils.smoothstep(night, 0.51, 0.99))
+  const switches = T.MathUtils.smoothstep(night, 0.025, 0.36)
+  horizon.lerp(new T.Color('#937e88'), dusk)
+  air.lerp(new T.Color('#4f6b96'), dusk)
   const sky = useRef<T.ShaderMaterial>(null),
     river = useRef<T.ShaderMaterial>(null)
   const uniform = useMemo(() => {
@@ -322,31 +343,34 @@ export function Environment({ view: v, quality }: { view: View; quality: boolean
     }
   })
   useEffect(() => {
-    nightLights(night)
+    nightLights(walk ? 0.12 : switches)
   }, [night, v.mode, v.floor, v.layout])
   useEffect(() => {
-    const map = paint(512, 256, (c) => {
-      const g = c.createLinearGradient(0, 0, 0, 256)
-      g.addColorStop(0, air.getStyle())
-      g.addColorStop(0.49, horizon.getStyle())
-      g.addColorStop(0.55, '#6b7877')
-      g.addColorStop(1, '#444b55')
-      c.fillStyle = g
-      c.fillRect(0, 0, 512, 256)
-      c.fillStyle = '#ffecc9'
-      c.fillRect(120, 55, 34, 36)
-    })
+    const inside = walk && v.floor !== 5 && v.floor > 0
+    const map = inside
+      ? roomProbe(v.floor === 1, 1 - night)
+      : paint(512, 256, (c) => {
+          const g = c.createLinearGradient(0, 0, 0, 256)
+          g.addColorStop(0, air.getStyle())
+          g.addColorStop(0.49, horizon.getStyle())
+          g.addColorStop(0.55, '#6b7877')
+          g.addColorStop(1, '#444b55')
+          c.fillStyle = g
+          c.fillRect(0, 0, 512, 256)
+          c.fillStyle = '#ffecc9'
+          c.fillRect(120, 55, 34, 36)
+        })
     map.mapping = T.EquirectangularReflectionMapping
     const gen = new T.PMREMGenerator(gl),
       rt = gen.fromEquirectangular(map)
     scene.environment = rt.texture
-    scene.environmentIntensity = 0.57
+    scene.environmentIntensity = inside ? 0.67 : 0.57
     return () => {
       map.dispose()
       rt.dispose()
       gen.dispose()
     }
-  }, [hour, gl])
+  }, [hour, gl, walk, v.floor])
   useEffect(() => {
     gl.shadowMap.autoUpdate = quality
     gl.shadowMap.needsUpdate = true
@@ -366,11 +390,12 @@ export function Environment({ view: v, quality }: { view: View; quality: boolean
   )
   return (
     <>
+      {v.mode === 'City Orbit' && <CityLights power={switches} />}
       {walk && v.floor > 0 && v.floor !== 5 && (
         <>
           <pointLight
             position={[0, v.floor === 1 ? 3.55 : height(v.floor) + 2.52, 15.3]}
-            intensity={v.floor === 1 ? 20 : 8}
+            intensity={v.floor === 1 ? 11 : 8}
             color="#fff0d3"
             distance={11}
           />
@@ -379,7 +404,7 @@ export function Environment({ view: v, quality }: { view: View; quality: boolean
           )}
         </>
       )}
-      <fogExp2 attach="fog" args={[horizon, 0.00131]} />
+      <fogExp2 attach="fog" args={[horizon, 0.00131 - 0.00042 * switches]} />
       {v.mode !== 'Cutaway' && v.floor > 0 ? (
         <mesh frustumCulled={false} raycast={() => null}>
           <sphereGeometry args={[1, 40, 24]} />
@@ -395,7 +420,7 @@ export function Environment({ view: v, quality }: { view: View; quality: boolean
       ) : (
         <color attach="background" args={['#536778']} />
       )}
-      <hemisphereLight args={['#f4f8ff', '#d4cabb', walk ? 2.26 : 1.58 - night * 1.05]} />
+      <hemisphereLight args={['#f4f8ff', '#d4cabb', walk ? 2.26 : 1.58 - switches * 0.94 + dusk * 1.16]} />
       {quality ? (
         <Sun
           key={v.mode + v.layout + v.floor}
@@ -407,7 +432,7 @@ export function Environment({ view: v, quality }: { view: View; quality: boolean
         <directionalLight
           position={[Math.cos((hour / 24) * pi) * 180, 150, 85]}
           color={gold > 0.4 ? '#ffc184' : '#fff4df'}
-          intensity={2.1 - night * 1.96}
+          intensity={2.1 - switches * 1.96}
           castShadow
           shadow-mapSize={[1536, 1536]}
           shadow-normalBias={0.14}
@@ -444,9 +469,9 @@ export function Environment({ view: v, quality }: { view: View; quality: boolean
               }}
             />
           )}
-          <Model make={(b) => skyline(b, night > 0.38)} deps={[night > 0.38]} />
-          <Model make={(b) => riverfront(b, night > 0.38)} deps={[night > 0.38]} />
-          <BaSonBridge night={night > 0.38} />
+          <Model make={(b) => skyline(b, switches > 0.4)} deps={[switches > 0.4]} />
+          <Model make={(b) => riverfront(b, switches > 0.4)} deps={[switches > 0.4]} />
+          <BaSonBridge night={switches > 0.4} />
           <StreetTraffic />
           <group position-x={-98}>
             <StreetTraffic />

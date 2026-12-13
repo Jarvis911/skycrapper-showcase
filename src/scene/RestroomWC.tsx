@@ -23,7 +23,7 @@ function vanity(b: Draw, x: number, z: number, count: number) {
       b.cyl(a + 0.44, 1.043, 0.028, 0.062, 0.092, '#e4d6b8')
       if (count > 1)
         for (const side of [-1, 1]) {
-          b.wall(a + side * 0.325, 0.506, -0.014, 0.643, 0.396, 0.562, '#543e30', 'steel')
+          b.wall(a + side * 0.325, 0.506, -0.014, 0.643, 0.396, 0.562, '#332821', 'wood')
           b.box(a + side * 0.325, 0.636, 0.281, 0.265, 0.019, 0.025, '#ab8d56', 'metal')
         }
       b.box(a, 1.058, -0.281, 1.288, 0.31, 0.055, '#74655a', 'stone')
@@ -35,7 +35,7 @@ function vanity(b: Draw, x: number, z: number, count: number) {
       b.box(a, 1.806, -0.22, 1.281, 1.428, 0.049, '#94a8af', 'shiny')
     }
     b.box(count * 0.65 + 0.41, 1.14, -0.17, 0.41, 0.58, 0.28, chrome, 'metal')
-    b.orb(count * 0.65 + 0.41, 1.28, -0.035, 0.31, 0.275, 0.092, '#243037')
+    b.orb(count * 0.65 + 0.41, 1.097, -0.035, 0.27, 0.052, 0.092, '#243037')
   })
 }
 function cubicle(b: Draw, x: number, z: number, wide: boolean) {
@@ -63,11 +63,25 @@ export function restroomWC(b: Draw) {
     const z = -19.7 + j * 7.73
     b.at(20, 0, z, 0, () => {
       for (let x = -4; x <= 4; x += 2)
-        for (let k = 1; k <= 7; k += 2) b.box(x, 0.026, k, 2, 0.036, 2, 'white', 'tile')
+        for (let k = 1; k <= 7; k += 2)
+          b.box(x, 0.026, k, 1.997, 0.036, 1.997, '#aaa89e', 'breccia', false, (((x + k) % 3) * pi) / 2)
+      for (const side of [-1, 1]) {
+        const x = -1.53 + side * (j === 2 ? 0.82 : 2.157)
+        b.wall(x, 1.37, 0.468, 0.293, 2.74, 0.758, '#c8c2b5', 'marble')
+        b.box(x, 1.358, 0.851, 0.289, 0.012, 0.01, '#7d766a', 'steel')
+        b.box(x, 0.081, 0.851, 0.299, 0.092, 0.04, '#655c54', 'steel')
+        b.shade(x, 0.046, 0.758, 1.6, 1.87)
+      }
+      b.box(-1.53, 2.648, 0.499, j === 2 ? 1.34 : 4.24, 0.128, 0.79, '#cec5b6')
+      b.box(-1.53, 2.584, 0.829, j === 2 ? 1.34 : 4.23, 0.018, 0.045, 'white', 'lit#fff2d7')
+      for (const x of [-3, -1.53, -0.06, 1.41, 2.88]) {
+        b.cyl(x, 2.723, 1.314, 0.069, 0.042, '#342d28', 'metal')
+        b.cyl(x, 2.696, 1.314, 0.046, 0.012, 'white', 'lit#fff7ed')
+      }
       b.wall(0, 1.36, 0, 10, 2.72, 0.14, '#bcaa97', 'stone')
       b.wall(4.88, 1.36, 3.86, 0.16, 2.72, 7.73, '#c2af9f', 'stone')
-      b.wall(-4.87, 1.36, 1.04, 0.15, 2.72, 2.08, 'white', 'tile')
-      b.wall(-4.87, 1.36, 5.82, 0.15, 2.72, 3.89, 'white', 'tile')
+      b.wall(-4.87, 1.36, 1.04, 0.15, 2.72, 2.08, '#776f64', 'marble')
+      b.wall(-4.87, 1.36, 5.82, 0.15, 2.72, 3.89, '#55463b', 'stone')
       b.sign(
         ['WOMEN', 'MEN', 'ACCESSIBLE'][j],
         -4.963,

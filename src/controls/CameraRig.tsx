@@ -7,7 +7,7 @@ import { act, actions, height, liftX, zone, serves, type View, type Patch } from
 import { type Block, pi, type V } from '../scene/kit'
 const points: Record<string, V> = {
   'Main entrance': [0, 41, 0],
-  Reception: [-0.44, 22.14, -0.044],
+  Reception: [-1.84, 24.37, 0],
   Elevators: [1.33, 7.45, 0],
   GS25: [0, 51, pi],
   'Ba Son Bridge': [141, -47, -0.655],
@@ -71,8 +71,9 @@ export function CameraRig({ view: v, patch }: { view: View; patch: Patch }) {
     blocks = useRef<Block[]>([]),
     access = useRef(false)
   const goal = useRef(1)
+  const lens = useRef(65)
   useEffect(() => {
-    camera.fov = walk ? 65 : city ? 39 : 36
+    camera.fov = walk ? lens.current : city ? 55 : 36
     camera.near = walk ? 0.035 : 0.55
     camera.far = 1800
     camera.clearViewOffset()
@@ -106,11 +107,14 @@ export function CameraRig({ view: v, patch }: { view: View; patch: Patch }) {
                 : v.floor === 5
                   ? [0, 21, 0]
                   : v.layout === 'Bare Shell'
-                    ? [-15, 12.91, -1.51]
+                    ? [-15.3, 12.47, -1.535]
                     : [0, 17.65, -1.11])
+      lens.current = pending === 'Reception' && size.width >= size.height ? 45 : 65
+      camera.fov = lens.current
+      camera.updateProjectionMatrix()
       pending = ''
       yaw.current = a
-      pitch.current = v.floor === 1 ? 0.036 : v.layout === 'Bare Shell' ? 0.073 : -0.105
+      pitch.current = v.floor === 1 ? 0.003 : v.layout === 'Bare Shell' ? 0.012 : -0.105
       camera.position.set(x, base + 1.63, z)
       if (arriving !== -1) {
         const i = arriving
@@ -125,9 +129,9 @@ export function CameraRig({ view: v, patch }: { view: View; patch: Patch }) {
       camera.rotation.set(0, yaw.current, 0, 'YXZ')
     } else if (orbit.current) {
       const target = orbit.current.target
-      target.set(0, city ? 60.5 : base + 0.6, 0)
+      target.set(0, city ? 57.2 : base + 0.6, 0)
       const ratio = size.width / size.height
-      const pos = city ? new T.Vector3(-227, 38, -143) : new T.Vector3(43, 69, 65)
+      const pos = city ? new T.Vector3(-159, -13, -132) : new T.Vector3(43, 69, 65)
       const distance =
         pos.length() * Math.max(1, (city ? 0.7 : 1.25) / ratio) * (size.width <= 800 ? 1.17 : 1)
       camera.position.copy(pos.setLength(distance)).add(target)

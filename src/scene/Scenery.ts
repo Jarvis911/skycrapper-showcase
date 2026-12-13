@@ -15,7 +15,7 @@ export function cityMaterial(k: string) {
       c.fillStyle = '#05182864'
       c.fillRect(0, y, 512, h * 0.21)
       for (let x = 0; x < 511; x += w) {
-        const lit = night && r() > 0.73
+        const lit = night && r() > 0.74 + 0.145 * Math.sin((0.65 * y) / h + n)
         c.fillStyle = lit
           ? r() > 0.25
             ? '#ffdca3'
@@ -29,6 +29,12 @@ export function cityMaterial(k: string) {
         if (r() > 0.6) {
           c.fillStyle = '#fef5e94a'
           c.fillRect(x + 1, y + h * 0.2, w * 0.65, h * r() * 0.57)
+        }
+        if (lit) {
+          c.fillStyle = r() > 0.36 ? '#44322995' : '#23444591'
+          c.fillRect(x + 1, y + h * (0.34 + r() * 0.31), w * (0.41 + r() * 0.52), h * 0.31)
+          c.fillStyle = '#161e2ab5'
+          c.fillRect(x + w * 0.47, y + h * 0.18, 2, h * 0.72)
         }
         c.fillStyle = '#14243560'
         c.fillRect(x + 2, y + h * 0.2, 2, h * 0.6)
@@ -50,7 +56,7 @@ export function cityMaterial(k: string) {
     map,
     emissiveMap: map,
     emissive: night ? '#ffdfbe' : '#000',
-    emissiveIntensity: 1.7,
+    emissiveIntensity: 0.51,
   })
 }
 

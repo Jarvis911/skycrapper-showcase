@@ -14,6 +14,11 @@ export function riverfront(b: Draw, night: boolean) {
       b.box(0, h / 2 + 3.6, 0, 30, h, 19, '#bbd6da', panel)
       b.box(0, 4.1, 0, 35, 8.2, 23, '#7a736f', panel)
       b.box(0, 8.3, 0, 35, 0.44, 23.1, shell)
+      if (night && style !== 1) {
+        b.box(0, h + 3.57, 0, 30.59, 0.124, 19.69, '#d5bd96', 'lit#ffdfac')
+        for (const s of [-1, 1])
+          b.box(15.061 * s, h * 0.5 + 6, -9.513, 0.092, h - 5, 0.115, '#b5a083', 'lit#fbd598')
+      }
       b.box(0, h + 4, 0, 30.5, 0.85, 19.6, shell)
       b.box(-1, h + 5.7, 1, 17, 3.2, 11, '#84817e')
       b.box(-3, h + 7.63, 0, 11, 0.69, 9, '#605d5a')
@@ -80,13 +85,30 @@ export function riverfront(b: Draw, night: boolean) {
     if (Math.abs(j) > 2) tree(b, j * 7, 0.02, 31.3, 6 + rand() * 3, false)
   }
   b.box(-0.1, 3.21, 86, 51, 6.42, 19.78, '#3c5059', 'shiny')
-  b.box(0, 13.14, 77, 52, 13.63, 39, '#436670', 'skyline1')
+  b.box(0, 13.14, 77, 52, 13.63, 39, night ? '#d3cdc1' : '#648793', night ? 'skylinenight0' : 'skyline1')
   for (let i = 0; i < 4; i++)
     b.at([0, 26, 0, -26][i], 0, [96.5, 77, 57.5, 77][i], (i * pi) / 2, () => {
       const w = i % 2 ? 39 : 52
       for (let x = -w / 2; x <= w / 2; x += 1.6) {
         b.box(x, 13.32, 0.195, 0.147, 13.5, 0.44, '#474749', 'metal')
-        if (i !== 2 || Math.abs(x) > 15) b.box(x, 3.2, -1.87, 0.091, 6.4, 0.19, '#a9a6a1', 'metal')
+        if (i !== 2 || Math.abs(x) > 15) {
+          b.box(x, 3.2, -1.87, 0.091, 6.4, 0.19, '#a9a6a1', 'metal')
+          if (x < w / 2 - 1.25)
+            b.box(
+              x + 0.8,
+              3.12,
+              -2.04,
+              1.575,
+              5.84,
+              0.021,
+              '#b1b0ab',
+              'shopWindow' + Math.floor(rand() * 5),
+            )
+        }
+      }
+      for (const y of [6.03, 10.74, 15.28, 19.92]) {
+        b.box(0, y, 0.081, w, 0.148, 0.24, '#b4b2a7', 'metal')
+        if (night) b.box(0, y - 0.106, 0.17, w, 0.061, 0.11, '#d9b99e', 'lit#ffdfaa')
       }
       for (const y of [6.29, 20.31]) b.box(0, y, 0.043, w + 0.52, 0.53, 0.812, '#aaa99f', 'metal')
       b.box(0, 20.38, -1.5, w, 0.43, 3.4, '#a19f91', 'stone')

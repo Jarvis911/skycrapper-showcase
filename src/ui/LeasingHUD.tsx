@@ -228,7 +228,14 @@ export function LeasingHUD({ view: v, patch }: { view: View; patch: Patch }) {
     })
     pop('')
   }
-  const light = v.time < 14 ? 'Morning Sun' : v.time < 18.75 ? 'Saigon Golden Hour' : 'Night Mode'
+  const light =
+    v.time < 14
+      ? 'Morning Sun'
+      : v.time < 18
+        ? 'Saigon Golden Hour'
+        : v.time < 19.3
+          ? 'Blue Hour'
+          : 'Night Mode'
   const Light = v.time < 14 ? Sun : v.time < 18.75 ? Sunset : Moon
   const time = Math.round(v.time * 60)
   return (
@@ -275,11 +282,11 @@ export function LeasingHUD({ view: v, patch }: { view: View; patch: Patch }) {
             </button>
             {popup === 'light' && (
               <div className="popover">
-                {['Morning Sun', 'Saigon Golden Hour', 'Night Mode'].map((l, i) => (
+                {['Morning Sun', 'Saigon Golden Hour', 'Blue Hour', 'Night Mode'].map((l, i) => (
                   <button
                     key={l}
                     onClick={() => {
-                      patch({ time: [9, 17.5, 21][i] })
+                      patch({ time: [9, 17.5, 18.58, 21][i] })
                       pop('')
                     }}
                   >

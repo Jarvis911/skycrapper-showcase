@@ -20,7 +20,7 @@ for (const name of process.argv.slice(2)) {
     await page.getByText(name === 'night' ? 'Night Mode' : 'Saigon Golden Hour').click()
   }
   await page.waitForTimeout(2200)
-  await page.screenshot({ path: '/tmp/' + name + '.jpg', quality: 90, timeout: 100000 })
+  await page.screenshot({ path: '/tmp/' + name + '.jpg', quality: 90, timeout: 210000 })
   console.log(name)
 }
 await browser.close()

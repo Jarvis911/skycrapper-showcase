@@ -12,11 +12,11 @@ const metal = '#a7b0b5',
   dark = '#233544'
 function concourse(b: Draw, floor: number, cut: boolean) {
   const lobby = floor === 1
-  const shell = '#efe4d5'
+  const shell = '#d4bfb0'
   const bronze = '#41352f'
   for (let j = 0; j < 10; j++) {
     const x = liftX(j)
-    b.box(x, 0.003, 6.65, 2.657, 0.016, 3.036, 'white', 'travertine')
+    b.box(x, 0.003, 6.65, 2.657, 0.016, 3.036, '#dfc9ba', 'travertine')
     if (!cut) {
       b.box(x, 2.693, 6.65, 2.653, 0.114, 3.04, '#f5e5d6')
       b.box(x, 2.632, 6.65, 0.164, 0.017, 2.91, '#291f19')
@@ -29,6 +29,7 @@ function concourse(b: Draw, floor: number, cut: boolean) {
     if ((lobby && Math.abs(Math.abs(x) - 5.32) < 2.1) || (!lobby && (Math.abs(x) < 2 || Math.abs(x) > 10)))
       continue
     b.wall(x, 1.315, 8.169, 2.658, 2.63, 0.136, shell, 'stone')
+    for (const y of [0.847, 2.184]) b.box(x, y, 8.091, 2.654, 0.006, 0.022, '#867267')
     b.box(x, 0.068, 8.074, 2.65, 0.122, 0.056, bronze, 'steel')
     b.box(x, 2.338, 8.092, 2.65, 0.008, 0.014, '#9f8e79')
     for (const side of [-1, 1])
@@ -67,7 +68,7 @@ function liftBank(b: Draw, floor: number, cut: boolean) {
           b.box(0, 0.043, 4.94, 1.82, 0.075, 0.43, '#473f3c', 'metal')
           b.box(0, 1.53, 2.41, 2.27, 1.74, 0.041, '#8498a6', 'shiny')
           for (const side of [-1, 1]) {
-            b.wall(side * 1.129, 1.31, 5, 0.402, 2.62, 0.35, '#f0e3d4', 'stone')
+            b.wall(side * 1.129, 1.31, 5, 0.402, 2.62, 0.35, '#d8beab', 'stone')
             b.box(side * 1.024, 1.324, 5.189, 0.041, 2.628, 0.017, 'white', 'lit#ffefcd')
             b.box(side * 0.949, 1.307, 5.183, 0.089, 2.62, 0.035, '#45372e', 'steel')
             b.box(side * 0.928, 1.16, 5.06, 0.055, 2.32, 0.2, '#524236', 'metal')
@@ -111,10 +112,11 @@ export function Elevators({ floor, cut }: { floor: number; cut: boolean }) {
   })
   return (
     <>
+      {!cut && floor >= 6 && <MarbleReflection corridor />}
       <Model make={(b) => liftBank(b, floor, cut)} deps={[floor, cut]} />
       <instancedMesh ref={doors} args={[undefined, undefined, 40]} frustumCulled={false}>
         <boxGeometry args={[0.907, 2.31, 0.09]} />
-        <meshStandardMaterial color="#665046" metalness={0.73} roughness={0.33} />
+        <meshStandardMaterial color="#836658" metalness={0.88} roughness={0.235} envMapIntensity={1.61} />
       </instancedMesh>
     </>
   )
@@ -150,7 +152,7 @@ function lobby(b: Draw, cut: boolean) {
     for (let x = -30; x <= 30; x += 3) {
       b.box(x, 4.948, 0, 0.201, 0.032, 51.8, '#231f19')
       b.box(x + 1.48, 4.956, 0, 0.012, 0.013, 51.8, '#796b5f')
-      for (let i = -23; i < 26; i += 3) {
+      for (let i = -23; i < 32; i += 3) {
         b.cyl(x, 4.932, i, 0.078, 0.043, armor, 'metal')
         b.cyl(x, 4.909, i, 0.049, 0.014, 'white', 'lit#ffdfaf')
       }
@@ -171,12 +173,35 @@ function lobby(b: Draw, cut: boolean) {
       }
     b.box(s * 20, 4.855, 12.27, 24, 0.061, 0.155, 'white', 'lit#ffd49a')
     b.box(s * 20, 0.075, 12.182, 24, 0.15, 0.05, bronze, 'steel')
-    b.sign(s < 0 ? 'L29' : 'L16', s * 8.5, 2.15, 12.19, 0.377, 0.257, 'transparent', '#29221b')
-    b.sign(s < 0 ? 'L17' : 'L01', s * 8.5, 1.89, 12.19, 0.377, 0.257, 'transparent', '#29221b')
+    b.sign(s < 0 ? 'L29' : 'L16', s * 8.5, 2.15, 12.19, 0.48, 0.288, 'transparent', '#29221b')
+    b.sign(s < 0 ? 'L17' : 'L01', s * 8.5, 1.89, 12.19, 0.48, 0.288, 'transparent', '#29221b')
     for (const x of [3.45, 7.97]) {
       b.wall(s * x, 1.895, 12, 0.36, 3.79, 0.61, bronze, 'steel')
-      b.box(s * x, 1.92, 12.323, 0.37, 3.84, 0.071, darkBronze, 'metal')
+      b.shape('bevel', [s * x, 1.89, 12.323], [0.38, 3.78, 0.139], '#534339', 'steel')
+      b.box(s * (x - 0.172), 1.89, 12.397, 0.013, 3.78, 0.018, '#cba579', 'metal')
+      b.box(s * (x + 0.172), 1.89, 12.397, 0.011, 3.78, 0.017, '#a38764', 'metal')
     }
+    b.at(9.25 * s, 0, 13.13, 0, () => {
+      b.shade(0, 0, 0, 2.48, 2.54)
+      b.cyl(0, 0.319, 0, 0.448, 0.638, '#36322d', 'stone', true)
+      b.cyl(0, 0.65, 0, 0.451, 0.025, '#2b2722')
+      const rng = random(412)
+      for (let j = 0; j < 27; j++) {
+        b.at(0, 0, 0, j * 2.4, () => {
+          const h = 0.53 + rng() * 0.746,
+            d = 0.18 + rng() * 0.55
+          b.beam([0, 0.62, 0.01], [0, 0.62 + h * 0.53, d * 0.63], 0.012, '#434720', 'matte')
+          b.shape(
+            'blade',
+            [0, 0.62 + h * 0.73, d * 0.78],
+            [0.231, h * 0.8, d * 0.64],
+            ['#4a6a31', '#607934', '#304a1c'][j % 3],
+            'botanical',
+            [0.19 + d * 0.89, 0, 0.22],
+          )
+        })
+      }
+    })
     b.box(s * 5.71, 3.739, 10.19, 4.3, 0.151, 4.11, '#40332c', 'metal')
     b.box(s * 5.71, 3.79, 12.27, 4.41, 0.18, 0.2, bronze, 'metal')
     for (const x of [3.78, 7.62]) b.box(s * x, 3.65, 10.2, 0.038, 0.055, 4.22, 'white', 'lit#ffdb9a')
@@ -185,8 +210,10 @@ function lobby(b: Draw, cut: boolean) {
       const x = s * (3.861 + i * 1.23)
       b.shade(x, 0, 13.2, 0.91, 3.7)
       for (const z of [12.36, 14.04]) {
-        b.cyl(x, 0.512, z, 0.119, 1.02, '#c4b8a7', 'steel', true)
-        b.cyl(x, 0.075, z, 0.121, 0.15, armor, 'metal')
+        b.shape('polishedPost', [x, 0.512, z], [0.216, 1.024, 0.216], '#c7b7a3', 'chrome', [0, 0, 0], true)
+        b.cyl(x, 0.984, z, 0.112, 0.021, '#aa9579', 'metal')
+        b.cyl(x, 0.131, z, 0.111, 0.018, '#51463f', 'metal')
+        b.cyl(x, 0.075, z, 0.121, 0.089, armor, 'metal')
         b.shape('bevel', [x, 1.03, z], [0.226, 0.085, 0.232], armor, 'steel', [0.22, 0, 0])
       }
       b.wall(x, 0.915, 13.2, 0.227, 0.21, 1.62, bronze, 'metal')
@@ -208,15 +235,18 @@ function lobby(b: Draw, cut: boolean) {
     }
   }
   b.wall(0, 1.93, 12, 6.59, 3.86, 0.24, bronze)
-  b.box(0, 1.89, 12.16, 6.43, 3.78, 0.075, 'white', 'goldWash')
+  b.box(0, 1.89, 12.285, 6.43, 3.78, 0.075, 'white', 'goldWash')
   for (let j = -16; j <= 16; j++) {
-    b.box(j * 0.197, 1.91, 12.34, 0.072, 3.82, 0.316, '#2b2623', 'metal')
-    b.box(j * 0.197, 1.91, 12.506, 0.05, 3.82, 0.023, '#514943', 'steel')
+    b.box(j * 0.197, 1.91, 12.403, 0.061, 3.82, 0.175, '#483e38', 'metal')
+    b.box(j * 0.197, 1.91, 12.496, 0.046, 3.82, 0.019, '#756860', 'steel')
+    b.box(j * 0.197 + 0.028, 1.91, 12.5, 0.009, 3.814, 0.01, '#c9aa81', 'metal')
   }
   if (!cut) {
-    b.box(0, 4.376, 12.14, 16.28, 1.16, 0.48, 'white', 'goldWash')
-    for (let j = -41; j <= 41; j++) b.box(j * 0.196, 4.391, 12.493, 0.066, 1.132, 0.218, bronze, 'metal')
+    b.box(0, 4.376, 12.227, 16.28, 1.16, 0.48, 'white', 'goldWash')
+    for (let j = -41; j <= 41; j++) b.box(j * 0.196, 4.391, 12.525, 0.068, 1.132, 0.123, '#705744', 'steel')
     b.box(0, 3.788, 12.528, 16.3, 0.175, 0.265, darkBronze, 'metal')
+    b.box(0, 4.936, 12.58, 16.3, 0.031, 0.11, 'white', 'lit#fff4de')
+    b.box(0, 3.858, 12.671, 16.3, 0.014, 0.015, '#caa984', 'metal')
     b.box(0, 4.92, 12.473, 16.3, 0.036, 0.12, 'white', 'lit#ffe1ad')
   }
   identity(b, 0, 2.31, 12.555, 1.93, true)
@@ -229,17 +259,17 @@ function lobby(b: Draw, cut: boolean) {
       for (let j = 0; j < 13; j++) {
         const x = (r() - 0.5) * 0.59,
           z = (r() - 0.5) * 0.54,
-          h = 1.19 + r() * 0.97
+          h = 1.24 + r() * 0.92
         b.beam([x * 0.31, 0.56, z * 0.31], [x, h, z], 0.019, '#564636', 'matte')
-        for (let i = 0; i < 26; i++) {
+        for (let i = 0; i < 32; i++) {
           const a = 2.4 * i + r(),
             tilt = (r() - 0.74) * 1.53,
-            length = 0.31 + r() * 0.27
+            length = 0.26 + r() * 0.224
           b.at(x, h - i * 0.012, z, a, () =>
             b.shape(
               'blade',
               [0, Math.sin(tilt) * length * 0.5, Math.cos(tilt) * length * 0.5],
-              [0.081, length, length * 0.91],
+              [0.065, length, length * 0.91],
               ['#374723', '#788643', '#435b2f', '#6c7937'][i % 4],
               'botanical',
               [pi / 2 - tilt, 0, 0],
@@ -253,7 +283,8 @@ function lobby(b: Draw, cut: boolean) {
     b.shade(0, 0, 0, 6.8, 2.22)
     b.shade(0, 0.001, 0, 5.5, 1.668)
     b.wall(0, 0.524, 0, 3.714, 0.935, 0.679, '#342e27')
-    b.box(0, 0.082, 0.412, 3.64, 0.035, 0.066, 'white', 'lit#ffdd98')
+    b.box(0, 0.045, 0.277, 3.68, 0.09, 0.175, '#30271f', 'steel')
+    b.box(0, 0.082, 0.372, 3.64, 0.015, 0.018, 'white', 'lit#ffdd98')
     for (const [x, w, y, h] of [
       [-1.581, 0.613, 0.63, 1.083],
       [-0.796, 0.943, 0.79, 0.76],
@@ -262,7 +293,7 @@ function lobby(b: Draw, cut: boolean) {
       [0.488, 1.27, 0.548, 0.921],
       [1.515, 0.771, 0.63, 1.083],
     ]) {
-      b.box(x, y, 0.327, w - 0.006, h - 0.006, 0.161, '#f8edde', 'breccia')
+      b.box(x, y, 0.327, w - 0.006, h - 0.006, 0.161, 'white', 'breccia')
     }
     b.box(0.49, 1.079, 0.318, 1.27, 0.129, 0.191, '#3c3430', 'steel')
     b.box(0.49, 1.158, 0.278, 1.3, 0.038, 0.31, bronze, 'metal')
@@ -289,9 +320,9 @@ function lobby(b: Draw, cut: boolean) {
   for (const j of [-1, 1]) b.wall(j * 3.05, 1.59, 25.31, 0.12, 3.18, 0.18, metal, 'metal')
 }
 const tan = '#b1906b'
-function MarbleReflection() {
+function MarbleReflection({ corridor = false }: { corridor?: boolean }) {
   const plane = useMemo(() => {
-    const m = new Reflector(new T.PlaneGeometry(63.94, 51.92), {
+    const m = new Reflector(new T.PlaneGeometry(corridor ? 26.5 : 63.94, corridor ? 3 : 51.92), {
       textureWidth: 768,
       textureHeight: 512,
       clipBias: 0.001,
@@ -301,15 +332,26 @@ function MarbleReflection() {
     const mat = m.material as T.ShaderMaterial
     mat.transparent = true
     mat.depthWrite = false
-    mat.fragmentShader = mat.fragmentShader.replace(
-      'blendOverlay( base.rgb, color ), 1.0',
-      'base.rgb, .235',
-    )
+    mat.fragmentShader = mat.fragmentShader
+      .replace('blendOverlay( base.rgb, color ), 1.0', corridor ? 'base.rgb, .387' : 'base.rgb, .274')
+      .replace(
+        'vec4 base = texture2DProj( tDiffuse, vUv );',
+        `
+      vec2 uv=vUv.xy/vUv.w;
+      float polish=.00068+.00185*smoothstep(2.,12.,abs(vUv.w));
+      uv.x+=.00042*sin(uv.y*416.+uv.x*17.);
+      vec4 base=texture2D(tDiffuse,uv)*.25;
+      for(int i=0;i<8;i++){
+        float a=float(i)*2.4;
+        vec2 delta=vec2(.66*cos(a),1.48*sin(a))*polish;
+        base+=texture2D(tDiffuse,uv+delta)*.09375;
+      }`,
+      )
     m.rotation.x = -pi / 2
-    m.position.y = 0.006
+    m.position.y = corridor ? 0.014 : 0.006
     m.raycast = () => {}
     return m
-  }, [])
+  }, [corridor])
   useEffect(
     () => () => {
       plane.geometry.dispose()
@@ -319,7 +361,10 @@ function MarbleReflection() {
   )
   useFrame(({ camera }) => {
     const { x, z } = camera.position
-    plane.visible = Math.abs(x) < 36 && Math.abs(z) < 32
+    if (corridor) {
+      plane.visible = Math.abs(x) < 14.75 && Math.abs(Math.abs(z) - 6.65) < 3.1
+      plane.position.z = Math.sign(z) * 6.65
+    } else plane.visible = Math.abs(x) < 36 && Math.abs(z) < 32
   })
   return <primitive object={plane} />
 }
@@ -340,7 +385,14 @@ export function Lobby({ cut }: { cut: boolean }) {
         {Array.from({ length: 6 }, (_, j) => (
           <mesh position={[(j < 3 ? 1 : -1) * (4.476 + (j % 3) * 1.23), 0.68, 0]} key={j}>
             <boxGeometry args={[1.03, 0.752, 0.046]} />
-            <meshStandardMaterial transparent opacity={0.42} color="#71a1b5" />
+            <meshStandardMaterial
+              transparent
+              opacity={0.135}
+              metalness={0.28}
+              roughness={0.126}
+              depthWrite={false}
+              color="#a2c2be"
+            />
           </mesh>
         ))}
       </group>

@@ -1,7 +1,7 @@
 import { FramePacing } from './controls/FramePacing'
 import { Interior } from './scene/Interior'
 import { createRoot } from 'react-dom/client'
-import { useState } from 'react'
+import { useState, useRef } from 'react'
 import { Canvas } from '@react-three/fiber'
 import * as T from 'three'
 import { Environment } from './scene/Environment'
@@ -24,9 +24,26 @@ if (initial.floor < 0 && initial.mode === 'City Orbit') initial.mode = 'Cutaway'
 if (params.get('layout') === 'bare') initial.layout = 'Bare Shell'
 if (params.get('layout') === 'cowork') initial.layout = 'Co-working'
 startRoom(params.get('room'), initial)
+if (initial.mode !== 'City Orbit') initial.time = 11.25
+const queryHour = Number(params.get('hour'))
+if (queryHour >= 6 && queryHour <= 22) initial.time = queryHour
 function App() {
   const [view, set] = useState(initial)
-  const patch: Patch = (changes) => set((v) => ({ ...v, ...changes }))
+  const userHour = useRef(queryHour >= 6 && queryHour <= 22)
+  const patch: Patch = (changes) =>
+    set((v) => {
+      if (changes.time !== undefined) userHour.current = true
+      const mode = changes.mode ?? v.mode
+      return {
+        ...v,
+        ...changes,
+        time: userHour.current
+          ? (changes.time ?? v.time)
+          : mode === 'City Orbit'
+            ? defaultView.time
+            : 11.25,
+      }
+    })
   const [quality, setQuality] = useState(false)
   const [soft, software] = useState(false)
   return (

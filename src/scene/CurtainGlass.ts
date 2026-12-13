@@ -80,7 +80,7 @@ void main(){
  vec2 id=floor(coord);
  vec2 f=fract(coord);
  float room=hash(vec2(floor(id.x/4.),id.y));
- float seed=hash(id);
+ float seed=hash(id+vec2(secondary*72.,face.z*18.));
  vec2 bow=(f-.5)*.008+vec2(seed-.5,hash(id+3.)-.5)*.007;
  bow+=.0025*sin(f*6.283+seed*2.);
  vec3 n=normalize(face+tangent*bow.x+vec3(0.,bow.y,0.));
@@ -147,6 +147,66 @@ void main(){
  col+=vec3(.8,.61,.31)*night*.14*pow(1.-f.y,4.)*step(.4,room);
  // Diffuse skylight scattered in the deeper panes below the skyline.
  col+=vec3(.013,.029,.042)*(1.-night)*(.76+.24*seed)*(1.-vertical*.85);
+ // The first tenanted floors are still brightly lit at dusk. Use one
+ // occupancy pattern per tenancy, with detail moving behind each pane.
+ float afterHours=smoothstep(.025,.39,night);
+ float twilight=afterHours*(1.-smoothstep(.51,.99,night));
+ float floorHash=hash(vec2(id.y+34.,secondary*29.+abs(face.x)*3.));
+ float tenant=hash(vec2(floor((id.x+floorHash*8.)/8.),id.y+17.));
+ float lower=1.-smoothstep(51.,88.,world.y);
+ float occupied=step(floorHash*.53+tenant*.47,.115+.55*lower+.25*low-.13*second+.06*night);
+ float bay=hash(id+vec2(14.,2.));
+ float openness=1.-step(.86,bay)*.68;
+ float ceilingBand=smoothstep(.58,.93,f.y);
+
+ float pillar=step(.93,fract(coord.x*.125));
+ float edge=smoothstep(0.,.1,min(f.x,1.-f.x));
+ float worktop=(1.-smoothstep(.46,.55,f.y)) * step(.45,hash(vec2(floor(coord.x*2.6),id.y)));
+ float fixture=smoothstep(.81,.937,f.y)*step(.43,fract(coord.x*1.62+depth*.13));
+ vec3 temp=mix(vec3(1.,.52,.19),vec3(.7,.95,1.),smoothstep(.26,.89,tenant));
+ float lighting=.045+.38*ceilingBand+.12*edge+.15*shadow;
+ lighting*=1.-.65*worktop;
+ lighting*=.52+.77*bay;
+ // Suspended lights, roller shade edges and gaps between desk silhouettes.
+ lighting*=1.-.63*step(.746,hash(id+23.))*step(f.y,.6+.29*bay);
+ lighting+=step(.82,fract(coord.x*3.2))*step(.47,f.y)*step(f.y,.54)*.44;
+ lighting+=.37*pow(1.-abs(f.y-.758),25.)*step(.31,hash(id+11.));
+ lighting+=fixture*1.44+.29*lamp;
+ lighting*=.94-.56*pillar;
+ vec3 offices=temp*lighting*occupied*openness*(1.-spandrel)*(1.23+.57*low);
+ vec3 evening=mix(vec3(.007,.016,.032),vec3(.045,.088,.143),vertical);
+ float sunset=smoothstep(-.006,.3,ray.y);
+ vec3 west=mix(vec3(.89,.302,.22),vec3(.22,.21,.52),sunset);
+ west=mix(west,vec3(.058,.109,.301),smoothstep(.23,.54,ray.y));
+ float azimuth=smoothstep(.04,.75,ray.x);
+ west+=vec3(.21,.086,.039)*pow(max(0.,cos((ray.x-.714)*17.)),4.)*exp(-14.*abs(ray.y-.155));
+ float band=smoothstep(-.04,.045,ray.y+.008*sin(47.*ray.x+seed));
+ evening+=twilight*band*mix(vec3(.002,.022,.061),west,azimuth)*(.79+.46*seed);
+ evening+=skyline*mix(vec3(.12,.15,.22),vec3(.46,.28,.31),azimuth)*(.15+.4*twilight);
+ evening*=.7+.27*finned+.09*seed;
+ evening+=vec3(.026,.027,.022)*pillar;
+ evening*=1.-.37*spandrel*(1.-finned*.85);
+ // Intervening buildings interrupt the sky, including illuminated windows.
+ vec3 block=world+ray*((-141.-world.z)/min(-.001,ray.z));
+ if(ray.z<-.02&&block.y>0.&&block.y<72.+12.*step(-83.,block.x)&&block.x>-134.&&block.x<241.){
+   vec2 units=vec2(block.x*.405,block.y*.306);
+   vec2 cell=fract(units);
+   float window=step(.37,cell.y)*step(.21,cell.x);
+   float lit=step(.77,hash(floor(units)));
+   vec3 tower=vec3(.026,.035,.049)+.013*(1.-window);
+   tower+=window*lit*vec3(.34,.20,.11)*(.3+hash(ceil(units)));
+   evening=mix(evening,tower,.78);
+ }
+ // Faint coloured grazing reflections on the projecting vertical blades.
+ float blade=exp(-27.*abs(f.x-.12))+.28*exp(-10.*abs(f.x-.83));
+ evening+=twilight*finned*blade*mix(vec3(.68,.31,.29),vec3(.11,.34,.22),smoothstep(.27,.41,ray.y))*band;
+ evening+=twilight*finned*smoothstep(.361,.446,ray.y)*vec3(.024,.119,.045);
+ evening*=1.-.33*step(.72,seed)*step(.74,tenant);
+ evening+=offices;
+ evening*=1.-.28*seam;
+ evening+=vec3(.14,.083,.038)*low*pow(f.y,5.)*(.13+occupied);
+ evening+=vec3(.41,.22,.12)*night*step(.986,f.x)*(.1+.24*seed);
+ col=mix(col,evening,afterHours);
  gl_FragColor=vec4(col,1.);
  #include <tonemapping_fragment>
  #include <colorspace_fragment>

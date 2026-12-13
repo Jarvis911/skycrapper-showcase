@@ -27,7 +27,7 @@ export function surface(type: string) {
       rug = type === 'carpet'
     const base =
       type === 'screed'
-        ? [137, 142, 143]
+        ? [99, 103, 102]
         : type === 'travertine'
           ? [209, 187, 166]
           : type === 'breccia'
@@ -49,17 +49,23 @@ export function surface(type: string) {
         const i = (512 * y + x) * 4
         let light = 0
         if (type === 'foil') {
-          const v = y + noise(x * 0.013, y * 0.016) * 26
+          const v = y + noise(x * 0.013, y * 0.016) * 58 + noise(x * 0.031, y * 0.062) * 15
           light =
             45 * noise(x * 0.011, v * 0.172) +
             57 * noise(x * 0.16, v * 0.12) +
             32 * noise(x * 0.51, v * 0.71) +
-            32 * Math.sin(0.049 * v) +
+            14 * Math.sin(0.049 * v) +
+            36 * Math.sin(x * 0.32 + v * 0.09) * noise(x * 0.13, v * 0.12) -
+            39 * Math.pow(Math.abs(Math.sin(noise(0.039 * x, 0.037 * y) * 7)), 10) +
             12 * (r() - 0.5)
         } else if (type === 'screed') {
-          light = 7 * noise(x * 0.011, y * 0.017) + 7 * noise(x * 0.04, y * 0.04) + 12 * (r() - 0.5)
-          if (x % 64 === 0 || y % 64 === 0) light -= 27
-          if (r() < 0.001) light += 66
+          light =
+            7 * noise(x * 0.011, y * 0.017) +
+            7 * noise(x * 0.04, y * 0.04) +
+            19 * (r() - 0.5) +
+            7 * noise(x * 0.3, y * 0.018)
+          if (x % 64 === 0 || y % 64 === 0) light -= 29
+          if (r() < 0.00043 || (x % 64 === 3 && y % 64 === 3)) light += 53
         } else if (type === 'travertine') {
           const v = y + 0.018 * x + noise(x * 0.005, y * 0.02) * 4
           light =

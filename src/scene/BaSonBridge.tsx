@@ -80,7 +80,7 @@ export function BaSonBridge({ night }: { night: boolean }) {
               k = 'matte',
             ) => b.shape('box', [x, y + offset, z], [w, h, width], color, k, [0, 0, a])
             slab(0, -1.29, 21, 2.38, '#929798')
-            slab(0, -0.053, 20, 0.106, '#404649')
+            slab(0, -0.053, 20, 0.106, '#676a68')
             slab(0, 0.12, 0.45, 0.24, pearl)
             for (const s of [-1, 1]) {
               slab(9.7 * s, 0.09, 1.52, 0.192, '#b1b4ab')
