@@ -1,0 +1,423 @@
+import { useEffect, useRef, useState } from 'react'
+import { useThree, useFrame } from '@react-three/fiber'
+import { OrbitControls, Line } from '@react-three/drei'
+import { type OrbitControls as Controls } from 'three-stdlib'
+import * as T from 'three'
+import { act, actions, height, liftX, zone, serves, type View, type Patch } from '../model'
+import { type Block, pi, type V } from '../scene/kit'
+const points: Record<string, V> = {
+  'Main entrance': [0, 41, 0],
+  Reception: [-10, 19, 0],
+  Elevators: [1.33, 7.45, 0],
+  GS25: [-65, 17, 0],
+  'Ba Son Bridge': [65, -34, -0.45],
+  'Sky Terrace Café': [0, 14.6, 0],
+  Workstations: [0, 17, 0],
+  Boardroom: [-16, -8, 0],
+  'Phone booths': [-19, 7, pi / 2],
+  Pantry: [-19, -5, pi / 2],
+  Restrooms: [14.5, -1, -pi / 2],
+  'EV charging': [16, 10, -pi / 2],
+}
+export function goTo(dest: string, floor: number, patch: Patch) {
+  const f = ['Main entrance', 'Reception', 'GS25', 'Ba Son Bridge'].includes(dest)
+    ? 1
+    : dest === 'Sky Terrace Café'
+      ? 5
+      : dest === 'EV charging'
+        ? -1
+        : dest === 'Elevators'
+          ? floor
+          : floor >= 6
+            ? floor
+            : 18
+  pending = dest
+  patch({ mode: 'Walkthrough', floor: f, panel: false, measure: false, serial: Date.now() })
+}
+let pending = ''
+let arriving = -1
+export const motion = { gate: 0, store: 0, door: 0, lift: -1, ride: false, entry: 0 }
+export function CameraRig({ view: v, patch }: { view: View; patch: Patch }) {
+  const { camera: raw, gl, size, scene, invalidate } = useThree(),
+    camera = raw as T.PerspectiveCamera
+  const orbit = useRef<Controls>(null!),
+    walk = v.mode === 'Walkthrough',
+    city = v.mode === 'City Orbit',
+    base = city ? 0 : height(v.floor)
+  const [dots, setDots] = useState<T.Vector3[]>([])
+  const yaw = useRef(0),
+    pitch = useRef(0),
+    keys = useRef(new Set<string>()),
+    touch = useRef([0, 0])
+  const prompt = useRef(''),
+    active = useRef<() => void>(() => {}),
+    blocks = useRef<Block[]>([]),
+    access = useRef(false)
+  const goal = useRef(1)
+  useEffect(() => {
+    camera.fov = walk ? 69 : city ? 39 : 36
+    camera.near = walk ? 0.035 : 0.55
+    camera.far = 1800
+    camera.clearViewOffset()
+    if (!walk && size.width > 800 && v.panel)
+      camera.setViewOffset(
+        size.width,
+        size.height,
+        Math.min(186, size.width * 0.134),
+        0,
+        size.width,
+        size.height,
+      )
+    camera.updateProjectionMatrix()
+  }, [walk, city, size, v.panel])
+  useEffect(() => {
+    keys.current.clear()
+    pitch.current = 0
+    motion.lift = -1
+    motion.door = 0
+    access.current = false
+    if (walk) {
+      const selectedLift = v.floor < 0 ? 17 : v.floor > 28 ? 19 : v.floor > 15 ? 8 : 5
+      const [x, z, a] =
+        pending === 'Elevators'
+          ? [liftX(selectedLift), selectedLift >= 10 ? -7.22 : 7.22, selectedLift >= 10 ? pi : 0]
+          : points[pending] ||
+            (v.floor < 0
+              ? [0, 14, 0]
+              : v.floor === 1
+                ? points['Main entrance']
+                : v.floor === 5
+                  ? [0, 21, 0]
+                  : [0, 17, 0])
+      pending = ''
+      yaw.current = a
+      camera.position.set(x, base + 1.63, z)
+      if (arriving !== -1) {
+        const i = arriving
+        arriving = -1
+        motion.lift = i
+        motion.door = 0
+        camera.position.x = liftX(i)
+        camera.position.z = i < 10 ? 3.68 : -3.68
+        yaw.current = i < 10 ? pi : 0
+        access.current = true
+      }
+      camera.rotation.set(0, yaw.current, 0, 'YXZ')
+    } else if (orbit.current) {
+      const target = orbit.current.target
+      target.set(0, city ? 66 : base + 0.6, 0)
+      const ratio = size.width / size.height
+      const pos = city ? new T.Vector3(96, 19, 244) : new T.Vector3(43, 69, 65)
+      const distance =
+        pos.length() * Math.max(1, (city ? 0.7 : 1.25) / ratio) * (size.width <= 800 ? 1.17 : 1)
+      camera.position.copy(pos.setLength(distance)).add(target)
+      camera.lookAt(target)
+      goal.current = distance
+      orbit.current.update()
+    }
+    act('prompt', '')
+    prompt.current = ''
+  }, [v.mode, base, v.serial, size])
+  useEffect(() => {
+    act(
+      'distance',
+      dots.length === 0
+        ? ''
+        : dots.length === 1
+          ? 'Select the second point'
+          : dots[0].distanceTo(dots[1]).toFixed(2) + ' m',
+    )
+  }, [dots])
+  useEffect(() => {
+    setDots([])
+    act('distance', '')
+  }, [v.measure, v.mode, v.floor, v.layout])
+  useEffect(() => {
+    const cvs = gl.domElement,
+      down = new Map<number, number[]>(),
+      ray = new T.Raycaster()
+    function press(e: PointerEvent) {
+      down.set(e.pointerId, [e.clientX, e.clientY, e.clientX, e.clientY])
+      cvs.setPointerCapture(e.pointerId)
+    }
+    function move(e: PointerEvent) {
+      const p = down.get(e.pointerId)
+      if (!p || !walk || motion.ride) return
+      yaw.current -= (e.clientX - p[0]) * 0.004
+      pitch.current = T.MathUtils.clamp(pitch.current - (e.clientY - p[1]) * 0.004, -1.48, 1.48)
+      p[0] = e.clientX
+      p[1] = e.clientY
+    }
+    function release(e: PointerEvent) {
+      const p = down.get(e.pointerId)
+      down.delete(e.pointerId)
+      if (!p || Math.hypot(p[2] - e.clientX, p[3] - e.clientY) > 5 || motion.ride) return
+      if (!v.measure && !city) {
+        if (walk) active.current()
+        return
+      }
+      const r = cvs.getBoundingClientRect()
+      ray.setFromCamera(
+        new T.Vector2(((e.clientX - r.x) / r.width) * 2 - 1, 1 - (2 * (e.clientY - r.y)) / r.height),
+        camera,
+      )
+      if (city && !v.measure) {
+        const hit = ray.ray.intersectBox(
+          new T.Box3(new T.Vector3(-25, 0, -20), new T.Vector3(25, 130, 20)),
+          new T.Vector3(),
+        )
+        if (hit) {
+          let f = 30
+          while (f > 1 && height(f) > hit.y) f--
+          patch({ floor: f, panel: true })
+        }
+        return
+      }
+      const hit = ray
+        .intersectObjects(scene.children, true)
+        .find(
+          (h) =>
+            h.object.visible &&
+            h.object instanceof T.Mesh &&
+            !h.object.userData.measure &&
+            h.distance < 750,
+        )
+      if (hit) setDots((old) => (old.length === 1 ? [old[0], hit.point] : [hit.point]))
+    }
+    function key(e: KeyboardEvent) {
+      if (e.type === 'keyup') {
+        keys.current.delete(e.code)
+        return
+      }
+      if (document.querySelector('dialog[open]') || e.target instanceof HTMLInputElement) return
+      if (e.type === 'keydown') {
+        keys.current.add(e.code)
+        if (e.code === 'KeyE' && !e.repeat && walk) active.current()
+        if (e.code === 'Escape') patch({ measure: false })
+      }
+    }
+    function clear() {
+      keys.current.clear()
+      down.clear()
+    }
+    function command(e: Event) {
+      const d = (e as CustomEvent).detail
+      invalidate()
+      if (d === 'reset') patch({ serial: Date.now() })
+      else if (d === 'interact') active.current()
+      else if (typeof d === 'number' && orbit.current) {
+        goal.current = T.MathUtils.clamp(orbit.current.getDistance() * d, city ? 40 : 7, city ? 680 : 230)
+      } else if (Array.isArray(d)) touch.current = d
+    }
+    function wheel() {
+      goal.current = 0
+    }
+    cvs.addEventListener('pointerdown', press)
+    cvs.addEventListener('pointermove', move)
+    cvs.addEventListener('pointerup', release)
+    cvs.addEventListener('wheel', wheel)
+    window.addEventListener('keydown', key)
+    window.addEventListener('keyup', key)
+    window.addEventListener('blur', clear)
+    actions.addEventListener('camera', command)
+    return () => {
+      cvs.removeEventListener('pointerdown', press)
+      cvs.removeEventListener('pointermove', move)
+      cvs.removeEventListener('pointerup', release)
+      cvs.removeEventListener('wheel', wheel)
+      window.removeEventListener('keydown', key)
+      window.removeEventListener('keyup', key)
+      window.removeEventListener('blur', clear)
+      actions.removeEventListener('camera', command)
+    }
+  }, [v.mode, v.measure, v.floor])
+  useEffect(() => {
+    if (!walk) return
+    const list: Block[] = []
+    scene.updateMatrixWorld(true)
+    scene.traverse((o) => {
+      if (o.userData.blocks && o.parent?.name !== 'traffic') {
+        const { x, z } = o.getWorldPosition(new T.Vector3())
+        for (const [a, b, c, d] of o.userData.blocks) list.push([a + x, b + z, c + x, d + z])
+      }
+    })
+    blocks.current = list
+  }, [walk, v.floor, v.layout, v.serial])
+  useEffect(() => {
+    const ride = (e: Event) => {
+      const f = (e as CustomEvent).detail
+      if (motion.lift < 0) return
+      motion.ride = true
+      const i = motion.lift
+      camera.position.x = liftX(i)
+      camera.position.z = i < 10 ? 3.68 : -3.68
+      yaw.current = i < 10 ? pi : 0
+      pitch.current = 0
+      setTimeout(() => {
+        motion.ride = false
+        arriving = i
+        pending = 'Elevators'
+        patch({ floor: f, serial: Date.now(), panel: false })
+        act('arrive', { f, i })
+      }, 2500)
+    }
+    actions.addEventListener('ride', ride)
+    return () => {
+      actions.removeEventListener('ride', ride)
+    }
+  }, [])
+  useFrame((_, dt) => {
+    const delta = Math.min(dt, 0.25)
+    function label(id: string, position: T.Vector3) {
+      const el = document.getElementById(id)
+      if (!el) return
+      const point = position.project(camera)
+      let x = (point.x + 1) * size.width * 0.5
+      const y = (1 - point.y) * size.height * 0.5
+      const floor = id === 'floor-tag'
+      const right = size.width - (v.panel && size.width > 800 ? (size.width > 1120 ? 348 : 314) : 0)
+      const hide =
+        point.z > 1 || point.z < 0 || x < -8 || x > size.width + 8 || y < 65 || y > size.height - 35
+      el.style.visibility = hide ? 'hidden' : 'visible'
+      if (!hide) {
+        x = T.MathUtils.clamp(x, 51, right - (floor ? 130 : 60))
+        el.style.left = x + 'px'
+        el.style.top = y + 'px'
+      }
+    }
+    if (city && v.labels && !v.measure) {
+      label('mett-tag', new T.Vector3(-70, 94, 4))
+      label('bridge-tag', new T.Vector3(69, 23, -84))
+      label('floor-tag', new T.Vector3(v.floor < 5 ? 32 : 25, height(v.floor) + 2, v.floor < 5 ? 26 : 20))
+    }
+    if (dots.length === 2) label('length-tag', dots[0].clone().lerp(dots[1], 0.5))
+    if (!walk) {
+      const o = orbit.current
+      if (o && goal.current) {
+        invalidate()
+        const dist = o.getDistance(),
+          next = T.MathUtils.damp(dist, goal.current, 15, delta)
+        camera.position.sub(o.target).setLength(next).add(o.target)
+        if (Math.abs(next - goal.current) < 0.06) goal.current = 0
+      }
+      return
+    }
+    const pos = camera.position
+    camera.rotation.set(pitch.current, yaw.current, 0, 'YXZ')
+    const f = v.floor
+    let message = '',
+      fn = () => {}
+    const near = (x: number, z: number, r: number) => Math.hypot(pos.x - x, pos.z - z) < r
+    if (f > 15 && Math.abs(pos.x) < 8 && pos.z > 5 && pos.z < 8.2) {
+      message = 'Find a serving lift'
+      fn = () => goTo('Elevators', f, patch)
+    }
+    if (f === 1) {
+      motion.store = T.MathUtils.damp(motion.store, near(-65, 9.5, 4) ? 1 : 0, 6, delta)
+      motion.entry = T.MathUtils.damp(motion.entry, near(0, 26, 5) ? 1 : 0, 6, delta)
+      motion.gate = T.MathUtils.damp(motion.gate, access.current ? 1 : 0, 6, delta)
+      if (!access.current && Math.abs(pos.x) < 6 && Math.abs(pos.z - 12) < 3) {
+        message = 'Scan myPORT pass'
+        fn = () => {
+          access.current = true
+          act('notice', 'Access granted')
+        }
+      }
+    }
+    if (f === 5 && near(0, 14, 3)) {
+      message = 'View café menu'
+      fn = () => act('cafe')
+    }
+    const sign = pos.z >= 0 ? 1 : -1
+    const i = Math.round(pos.x / 2.66 + 4.5) + (sign < 0 ? 10 : 0)
+    if (
+      i >= 0 &&
+      i < 20 &&
+      serves(i, f) &&
+      Math.abs(pos.x) < 13.3 &&
+      Math.abs(Math.abs(pos.z) - 5) < 2.85
+    ) {
+      if (!motion.ride && (motion.lift === i || Math.abs(pos.z) >= 5.4)) motion.lift = i
+      if (motion.lift === i && !motion.ride) {
+        message = (Math.abs(pos.z) < 5 ? 'Choose floor' : 'Enter lift') + ' · ' + zone(i)
+        fn = () => {
+          if (Math.abs(pos.z) >= 5) {
+            pos.x = liftX(i)
+            pos.z = sign * 3.65
+            yaw.current = sign > 0 ? pi : 0
+            pitch.current = 0
+          }
+          act('lift', i)
+        }
+      }
+    } else if (!motion.ride) motion.lift = -1
+    motion.door = T.MathUtils.damp(motion.door, motion.lift !== -1 && !motion.ride ? 1 : 0, 7, delta)
+    if (prompt.current !== message) {
+      act('prompt', message)
+      prompt.current = message
+    }
+    active.current = fn
+    if (motion.ride || document.querySelector('dialog[open]')) return
+    const k = (s: string) => Number(keys.current.has(s)),
+      a = yaw.current
+    const forward = k('KeyW') - k('KeyS') + k('ArrowUp') - k('ArrowDown') + touch.current[1],
+      right = k('KeyD') - k('KeyA') + k('ArrowRight') - k('ArrowLeft') + touch.current[0]
+    const speed =
+      (delta * (k('ShiftLeft') || k('ShiftRight') ? 7.4 : 3.6)) / Math.max(1, Math.hypot(forward, right))
+    const dx = (Math.cos(a) * right - Math.sin(a) * forward) * speed,
+      dz = (-Math.sin(a) * right - Math.cos(a) * forward) * speed
+    function valid(x: number, z: number) {
+      if (f === 1) {
+        if (Math.abs(z - 26) < 0.35 && Math.abs(x) > 1.9 && Math.abs(x) < 4.19) return false
+        if (
+          x < -104 ||
+          x > 70 ||
+          Math.abs(z) > 68 ||
+          (Math.abs(x) < 6 && Math.abs(z - 12) < 0.27 && motion.gate < 0.68) ||
+          (Math.abs(z - 26) < 0.28 && Math.abs(x) < 2 && motion.entry < 0.56) ||
+          (Math.abs(z - 9.5) < 0.23 && Math.abs(x + 65) < 1.8 && motion.store < 0.5)
+        )
+          return false
+      } else if (Math.abs(x) > (f <= 5 ? 31.7 : 24.68) || Math.abs(z) > (f <= 5 ? 25.65 : 19.7))
+        return false
+      if (
+        Math.abs(x) < 13.3 &&
+        Math.abs(Math.abs(z) - 5) < 0.24 &&
+        (motion.door < 0.65 || Math.abs(x - liftX(motion.lift)) > 0.71)
+      )
+        return false
+      return !blocks.current.some(
+        (b) => x > b[0] - 0.206 && z > b[1] - 0.206 && x < b[2] + 0.206 && z < b[3] + 0.206,
+      )
+    }
+    if (dx || dz) {
+      const n = Math.ceil(speed / 0.12)
+      for (let j = 0; j < n; j++) {
+        if (valid(pos.x + dx / n, pos.z)) pos.x += dx / n
+        if (valid(pos.x, pos.z + dz / n)) pos.z += dz / n
+      }
+    }
+  })
+  return (
+    <>
+      {!walk && (
+        <OrbitControls
+          ref={orbit}
+          enableDamping
+          enablePan
+          minDistance={city ? 38 : 6}
+          maxDistance={city ? 690 : 250}
+          maxPolarAngle={city ? 1.76 : 1.54}
+          makeDefault
+        />
+      )}
+      {dots.map((p, i) => (
+        <mesh key={i} position={p} userData={{ measure: true }}>
+          <sphereGeometry args={[city ? 0.68 : walk ? 0.042 : 0.16]} />
+          <meshBasicMaterial color="#ffb832" depthTest={false} />
+        </mesh>
+      ))}
+      {dots.length === 2 && <Line points={dots} color="#ffc754" depthTest={false} lineWidth={3} />}
+    </>
+  )
+}

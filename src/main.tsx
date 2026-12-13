@@ -1,0 +1,68 @@
+import { FramePacing } from './controls/FramePacing'
+import { Interior } from './scene/Interior'
+import { createRoot } from 'react-dom/client'
+import { useState } from 'react'
+import { Canvas } from '@react-three/fiber'
+import * as T from 'three'
+import { Environment } from './scene/Environment'
+import { TheMettAndGS25 } from './scene/TheMettAndGS25'
+import { Curtain, HallmarkExterior } from './scene/HallmarkExterior'
+import { CameraRig } from './controls/CameraRig'
+import { LeasingHUD } from './ui/LeasingHUD'
+import { defaultView, type Patch } from './model'
+import './style.css'
+const params = new URLSearchParams(location.search)
+const start = params.get('mode')
+const initial = { ...defaultView, panel: innerWidth > 800 }
+if (start === 'cutaway' || start === 'walk') {
+  initial.mode = start === 'walk' ? 'Walkthrough' : 'Cutaway'
+  if (start === 'walk') initial.panel = false
+}
+const level = Number(params.get('floor'))
+if (Number.isInteger(level) && level >= -3 && level <= 30 && level !== 0) initial.floor = level
+if (initial.floor < 0 && initial.mode === 'City Orbit') initial.mode = 'Cutaway'
+function App() {
+  const [view, set] = useState(initial)
+  const patch: Patch = (changes) => set((v) => ({ ...v, ...changes }))
+  const [quality, setQuality] = useState(false)
+  const [soft, software] = useState(false)
+  return (
+    <main className={view.measure ? 'measure' : ''}>
+      <Canvas
+        frameloop={soft || view.mode === 'Cutaway' ? 'demand' : 'always'}
+        shadows
+        dpr={soft ? Math.min(1, 1250 / innerWidth) : [1, 1.5]}
+        camera={{ near: 0.55, far: 1800, fov: 39, position: [96, 85, 244] }}
+        gl={{ antialias: true, powerPreference: 'high-performance', toneMapping: T.ACESFilmicToneMapping }}
+        onCreated={({ gl }) => {
+          const ctx = gl.getContext(),
+            ext = ctx.getExtension('WEBGL_debug_renderer_info')
+          const gpu = ext ? ctx.getParameter(ext.UNMASKED_RENDERER_WEBGL) : ''
+          software(/swiftshader|llvmpipe/i.test(gpu))
+          setQuality(
+            location.search.includes('quality=high') ||
+              (!/swiftshader|llvmpipe/i.test(gpu) &&
+                innerWidth > 800 &&
+                !location.search.includes('quality=low')),
+          )
+        }}
+      >
+        {soft && view.mode !== 'Cutaway' && <FramePacing />}
+        <Environment view={view} quality={quality} />
+        <HallmarkExterior view={view} />
+        {(view.mode === 'City Orbit' || (view.mode === 'Walkthrough' && view.floor === 1)) && (
+          <TheMettAndGS25 time={view.time} walk={view.mode === 'Walkthrough'} />
+        )}
+        {view.mode === 'Walkthrough' && view.floor > 1 && (
+          <group position={[-65, 0, -8]}>
+            <Curtain mett time={view.time} />
+          </group>
+        )}
+        {view.mode !== 'City Orbit' && <Interior view={view} />}
+        <CameraRig view={view} patch={patch} />
+      </Canvas>
+      <LeasingHUD view={view} patch={patch} />
+    </main>
+  )
+}
+createRoot(document.getElementById('root')!).render(<App />)

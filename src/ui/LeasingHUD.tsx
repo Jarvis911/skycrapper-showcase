@@ -1,0 +1,638 @@
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import {
+  ArrowDown,
+  ArrowDownToLine,
+  ArrowLeft,
+  ArrowRight,
+  ArrowUp,
+  ArrowUpRight,
+  Building2,
+  CalendarDays,
+  Check,
+  ChevronDown,
+  ChevronLeft,
+  ChevronUp,
+  CircleHelp,
+  Drone,
+  Eye,
+  EyeOff,
+  Footprints,
+  Layers,
+  MapPin,
+  Maximize,
+  Minimize,
+  Minus,
+  Moon,
+  Mouse,
+  Plus,
+  RotateCcw,
+  Ruler,
+  Sun,
+  Sunset,
+  X,
+} from 'lucide-react'
+import {
+  act,
+  actions,
+  destinations,
+  floors,
+  layouts,
+  level,
+  serves,
+  spec,
+  zone,
+  type Mode,
+  type Patch,
+  type View,
+} from '../model'
+import { goTo } from '../controls/CameraRig'
+const modes = ['City Orbit', 'Cutaway', 'Walkthrough'] as Mode[]
+const modesIcon = [Drone, Layers, Footprints]
+function Brand() {
+  return (
+    <div className="brand flex items-center">
+      <svg width="45" height="50" viewBox="0 0 45 50" fill="none" stroke="currentColor" strokeWidth="2.2">
+        <path d="M4 44V13L23 3v41M10 41V16l7-4v30M29 8l11 6v30M29 42V17l5 3v22M2 46h40" />
+      </svg>
+      <div>
+        <div className="wordmark">The Hallmark</div>
+        <span className="flex items-center gap-1.5">
+          <MapPin size={13} />
+          15 Tran Bach Dang, Thu Thiem
+        </span>
+      </div>
+    </div>
+  )
+}
+function Plan({ type }: { type: number }) {
+  return (
+    <svg viewBox="0 0 42 32" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round">
+      <path d="M18 29H3V3H39V29H25 M12 3V7M30 3V7M3 16H7 M35 16H39" />
+      {type === 1 ? (
+        <path d="M16 3V16H25V3 M9 11H13V15H9ZM28 11H32V15H28ZM9 20H15V24H9ZM26 20H32V24H26Z" />
+      ) : type === 2 ? (
+        <>
+          <circle cx="21" cy="16" r="4" />
+          <path d="M9 8h5v4H9zM28 8h5v4h-5zM9 21h5v4H9zM28 21h5v4h-5zM20 8h2M20 24h2" />
+        </>
+      ) : (
+        <path d="M12 21V10H30V21Z" strokeDasharray="3 3" />
+      )}
+    </svg>
+  )
+}
+function Dialog({ title, children, close }: { title: string; children: ReactNode; close: () => void }) {
+  const ref = useRef<HTMLDialogElement>(null)
+  useEffect(() => {
+    ref.current?.showModal()
+  }, [])
+  return (
+    <dialog
+      className="glass"
+      ref={ref}
+      onCancel={close}
+      onClick={(e) => {
+        if (e.target === ref.current) close()
+      }}
+    >
+      <article>
+        <header className="flex items-center justify-between">
+          <h2>{title}</h2>
+          <button className="icon" aria-label="Close" onClick={close}>
+            <X />
+          </button>
+        </header>
+        {children}
+      </article>
+    </dialog>
+  )
+}
+function Booking({ floor }: { floor: number }) {
+  const [ready, setReady] = useState('')
+  return ready ? (
+    <>
+      <p>
+        Your draft is ready. Send it to your leasing representative to arrange the visit. No request has
+        been sent.
+      </p>
+      <a className="cta" href={ready} download={'hallmark-' + level(floor) + '-viewing.txt'}>
+        Download request <ArrowDownToLine />
+      </a>
+    </>
+  ) : (
+    <form
+      className="grid gap-3"
+      onSubmit={(e) => {
+        e.preventDefault()
+        const data = new FormData(e.currentTarget)
+        setReady(
+          'data:text/plain;charset=utf-8,' +
+            encodeURIComponent(
+              'The Hallmark | Private viewing request\n15 Tran Bach Dang, Thu Thiem, HCMC\n' +
+                Array.from(data.entries())
+                  .map(([k, val]) => k + ' — ' + val)
+                  .join('\n'),
+            ),
+        )
+      }}
+    >
+      <label>
+        Selected space
+        <input
+          name="Location"
+          readOnly
+          value={'The Hallmark · ' + (floor < 0 ? '' : 'Floor ') + level(floor) + ' · ' + spec(floor).title}
+        />
+      </label>
+      <label>
+        Full name
+        <input name="Name" required autoComplete="name" placeholder="Your name" pattern=".*\S.*" />
+      </label>
+      <label>
+        Email
+        <input type="email" required name="Email" autoComplete="email" placeholder="you@company.com" />
+      </label>
+      <label>
+        Preferred date
+        <input
+          type="date"
+          required
+          name="Date"
+          min={new Date(Date.now() + 7 * 36e5).toISOString().slice(0, 10)}
+        />
+      </label>
+      <small>
+        Create a request to share with your leasing representative. Availability requires confirmation.
+      </small>
+      <button className="cta">
+        Prepare request <ArrowRight />
+      </button>
+    </form>
+  )
+}
+export function LeasingHUD({ view: v, patch }: { view: View; patch: Patch }) {
+  const [popup, pop] = useState(''),
+    [modal, open] = useState(''),
+    [lift, setLift] = useState(0),
+    [notice, setNotice] = useState(''),
+    [prompt, setPrompt] = useState(''),
+    [distance, setDistance] = useState(''),
+    [fullscreen, full] = useState(false)
+  const [ride, setRide] = useState(0),
+    floor = v.floor,
+    unit = spec(floor),
+    walk = v.mode === 'Walkthrough',
+    city = v.mode === 'City Orbit'
+  const selected = floors.indexOf(floor),
+    close = () => open('')
+  useEffect(() => {
+    let timer: number
+    function event(e: Event) {
+      const val = (e as CustomEvent).detail
+      if (e.type === 'prompt') setPrompt(val)
+      if (e.type === 'distance') setDistance(val)
+      if (e.type === 'notice') {
+        setNotice(val)
+        window.clearTimeout(timer)
+        timer = window.setTimeout(() => setNotice(''), 3000)
+      }
+      if (e.type === 'lift') {
+        setLift(val)
+        open('lift')
+      }
+      if (e.type === 'cafe') open('cafe')
+      if (e.type === 'arrive') {
+        setRide(0)
+        act('notice', 'Arrived · ' + level(val.f))
+      }
+    }
+    const names = ['prompt', 'distance', 'notice', 'lift', 'cafe', 'arrive']
+    names.forEach((n) => actions.addEventListener(n, event))
+    const toggle = () => full(!!document.fullscreenElement),
+      escape = (e: KeyboardEvent) => {
+        if (e.key === 'Escape') pop('')
+      }
+    document.addEventListener('fullscreenchange', toggle)
+    window.addEventListener('keydown', escape)
+    return () => {
+      names.forEach((n) => actions.removeEventListener(n, event))
+      document.removeEventListener('fullscreenchange', toggle)
+      window.removeEventListener('keydown', escape)
+    }
+  }, [])
+  const selectFloor = (f: number) => {
+    patch({ floor: f, mode: f < 0 && city ? 'Cutaway' : v.mode, measure: false })
+    pop('')
+  }
+  const mode = (m: Mode) => {
+    patch({
+      mode: m,
+      floor: m === 'City Orbit' && floor < 0 ? 18 : floor,
+      measure: false,
+      panel: m !== 'Walkthrough' && innerWidth > 800,
+      serial: Date.now(),
+    })
+    pop('')
+  }
+  const light = v.time < 14 ? 'Morning Sun' : v.time < 18.75 ? 'Saigon Golden Hour' : 'Night Mode'
+  const Light = v.time < 14 ? Sun : v.time < 18.75 ? Sunset : Moon
+  const time = Math.round(v.time * 60)
+  return (
+    <div className="hud">
+      {city && v.labels && !v.measure && (
+        <>
+          <div className="anchor" id="mett-tag">
+            <button className="tag pin" onClick={() => goTo('GS25', 1, patch)}>
+              The METT
+            </button>
+          </div>
+          <div className="anchor" id="bridge-tag">
+            <button className="tag pin" onClick={() => goTo('Ba Son Bridge', 1, patch)}>
+              Ba Son Bridge
+            </button>
+          </div>
+          <div className="anchor" id="floor-tag">
+            <button className="tag floorTag gold" onClick={() => patch({ mode: 'Cutaway' })}>
+              Floor {level(v.floor)}
+            </button>
+          </div>
+        </>
+      )}
+      {distance.endsWith(' m') && (
+        <div id="length-tag" className="anchor">
+          <span className="tag gold">{distance}</span>
+        </div>
+      )}
+      {popup && <div className="dismiss" onClick={() => pop('')} />}
+      <div className="top flex items-center justify-between">
+        <Brand />
+        <nav className="glass flex">
+          {modes.map((m, i) => {
+            const Icon = modesIcon[i]
+            return (
+              <button key={m} className={m === v.mode ? 'active' : ''} onClick={() => mode(m)}>
+                <Icon />
+                {m}
+              </button>
+            )
+          })}
+        </nav>
+        <div className="flex gap-2.5">
+          <button className="glass icon" title="Help" onClick={() => open('help')}>
+            <CircleHelp />
+          </button>
+          <button
+            className="glass icon"
+            title="Fullscreen"
+            onClick={async () => {
+              try {
+                if (document.fullscreenElement) await document.exitFullscreen()
+                else await document.documentElement.requestFullscreen()
+              } catch {
+                act('notice', 'Fullscreen unavailable in this browser')
+              }
+            }}
+          >
+            {fullscreen ? <Minimize /> : <Maximize />}
+          </button>
+        </div>
+      </div>
+      {v.panel ? (
+        <aside className="glass leasing">
+          <header className="flex justify-between items-center">
+            <span className="eyebrow flex items-center gap-2">
+              <Building2 size={17} /> Leasing explorer
+            </span>
+            <button className="icon small" title="Collapse panel" onClick={() => patch({ panel: false })}>
+              <Minus />
+            </button>
+          </header>
+          <div className="content">
+            <div className="relative">
+              <div className="flex items-center justify-between">
+                <button
+                  className="floor flex items-center gap-2"
+                  onClick={() => pop(popup === 'floors' ? '' : 'floors')}
+                >
+                  {floor < 0 ? 'Level' : 'Floor'} {level(floor)} <ChevronDown />
+                </button>
+                <div className="step flex">
+                  <button
+                    aria-label="Previous floor"
+                    disabled={selected === 32}
+                    onClick={() => selectFloor(floors[selected + 1])}
+                  >
+                    <ChevronDown />
+                  </button>
+                  <button
+                    aria-label="Next floor"
+                    disabled={!selected}
+                    onClick={() => selectFloor(floors[selected - 1])}
+                  >
+                    <ChevronUp />
+                  </button>
+                </div>
+              </div>
+              <div className="subline flex items-center gap-2.5">
+                {unit.office ? (
+                  <>
+                    <span className={unit.available ? 'status' : 'status leased'}>
+                      {unit.available ? 'Available' : 'Leased'}
+                    </span>
+                    <span>Grade A+ Office</span>
+                  </>
+                ) : (
+                  unit.title
+                )}
+              </div>
+              {popup === 'floors' && (
+                <div className="popover floors">
+                  <span className="eyebrow">Select a floor</span>
+                  <div className="floorGrid">
+                    {floors.map((f) => (
+                      <button
+                        className={floor === f ? 'active' : ''}
+                        key={f}
+                        onClick={() => selectFloor(f)}
+                      >
+                        {level(f)}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+            {unit.office ? (
+              <>
+                <div className="stats grid grid-cols-2">
+                  <div>
+                    Net leasable area
+                    <strong>
+                      {unit.area.toLocaleString('en-US')} <em>m²</em>
+                    </strong>
+                  </div>
+                  <div>
+                    Monthly rent
+                    <strong>
+                      ${unit.rent} <em>/ m²</em>
+                    </strong>
+                  </div>
+                </div>
+                <div className="layouts">
+                  <span>Office layout</span>
+                  <div className="grid grid-cols-3 gap-2">
+                    {layouts.map((l, i) => (
+                      <button
+                        key={l}
+                        className={v.layout === l ? 'chosen' : ''}
+                        onClick={() =>
+                          patch({ layout: l, mode: city ? 'Cutaway' : v.mode, measure: false })
+                        }
+                      >
+                        <Plan type={i} />
+                        {l}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </>
+            ) : (
+              <button className="visit" onClick={() => mode(walk ? 'Cutaway' : 'Walkthrough')}>
+                {walk ? 'See floor plan' : 'Explore this level'}
+                <ArrowRight />
+              </button>
+            )}
+            <button className="cta" onClick={() => open('booking')}>
+              <CalendarDays />
+              Book a private viewing
+              <ArrowUpRight className="ml-auto" />
+            </button>
+            <div className="sample">Illustrative leasing data</div>
+          </div>
+        </aside>
+      ) : (
+        <button className="glass reopen" onClick={() => patch({ panel: true })}>
+          <Building2 />
+          {floor < 0 ? 'Level' : 'Floor'} {level(floor)}
+          <ChevronLeft />
+        </button>
+      )}
+      {walk && (
+        <div className="jump">
+          <button className="glass" onClick={() => pop(popup === 'jump' ? '' : 'jump')}>
+            <MapPin />
+            Quick travel
+            <ChevronDown />
+          </button>
+          {popup === 'jump' && (
+            <div className="popover">
+              {destinations.map((n) => (
+                <button
+                  key={n}
+                  onClick={() => {
+                    goTo(n, floor, patch)
+                    pop('')
+                  }}
+                >
+                  {n}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+      <div className="bottom flex justify-between items-end">
+        <section className="glass daylight">
+          <button
+            className="flex items-center w-full gap-2"
+            onClick={() => pop(popup === 'light' ? '' : 'light')}
+          >
+            <Light className="accent" />
+            {light}
+            <ChevronDown size={14} />
+            <time className="ml-auto">
+              {String(Math.floor(time / 60)).padStart(2, '0')}:{String(time % 60).padStart(2, '0')}
+            </time>
+          </button>
+          <div className="slider flex items-center gap-3">
+            <Sun size={15} />
+            <input
+              aria-label="Time of day"
+              type="range"
+              value={v.time}
+              min={6}
+              max={22}
+              step={0.25}
+              onChange={(e) => patch({ time: +e.target.value })}
+              style={{
+                background: 'linear-gradient(90deg,var(--gold) ' + (v.time - 6) * 6.25 + '%,#ffffff38 0)',
+              }}
+            />
+            <Moon size={14} />
+          </div>
+          {popup === 'light' && (
+            <div className="popover">
+              {['Morning Sun', 'Saigon Golden Hour', 'Night Mode'].map((l, i) => (
+                <button
+                  key={l}
+                  onClick={() => {
+                    patch({ time: [9, 17.5, 21][i] })
+                    pop('')
+                  }}
+                >
+                  {l}
+                  {l === light && <Check />}
+                </button>
+              ))}
+            </div>
+          )}
+        </section>
+        <div className="glass tools flex">
+          <button
+            title={v.labels ? 'Hide labels' : 'Show labels'}
+            className={city && v.labels ? 'accent' : ''}
+            onClick={() => (city ? patch({ labels: !v.labels }) : mode('City Orbit'))}
+          >
+            {city ? v.labels ? <Eye /> : <EyeOff /> : <Drone />}
+          </button>
+          <button
+            title="Measure"
+            className={v.measure ? 'active' : ''}
+            onClick={() => patch({ measure: !v.measure })}
+          >
+            <Ruler />
+          </button>
+          <button title="Reset camera" onClick={() => act('camera', 'reset')}>
+            <RotateCcw />
+          </button>
+          {!walk && (
+            <>
+              <i />
+              <button title="Zoom out" onClick={() => act('camera', 1.22)}>
+                <Minus />
+              </button>
+              <button title="Zoom in" onClick={() => act('camera', 0.82)}>
+                <Plus />
+              </button>
+            </>
+          )}
+        </div>
+      </div>
+      <div className="hint">
+        {notice ||
+          (v.measure ? (
+            <button className="glass chip" onClick={() => patch({ measure: false })}>
+              <Ruler />
+              {distance || 'Select two points'}
+              <X />
+            </button>
+          ) : walk && prompt ? (
+            <button className="cta" onClick={() => act('camera', 'interact')}>
+              <kbd>E</kbd>
+              {prompt}
+            </button>
+          ) : walk ? (
+            <>
+              <Footprints />
+              WASD to move <b /> Drag to look <b /> Shift to sprint
+            </>
+          ) : (
+            <>
+              <Mouse />
+              Drag to orbit <b /> Scroll to zoom
+            </>
+          ))}
+      </div>
+      {walk && (
+        <div className="pad glass">
+          {[ArrowUp, ArrowLeft, ArrowDown, ArrowRight].map((Icon, i) => (
+            <button
+              key={i}
+              onPointerDown={(e) => {
+                e.currentTarget.setPointerCapture(e.pointerId)
+                act(
+                  'camera',
+                  [
+                    [0, 1],
+                    [-1, 0],
+                    [0, -1],
+                    [1, 0],
+                  ][i],
+                )
+              }}
+              onLostPointerCapture={() => act('camera', [0, 0])}
+            >
+              <Icon />
+            </button>
+          ))}
+        </div>
+      )}
+      {modal === 'booking' && (
+        <Dialog title="Book a private viewing" close={close}>
+          <Booking floor={floor} />
+        </Dialog>
+      )}
+      {modal === 'help' && (
+        <Dialog title="Explore The Hallmark" close={close}>
+          <p>
+            Drag to orbit, pinch or scroll to zoom, and right-drag to pan. Select a level on the tower or
+            use the floor menu. Choose a layout to see the cutaway.
+          </p>
+          <p>
+            In Walkthrough, drag to look around. Move with WASD or the arrow keys and hold Shift to sprint.
+            Approach a gate, lift or café and press E or tap the prompt. Quick travel takes you directly to
+            a room.
+          </p>
+          <p>Select the ruler and tap two surfaces for a distance in metres. Esc exits measuring.</p>
+          <small>
+            This architectural concept uses approximate dimensions, simulated rents and sample availability.
+            It is not a survey or an offer to lease.
+          </small>
+        </Dialog>
+      )}
+      {modal === 'lift' && (
+        <Dialog title={zone(lift) + ' · Lift ' + (lift + 1)} close={close}>
+          <p>Choose a destination. The service lift serves all levels.</p>
+          <div className="floorGrid">
+            {floors.map((f) => (
+              <button
+                key={f}
+                disabled={!serves(lift, f) || f === floor}
+                className={floor === f ? 'active' : ''}
+                onClick={() => {
+                  close()
+                  setRide(f)
+                  act('ride', f)
+                }}
+              >
+                {level(f)}
+              </button>
+            ))}
+          </div>
+        </Dialog>
+      )}
+      {modal === 'cafe' && (
+        <Dialog title="Sky Terrace Café" close={close}>
+          {['Cà phê sữa đá', 'Coconut coffee', 'Peach iced tea'].map((t) => (
+            <button
+              className="visit"
+              key={t}
+              onClick={() => {
+                close()
+                act('notice', t + ' · Ready at the counter')
+              }}
+            >
+              {t}
+              <Plus />
+            </button>
+          ))}
+        </Dialog>
+      )}
+      {!!ride && (
+        <div className="ride glass">
+          Schindler <ArrowRight /> {level(ride)}
+        </div>
+      )}
+    </div>
+  )
+}
