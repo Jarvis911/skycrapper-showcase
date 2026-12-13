@@ -83,8 +83,8 @@ function makeLights() {
   for (let x = -259; x < 386; x += 17)
     for (const s of [-1, 1]) {
       const y = 0.04 + 9.36 * T.MathUtils.clamp((x + 30) / 120, 0, 1)
-      light(x, y + 7.34, -85 + s * 9.36, '#ffcf91', 3.68, 14)
-      light(x, y + 0.093, -85 + s * 6.41, amber, 3.5, 32, 16, 0, 1)
+      light(x, y + 7.34, -85 + s * 9.36, '#ffcf91', 2.43, 12)
+      light(x, y + 0.093, -85 + s * 6.41, amber, 2.16, 39, 17, 0, 1)
     }
   for (const [x, z, a, len] of [
     [65, -85, 0, 547],
@@ -103,8 +103,8 @@ function makeLights() {
       for (const side of [-0.64, 0.64]) {
         const X = px - side * Math.sin(a),
           Z = pz + side * Math.cos(a)
-        light(X, 0.764, Z, color, 2.7, 5.8, 5.8, a, 0, speed, len, off)
-        light(X, 0.739, Z, color, 1.84, 7 + r() * 12, 0.69, a, 2, speed, len, off)
+        light(X, 0.764, Z, color, 2.03, 5.2, 5.2, a, 0, speed, len, off)
+        light(X, 0.739, Z, color, 1.45, 9 + r() * 12, 0.54, a, 2, speed, len, off)
       }
       light(px, 0.122, pz, color, 0.89, 26, 5, a, 1, speed, len, off)
     }

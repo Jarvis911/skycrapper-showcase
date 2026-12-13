@@ -173,7 +173,7 @@ void main(){
  lighting+=.37*pow(1.-abs(f.y-.758),25.)*step(.31,hash(id+11.));
  lighting+=fixture*1.44+.29*lamp;
  lighting*=.94-.56*pillar;
- vec3 offices=temp*lighting*occupied*openness*(1.-spandrel)*(1.23+.57*low);
+ vec3 offices=temp*lighting*occupied*openness*(1.-spandrel)*(1.22+.39*low);
  vec3 evening=mix(vec3(.007,.016,.032),vec3(.045,.088,.143),vertical);
  float sunset=smoothstep(-.006,.3,ray.y);
  vec3 west=mix(vec3(.89,.302,.22),vec3(.22,.21,.52),sunset);
@@ -182,7 +182,7 @@ void main(){
  west+=vec3(.21,.086,.039)*pow(max(0.,cos((ray.x-.714)*17.)),4.)*exp(-14.*abs(ray.y-.155));
  float band=smoothstep(-.04,.045,ray.y+.008*sin(47.*ray.x+seed));
  evening+=twilight*band*mix(vec3(.002,.022,.061),west,azimuth)*(.79+.46*seed);
- evening+=skyline*mix(vec3(.12,.15,.22),vec3(.46,.28,.31),azimuth)*(.15+.4*twilight);
+ evening+=skyline*mix(vec3(.12,.15,.22),vec3(.46,.28,.31),azimuth)*(.17+.47*twilight);
  evening*=.7+.27*finned+.09*seed;
  evening+=vec3(.026,.027,.022)*pillar;
  evening*=1.-.37*spandrel*(1.-finned*.85);
@@ -193,14 +193,14 @@ void main(){
    vec2 cell=fract(units);
    float window=step(.37,cell.y)*step(.21,cell.x);
    float lit=step(.77,hash(floor(units)));
-   vec3 tower=vec3(.026,.035,.049)+.013*(1.-window);
+   vec3 tower=vec3(.029,.036,.047)+.013*(1.-window);
    tower+=window*lit*vec3(.34,.20,.11)*(.3+hash(ceil(units)));
    evening=mix(evening,tower,.78);
  }
  // Faint coloured grazing reflections on the projecting vertical blades.
  float blade=exp(-27.*abs(f.x-.12))+.28*exp(-10.*abs(f.x-.83));
  evening+=twilight*finned*blade*mix(vec3(.68,.31,.29),vec3(.11,.34,.22),smoothstep(.27,.41,ray.y))*band;
- evening+=twilight*finned*smoothstep(.361,.446,ray.y)*vec3(.024,.119,.045);
+ evening+=twilight*finned*smoothstep(.319,.415,ray.y)*vec3(.026,.179,.027);
  evening*=1.-.33*step(.72,seed)*step(.74,tenant);
  evening+=offices;
  evening*=1.-.28*seam;

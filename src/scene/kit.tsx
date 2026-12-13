@@ -127,17 +127,25 @@ function material(k: string) {
       const g = c.createLinearGradient(0, 0, 0, 512)
       for (const [t, v] of [
         [0, '#fff9cd'],
-        [0.1, '#f8c980'],
-        [0.34, '#d9b278'],
-        [0.55, '#997a54'],
+        [0.1, '#f2ca92'],
+        [0.34, '#b69a77'],
+        [0.55, '#73604c'],
         [0.86, '#ffcd81'],
         [1, '#fff3ce'],
       ] as const)
         g.addColorStop(t, v)
       c.fillStyle = g
       c.fillRect(0, 0, 128, 512)
+      // Each strip light ends inside the surround. The bronze returns
+      // occlude its spill, especially toward the ends of the screen.
+      const shade = c.createLinearGradient(0, 0, 128, 0)
+      for (const x of [0, 0.09, 0.31, 0.52, 0.72, 0.93, 1]) {
+        shade.addColorStop(x, 'rgba(19,15,13,' + (0.05 + 0.78 * (Math.abs(x - 0.5) * 2) ** 2.47) + ')')
+      }
+      c.fillStyle = shade
+      c.fillRect(0, 0, 128, 512)
     })
-    m = new T.MeshBasicMaterial({ map, color: new T.Color().setScalar(1.61) })
+    m = new T.MeshBasicMaterial({ map, color: new T.Color().setScalar(1.48) })
   } else if (k === 'botanical') {
     const map = paint(64, 256, (c) => {
       const g = c.createLinearGradient(0, 0, 64, 0)

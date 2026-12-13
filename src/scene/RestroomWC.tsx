@@ -34,8 +34,8 @@ function vanity(b: Draw, x: number, z: number, count: number) {
       b.box(a, 1.806, -0.26, 1.299, 1.489, 0.063, 'white', 'lit#fff2bd')
       b.box(a, 1.806, -0.22, 1.281, 1.428, 0.049, '#94a8af', 'shiny')
     }
-    b.box(count * 0.65 + 0.41, 1.14, -0.17, 0.41, 0.58, 0.28, chrome, 'metal')
-    b.orb(count * 0.65 + 0.41, 1.097, -0.035, 0.27, 0.052, 0.092, '#243037')
+    b.box(count * 0.65 + 0.693, 1.14, -0.241, 0.41, 0.58, 0.28, chrome, 'steel')
+    b.orb(count * 0.65 + 0.693, 1.097, -0.106, 0.27, 0.052, 0.092, '#243037')
   })
 }
 function cubicle(b: Draw, x: number, z: number, wide: boolean) {
@@ -115,8 +115,8 @@ export function VanityMirrors() {
     const geometry = mergeGeometries(panels)
     panels.forEach((p) => p.dispose())
     const m = new Reflector(geometry, {
-      textureWidth: 768,
-      textureHeight: 512,
+      textureWidth: 1024,
+      textureHeight: 680,
       multisample: 0,
       color: 0x787f81,
       clipBias: 0.001,

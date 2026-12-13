@@ -123,14 +123,14 @@ export function BaSonBridge({ night }: { night: boolean }) {
                   [85 + (j - 6) * 7.37, 9.4, 9.6 * side],
                   0.097,
                   '#e6e5df',
-                  night ? 'lit#74aadd' : 'matte',
+                  night ? 'lit#445264' : 'matte',
                 )
                 b.beam(
                   leg(u),
                   [91 - (j - 6) * 4.97, 9.4, 9.6 * side],
                   0.089,
                   '#e6e5df',
-                  night ? 'lit#67bbd6' : 'matte',
+                  night ? 'lit#425264' : 'matte',
                 )
               }
             }
@@ -139,7 +139,7 @@ export function BaSonBridge({ night }: { night: boolean }) {
                 c = p((j + 1) / 32)
               a[2] = 1.32 + 13.19 * (1 - u) ** 0.8 + 2.12 - 0.69 * u
               c[2] = 1.32 + 13.19 * (1 - (j + 1) / 32) ** 0.8 + 2.12 - 0.69 * u
-              b.beam(a, c, 0.37, 'white', 'lit#60a8ff')
+              b.beam(a, c, 0.186, 'white', 'lit#5b88af')
             }
           }
           b.beam([64, 113, -1.4], [64, 113, 1.4], 1.49, pearl, 'matte')

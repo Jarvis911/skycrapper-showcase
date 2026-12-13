@@ -5,7 +5,7 @@ import { useRef, useMemo, useEffect } from 'react'
 import * as T from 'three'
 import { motion } from '../controls/CameraRig'
 import { level, liftX, zone } from '../model'
-import { Model, pi, random, type Draw } from './kit'
+import { Model, pi, random, paint, type Draw } from './kit'
 import { lounge, tree, chair, espresso, stool, planter } from './FurnitureLibrary'
 import { sides } from './HallmarkExterior'
 const metal = '#a7b0b5',
@@ -77,7 +77,7 @@ function liftBank(b: Draw, floor: number, cut: boolean) {
           b.beam([-1.13, 0.95, 2.61], [1.13, 0.95, 2.61], 0.035, metal)
           b.box(0, 2.5, 5, 2.65, 0.39, 0.34, '#41372f', 'steel')
           b.sign('▲   ' + level(floor), 0, 2.5, 5.19, 0.62, 0.23, '#12202a', '#ffd575')
-          b.sign(zone(i), 1.14, 1.62, 5.184, 0.37, 0.18)
+          b.sign(zone(i), 1.191, 1.62, 5.21, 0.274, 0.128)
           b.box(1.169, 0.586, 5.229, 0.153, 1.16, 0.135, '#685545', 'steel')
           b.shape('bevel', [1.164, 1.234, 5.273], [0.206, 0.377, 0.085], '#282321', 'shiny', [-0.232, 0, 0])
           b.shape('plane', [1.164, 1.239, 5.321], [0.17, 0.317, 1], 'white', 'code', [-0.232, 0, 0])
@@ -101,6 +101,30 @@ function liftBank(b: Draw, floor: number, cut: boolean) {
 }
 export function Elevators({ floor, cut }: { floor: number; cut: boolean }) {
   const doors = useRef<T.InstancedMesh>(null!)
+  const brushed = useMemo(
+    () =>
+      paint(256, 512, (c) => {
+        const r = random(1045)
+        const g = c.createLinearGradient(0, 0, 0, 512)
+        for (const [offset, color] of [
+          [0, '#67564c'],
+          [0.08, '#e3dacf'],
+          [0.23, '#c8c6c1'],
+          [0.63, '#a4988c'],
+          [0.84, '#f3eee6'],
+          [1, '#c6beb4'],
+        ] as const)
+          g.addColorStop(offset, color)
+        c.fillStyle = g
+        c.fillRect(0, 0, 256, 512)
+        for (let k = 0; k < 4800; k++) {
+          c.fillStyle = r() > 0.5 ? '#ffffff11' : '#150f0912'
+          c.fillRect(r() * 327 - 71, r() * 512, 16 + r() * 77, 0.69)
+        }
+      }),
+    [],
+  )
+  useEffect(() => () => brushed.dispose(), [brushed])
   useFrame(() => {
     const m = new T.Matrix4()
     for (let i = 0; i < 20; i++)
@@ -116,7 +140,13 @@ export function Elevators({ floor, cut }: { floor: number; cut: boolean }) {
       <Model make={(b) => liftBank(b, floor, cut)} deps={[floor, cut]} />
       <instancedMesh ref={doors} args={[undefined, undefined, 40]} frustumCulled={false}>
         <boxGeometry args={[0.907, 2.31, 0.09]} />
-        <meshStandardMaterial color="#836658" metalness={0.88} roughness={0.235} envMapIntensity={1.61} />
+        <meshStandardMaterial
+          map={brushed}
+          color="#9f7b67"
+          metalness={0.89}
+          roughness={0.202}
+          envMapIntensity={1.76}
+        />
       </instancedMesh>
     </>
   )
@@ -333,13 +363,13 @@ function MarbleReflection({ corridor = false }: { corridor?: boolean }) {
     mat.transparent = true
     mat.depthWrite = false
     mat.fragmentShader = mat.fragmentShader
-      .replace('blendOverlay( base.rgb, color ), 1.0', corridor ? 'base.rgb, .387' : 'base.rgb, .274')
+      .replace('blendOverlay( base.rgb, color ), 1.0', corridor ? 'base.rgb, .324' : 'base.rgb, .274')
       .replace(
         'vec4 base = texture2DProj( tDiffuse, vUv );',
         `
       vec2 uv=vUv.xy/vUv.w;
       float polish=.00068+.00185*smoothstep(2.,12.,abs(vUv.w));
-      uv.x+=.00042*sin(uv.y*416.+uv.x*17.);
+      uv.x+=.000113*sin(uv.y*249.+uv.x*13.);
       vec4 base=texture2D(tDiffuse,uv)*.25;
       for(int i=0;i<8;i++){
         float a=float(i)*2.4;

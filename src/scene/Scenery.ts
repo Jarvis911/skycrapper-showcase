@@ -105,7 +105,14 @@ export function leaves(k: string) {
       }
     }
   })
-  return new T.MeshLambertMaterial({ map, side: T.DoubleSide, alphaTest: 0.35 })
+  return new T.MeshLambertMaterial({
+    map,
+    emissiveMap: map,
+    emissive: '#5b614a',
+    emissiveIntensity: 0.8,
+    side: T.DoubleSide,
+    alphaTest: 0.35,
+  })
 }
 export function shadowMaterial() {
   const map = paint(128, 128, (c) => {
