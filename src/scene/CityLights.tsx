@@ -1,6 +1,6 @@
 import street from './street-observations.json'
 import { bridgeLine, riseAt } from './Alignment'
-import { onBridge } from './Boulevard'
+import { onBridge, streetBearing, luminaire } from './Boulevard'
 import site from './mapped.json'
 
 import { useMemo, useEffect } from 'react'
@@ -76,16 +76,39 @@ function makeLights() {
   const amber = '#ffdbb6'
   for (const [, x, z] of site.street_lamp) {
     if (onBridge(x, z)) {
+      const a = streetBearing(x)
+      const y = riseAt(x)
+      const centre = bridgeLine(x)
+      const slope = (riseAt(x + 1) - riseAt(x - 1)) * 0.5
       for (const s of [-1, 1]) {
-        light(x, riseAt(x) + 10.31, z + s * 5.24, '#ffdc9c', 2.6, 10)
-        light(x, riseAt(x) + 0.176, z + s * 6.74, amber, 0.77, 76, 34, 0, 1)
+        const reach = s * luminaire.reach
+        light(
+          x - Math.sin(a) * reach,
+          y + luminaire.height - 0.066,
+          centre + Math.cos(a) * reach,
+          '#ffdfa4',
+          2.1,
+          8,
+        )
+        light(
+          x - Math.sin(a) * s * 5.1,
+          y + 0.15,
+          centre + Math.cos(a) * s * 5.1,
+          amber,
+          0.61,
+          62,
+          26,
+          a,
+          1,
+          slope,
+        )
       }
     } else {
       light(x + 1.5, 7.3, z, amber, 2.68, 11)
       light(x + 2.2, 0.158, z, amber, 1.11, 35, 30, 0, 1)
     }
   }
-  // Paired traces measured on the two carriageways in 0323.jpg. Split
+  // Single traces measured on the two carriageways in 0323.jpg. Split
   // longer streaks on the ramp to follow the change of grade.
   for (const { start, end, lane } of street.night) {
     const length = Math.abs(end - start)
@@ -96,9 +119,8 @@ function makeLights() {
       const z = bridgeLine(x) + lane
       const a = Math.atan2(bridgeLine(x + 1) - bridgeLine(x - 1), 2)
       const slope = (riseAt(x + 1) - riseAt(x - 1)) * 0.5
-      for (const s of [-1, 1])
-        light(x, riseAt(x) + 0.73, z + s * 0.642, tint, 0.8, (1.14 * length) / n, 1.04, a, 2, slope)
-      light(x, riseAt(x) + 0.181, z, tint, 0.72, length / n + 9, 7, a, 1, slope)
+      light(x, riseAt(x) + 0.73, z, tint, 0.93, (1.16 * length) / n, 1.22, a, 2, slope)
+      light(x, riseAt(x) + 0.16, z, tint, 0.52, length / n + 9, 6.4, a, 1, slope)
     }
   }
   const g = new T.InstancedBufferGeometry()

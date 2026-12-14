@@ -8,7 +8,7 @@ from pathlib import Path
 from math import sin, cos, hypot, atan2
 import json
 import numpy as np
-from scipy.optimize import minimize_scalar
+from scipy.optimize import minimize_scalar, least_squares
 
 root = Path(__file__).resolve().parents[1] / "src/scene"
 site = json.loads((root / "mapped.json").read_text())
@@ -25,8 +25,23 @@ north = axis([732231389, 321564423])
 south = axis([886167519, 1531738346, 321564421])
 
 
-def mid(x):
+def midpoint(x):
     return (north(x) + south(x)) / 2
+
+
+# The street centre follows the line of lamp poles. Carriageway ways
+# diverge at the intersection and do not bisect the physical median.
+bases = [[x, z] for i, x, z in site["street_lamp"] if 10837913626 <= i <= 10837913631]
+fit = np.polyfit(*np.array(bases).T, 1)
+assert len(bases) == 6 and max(abs(np.polyval(fit, x) - z) for x, z in bases) < 0.32
+median = [[x, round(float(np.polyval(fit, x)), 4)] for x in (-49, 52)]
+approach = [(-101, midpoint(-101)), *median, (133.165, midpoint(133.165))]
+
+
+def mid(x):
+    if -101 < x < 133.165:
+        return np.interp(x, *zip(*approach))
+    return midpoint(x)
 
 
 def deck(x):
@@ -41,24 +56,28 @@ def deck(x):
     return 0.04 + 12.35 * q
 
 
-def error(frame, x, y, z, u, v):
+def residual(frame, x, y, z, u, v):
     cx, cy, cz, t, f, h = frames[frame]["camera"]
     dx = x - cx
     dz = z - cz
     d = dx * cos(t) + dz * sin(t)
     if d < 1:
-        return 9999
-    return hypot(
+        return 9999, 9999
+    return (
         750 + frames[frame]["shift"] + f * (dz * cos(t) - dx * sin(t)) / d - u,
         h + f * (cy - y) / d - v,
     )
+
+
+def error(*args):
+    return hypot(*residual(*args))
 
 
 def locate(frame, u, v, offset, y):
     def score(x):
         return error(frame, x, deck(x) + y, mid(x) + offset, u, v)
 
-    result = minimize_scalar(score, method="bounded", bounds=(-95, 435))
+    result = minimize_scalar(score, method="bounded", bounds=(-95, 500))
     return [round(float(result.x), 1), round(float(result.fun), 1)]
 
 
@@ -141,14 +160,47 @@ dusk = [
     (181, 621, 188, 625, 2),
     (156, 597, 162, 602, 3),
 ]
+
+
+# Only the carriageway is unambiguous in several parts of the long
+# exposure. Fit both endpoints to one lateral offset in each possible
+# lane. Give a weak preference to the visually assigned lane. Keep a
+# half-car clearance to the median and the outside kerb.
+def fit_trace(uv, reading):
+    sign = 1 if reading > 0 else -1
+
+    def xy(x, offset, u, v):
+        return residual("tower", x, deck(x) + 0.69, mid(x) + offset, u, v)
+
+    choices = []
+    for j in range(1, 4):
+        a = lane(sign * j)
+
+        def cost(params):
+            x, y, w = params
+            return [
+                *xy(x, w, *uv[:2]),
+                *xy(y, w, *uv[2:]),
+                (w - a) * 3.0,
+                2.5 * (j - abs(reading)),
+            ]
+
+        seed = [locate("tower", *pair, a, 0.69)[0] for pair in [uv[:2], uv[2:]]]
+        best = least_squares(
+            cost, [*seed, a], bounds=([-95, -95, a - 0.79], [500, 500, a + 0.79])
+        )
+        choices.append((best.cost, best.x))
+    _, p = min(choices, key=lambda q: q[0])
+    x, y, w = (round(float(p[0]), 1), round(float(p[1]), 1), round(float(p[2]), 2))
+    e = max(hypot(*xy(x, w, *uv[:2])), hypot(*xy(y, w, *uv[2:])))
+    return dict(uv=uv, start=x, end=y, lane=w, error=round(e, 1))
+
+
 night = []
-for u, v, j, k, i in dusk:
-    a = lane(i)
-    x, e = locate("tower", u, v, a, 0.69)
-    y, r = locate("tower", j, k, a, 0.69)
-    if max(e, r) > 26 or not 0.5 < abs(x - y) < 60:
-        continue
-    night.append(dict(uv=[u, v, j, k], start=x, end=y, lane=a, error=max(e, r)))
+for *uv, i in dusk:
+    obs = fit_trace(uv, i)
+    if obs["error"] <= 26 and 0.5 < abs(obs["start"] - obs["end"]) < 60:
+        night.append(obs)
 
 
 # Stationary cars on Trần Bạch Đằng and the crossing remain on the
@@ -205,3 +257,44 @@ print(
     json.dumps(dict(day=day, night=night, stationary=stationary), separators=(",", ":"))
     + "\n"
 )
+
+# Compare the arm endpoints in the R12 panorama. At the centre pole
+# the arms point along the view, so only the height is useful there.
+poles = {i: (x, z) for i, x, z in site["street_lamp"]}
+cx, cy, cz, t, f, h = frames["elevation"]["camera"]
+readings = []
+for node, bottom, top in [
+    (10837913629, 523, 333),
+    (10837913630, 523, 333),
+    (10837913631, 523, 335),
+]:
+    x, z = poles[node]
+    d = (x - cx) * cos(t) + (z - cz) * sin(t)
+    readings.append([node, bottom, top, round(float(d * (bottom - top) / f), 2)])
+x, z = poles[10837913629]
+
+
+def lateral(u):
+    q = (u - 750) / f
+    return cz + (x - cx) * (q * cos(t) + sin(t)) / (cos(t) - q * sin(t))
+
+
+height = round(float(np.median(np.array(readings)[:, 3])), 2)
+half = round(abs(lateral(222) - lateral(291)) * 0.5, 2)
+assert 11 < height < 13 and 1.8 < half < 2.6
+# Centre of the fixture to the far tip. The trace is in the 788 x 1050
+# reference grid of ThapCauThuThiem2.jpg. Mirror the right arm.
+arm = dict(
+    median=median,
+    bases=bases,
+    observations=readings,
+    top=height,
+    reach=half,
+    row=[222, 291],
+    tip=[670, 445],
+    pole=561,
+    brace=[[561, 527], [568, 509], [577, 491], [588, 476], [601, 462], [616, 453]],
+    arm=[[561, 483], [577, 472], [596, 461], [616, 453], [646, 448]],
+)
+print("Median lamps", arm)
+(root / "bridge-lamps.json").write_text(json.dumps(arm, separators=(",", ":")) + "\n")

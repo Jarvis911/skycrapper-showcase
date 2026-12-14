@@ -1,3 +1,5 @@
+import apron from '../scene/apron.json'
+import photos from '../scene/photography.json'
 import { ArrowUpRight } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { frames, photoPublisher, projectPoint, type Frame } from '../controls/framing'
@@ -5,6 +7,7 @@ import { viewpoints } from '../model'
 import site from '../scene/mapped.json'
 import shore from '../scene/waterfront.json'
 import data from '../scene/saigon.json'
+import bank from '../scene/bank-elevations.json'
 import roofs from '../scene/roof-observations.json'
 
 const source = (href: string, children: ReactNode) => (
@@ -262,7 +265,13 @@ function cameraCheck(frame: Frame) {
       '%.'
     )
   if (!gps)
-    return 'The source provides no camera coordinates. The fit also uses the line of the bank behind the yellow launch.'
+    return (
+      'The photograph has no GPS position. The fit uses the bank behind the launch, the cable junctions, a horizontal shift of ' +
+      frames.profile.shift.toFixed(1) +
+      ' px and a horizontal scale of ' +
+      frames.profile.stretch.toFixed(3) +
+      '.'
+    )
   const e = (gps[1] - 106.713826) * 109380,
     n = (gps[0] - 10.777996) * 110615
   const [x, , z] = frames[frame].camera
@@ -301,6 +310,7 @@ function pointName(frame: Frame, i: number) {
   }
   if (frame === 'elevation')
     return i < 2 ? 'Podium roof' : i < 4 ? 'Podium base' : i < 7 ? 'Road median' : 'Kerb'
+  if ((frame === 'tower' && i >= 17) || (frame === 'corner' && i >= 11)) return 'Lamp fork'
   if (frame === 'tower' && i < 3) return 'Hallmark roof'
   if (frame === 'tower' && i === 16) return 'Opera podium'
   if (frame === 'tower' && i === 15) return 'Landmark 81'
@@ -366,7 +376,7 @@ export function PhotoRecords() {
         {cameraCheck(current)} Offsets show how closely the model aligns with the selected points at{' '}
         {shot.width} × {shot.height} pixels. They do not measure construction accuracy.
       </p>
-      <details className="pointTable" key={current}>
+      <details className="pointTable" key={'controls-' + current}>
         <summary>Check individual points</summary>
         <table>
           <thead>
@@ -393,6 +403,66 @@ export function PhotoRecords() {
           </tbody>
         </table>
       </details>
+      {(current === 'tower' || current === 'elevation' || current === 'corner') && (
+        <StreetStudy key={'arcade-' + current} />
+      )}
+      {current === 'profile' && (
+        <>
+          <p>
+            With one landmark left out at a time, the largest offset at that landmark is{' '}
+            {Math.max(...frames.profile.heldOut)} px. The bank and cable constraints stay in every fit.
+          </p>
+          <div className="refs">
+            <div>
+              <div className="facts">
+                <strong>Nguyễn Hữu Cảnh · tentative roof match</strong>
+              </div>
+              <p>
+                The roof groups have larger offsets than the ten camera landmarks. Their outlines stay at
+                their mapped positions. Their elevations and roof shapes are estimates.
+              </p>
+              {bank.manor.map((row) => (
+                <p key={row.way}>
+                  {osm('way', String(row.way))} · Photo columns {row.observed.join('–')}, projected columns{' '}
+                  {row.projection.join('–')}. Largest horizontal difference{' '}
+                  {Math.max(...row.observed.map((q, i) => Math.abs(q - row.projection[i]))).toFixed(1)} px.
+                </p>
+              ))}
+            </div>
+          </div>
+          <details className="pointTable" data-cables>
+            <summary>56 stay cables · 14 attachment levels</summary>
+            <p>
+              Each row groups four cables. Heights are estimated above local street level. The other two
+              columns measure distance along the deck from the main pier.
+            </p>
+            <table>
+              <thead>
+                <tr>
+                  <th>Level</th>
+                  <th>Height</th>
+                  <th>West</th>
+                  <th>East</th>
+                </tr>
+              </thead>
+              <tbody>
+                {frames.profile.stations.map(([t, w, e], i) => (
+                  <tr key={i}>
+                    <td>{i + 1}</td>
+                    <td>{(12.52 + 94.98 * t).toFixed(1)} m</td>
+                    <td>{(w - 351).toFixed(1)} m</td>
+                    <td>{(351 - e).toFixed(1)} m</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <p>
+              The two visible sides disagree by up to {frames.profile.maxDisagreement} m before averaging.
+              The main span is scaled to 200 m. Use Compare with 3D to see each line.
+            </p>
+          </details>
+        </>
+      )}
       {current !== 'profile' && (
         <div className="refs">
           {Object.entries(roofs)
@@ -422,5 +492,96 @@ export function PhotoRecords() {
         </div>
       )}
     </>
+  )
+}
+
+function StreetStudy() {
+  const edge = site.shapes['1518796652'].ring
+  const averageZ = (edge[2][1] + edge[3][1]) / 2
+  const sequence = (rows: number[][]) => rows.map(([x, z]) => x + ',' + z).join(' ')
+  const yard = (x: number) => -30.46 + x * 0.015
+  return (
+    <details className="pointTable" data-street>
+      <summary>R12 · Arcade and corner planters</summary>
+      <svg
+        viewBox="-50 -37 94 40"
+        width="100%"
+        role="img"
+        aria-label="Podium overhang, recessed shop windows and two planters facing R12"
+        style={{ display: 'block', marginTop: 12, background: '#172a33', borderRadius: 8 }}
+      >
+        <path d="M-47 -3 L-46.64 -16 L-46 -26 L-41 -31 L41 -31 L41 -3Z" fill="#43515b" />
+        <polyline
+          stroke="#b6c3c7"
+          strokeWidth=".34"
+          fill="none"
+          points={sequence([...apron.curb].reverse().concat([[40, -31.07]]))}
+        />
+        <polygon
+          points={sequence(edge)}
+          strokeWidth=".28"
+          fill="#848170"
+          stroke="#f6d593"
+          strokeDasharray="1 .42"
+        />
+        <polygon points={sequence(apron.store)} strokeWidth=".31" fill="#223942" stroke="#b5eff3" />
+        {apron.beds.map(([a, d]) => (
+          <line key={a} x1={a} x2={d} y1={yard(a)} y2={yard(d)} stroke="#92af7a" strokeWidth="1.3" />
+        ))}
+        {apron.walls.map(([a, d]) => (
+          <rect key={a} x={a} width={d - a} y="-25.63" height="1.28" fill="#a4c182" />
+        ))}
+        {apron.corners.map((poly, i) => (
+          <polygon key={i} points={sequence(poly)} stroke="#ced5bb" strokeWidth=".17" fill="#9bbb7d" />
+        ))}
+        {photos.frontage.map(([x, z]) => (
+          <circle key={x} cx={x} cy={z} r=".98" fill="#8bb670" stroke="#dae7b8" strokeWidth=".18" />
+        ))}
+        <path d="M0 -20.42V-24.56 M-.6 -20.42H.6 M-.6 -24.56H.6" stroke="#fdf5e8" strokeWidth=".24" />
+        <g fontSize="2.42" fontFamily="inherit" textAnchor="middle">
+          <text x="0" y="-33.15" fill="#fcfcf5">
+            R12
+          </text>
+          <text x="0" y="-15.2" fill="#c5f5fc">
+            Recessed glazing
+          </text>
+          <text x="0" y="-10.97" fill="#ffdd9e">
+            Podium edge · dashed
+          </text>
+          <text x="-40" y="-.09" fill="#c7dbbd">
+            Planters
+          </text>
+        </g>
+      </svg>
+      <p>
+        The shop windows sit about {(apron.recess - averageZ).toFixed(1)} m behind the upper wall. Five sill
+        points in the panorama give the depth. Seven tree bases locate two runs of planting beside the
+        street.
+      </p>
+      <p>
+        Seven readings of the underside of the podium give a median of {apron.soffit} m above street level.
+        The three cameras look at different points along the edge. An obscured sill or a change in ground
+        level can move the result.
+      </p>
+      <table>
+        <thead>
+          <tr>
+            <th>Camera</th>
+            <th>Image row</th>
+            <th>Height</th>
+          </tr>
+        </thead>
+        <tbody>
+          {apron.lintel.map(([name, id, v, h]) => (
+            <tr key={String(name) + id}>
+              <td>{viewpoints[name as Frame]}</td>
+              <td>{v} px</td>
+              <td>{h} m</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p>Plan aligned with the street. The paving, step heights and hidden returns are approximate.</p>
+    </details>
   )
 }

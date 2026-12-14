@@ -1,8 +1,9 @@
+import stays from '../scene/bridge-stays.json'
 import { MapCredit } from './MapCredit'
 import { useEffect, useRef, useState } from 'react'
 import { ArrowUpRight, Camera, X, ScanLine } from 'lucide-react'
 import { frames, framing, photoPublisher, projectPoint, type Frame } from '../controls/framing'
-import { viewpoints, type Patch } from '../model'
+import { viewpoints, viewTime, type Patch } from '../model'
 
 export function Compare({ frame, patch, close }: { frame: Frame; patch: Patch; close: () => void }) {
   const photo = frames[frame]
@@ -53,6 +54,25 @@ export function Compare({ frame, patch, close }: { frame: Frame; patch: Patch; c
           height={height}
           aria-label="Photo points and projected positions"
         >
+          {frame === 'profile' && (
+            <g aria-label="56 cable traces" stroke="#ffcc65" opacity=".76">
+              {stays.lines.map((group, j) =>
+                group.map(([x, y, end, slope, ref], i) => {
+                  const v = ref + slope * (end - stays.referenceX[j])
+                  return (
+                    <line
+                      key={j + '-' + i}
+                      x1={left + scale * x}
+                      y1={top + scale * y}
+                      x2={left + scale * end}
+                      y2={top + scale * v}
+                      strokeWidth=".88"
+                    />
+                  )
+                }),
+              )}
+            </g>
+          )}
           {photo.controls.map(([a, b, c, u, v], i) => {
             const [mx, my] = projectPoint(frame, [a, b, c])
             const px = left + scale * mx,
@@ -102,9 +122,7 @@ export function Compare({ frame, patch, close }: { frame: Frame; patch: Patch; c
             <button
               key={k}
               aria-pressed={frame === k}
-              onClick={() =>
-                patch({ viewpoint: k, serial: Date.now(), time: k === 'tower' ? 18.58 : 11.25 })
-              }
+              onClick={() => patch({ viewpoint: k, serial: Date.now(), time: viewTime(k) })}
             >
               {k === 'profile' ? 'Ba Son' : viewpoints[k]}
             </button>
@@ -130,6 +148,7 @@ export function Compare({ frame, patch, close }: { frame: Frame; patch: Patch; c
                   ? 'Original photo unavailable. '
                   : ''}
               <b>○ Photo</b> · <strong>● 3D</strong> · {photo.controls.length} points
+              {frame === 'profile' && ' · 56 cable traces'}
             </p>
             <p>
               Median offset {photo.median} px · Maximum {photo.maximum} px at {photo.width} × {photo.height}

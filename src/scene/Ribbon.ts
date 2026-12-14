@@ -10,6 +10,11 @@ export class Ribbon {
   private colors: number[] = []
   private indices: number[] = []
   private color = new T.Color()
+  private regions: [number, number][] = []
+  // Ranges let the deck, asphalt and pylon share one draw call.
+  surface(id: number) {
+    this.regions.push([this.positions.length / 3, id])
+  }
   quad(a: Point3, b: Point3, c: Point3, d: Point3, tint: string) {
     const start = this.positions.length / 3
     this.positions.push(...a, ...b, ...c, ...d)
@@ -32,6 +37,11 @@ export class Ribbon {
     const g = new T.BufferGeometry()
     g.setAttribute('position', new T.Float32BufferAttribute(this.positions, 3))
     g.setAttribute('color', new T.Float32BufferAttribute(this.colors, 3))
+    if (this.regions.length) {
+      const attribute = new Float32Array(this.positions.length / 3)
+      this.regions.forEach(([start, id], i) => attribute.fill(id, start, this.regions[i + 1]?.[0]))
+      g.setAttribute('surfaceId', new T.BufferAttribute(attribute, 1))
+    }
     g.setIndex(this.indices)
     g.computeVertexNormals()
     g.computeBoundingSphere()

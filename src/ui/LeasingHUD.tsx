@@ -41,6 +41,8 @@ import {
   actions,
   destinations,
   viewpoints,
+  photoHours,
+  viewTime,
   floors,
   layouts,
   level,
@@ -247,11 +249,11 @@ export function LeasingHUD({ view: v, patch }: { view: View; patch: Patch }) {
       ? 'Morning Sun'
       : v.time < 18
         ? 'Saigon Golden Hour'
-        : v.time < 19.3
+        : v.time < 18.95
           ? 'Blue Hour'
           : 'Night Mode'
   const Light = v.time < 14 ? Sun : v.time < 18.75 ? Sunset : Moon
-  const time = Math.round(v.time * 60)
+  const time = Math.floor(v.time * 60 + 1e-6)
   const frame = city ? frameFor(v.viewpoint) : null
   if (compare && frame)
     return <Compare key={frame} frame={frame} patch={patch} close={() => toggleCompare(false)} />
@@ -268,7 +270,7 @@ export function LeasingHUD({ view: v, patch }: { view: View; patch: Patch }) {
               labels: false,
               panel: false,
               serial: Date.now(),
-              time: view === 'tower' ? 18.58 : 11.25,
+              time: viewTime(view),
             })
             toggleCompare(true)
           }}
@@ -332,7 +334,7 @@ export function LeasingHUD({ view: v, patch }: { view: View; patch: Patch }) {
                   <button
                     key={l}
                     onClick={() => {
-                      patch({ time: [9, 17.5, 18.58, 21][i] })
+                      patch({ time: [9, 17.5, photoHours.tower, 21][i] })
                       pop('')
                     }}
                   >

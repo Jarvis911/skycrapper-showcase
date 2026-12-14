@@ -1,23 +1,12 @@
 import waterfront from './waterfront.json'
+import observations from './bridge-stays.json'
 import { Ribbon, sectionsAlong, ribbon, type Point3, type Section } from './Ribbon'
 import { bridgeLine, start, end, grade, merge, riseAt, widthAt, mainPier } from './Alignment'
 
 // The profile follows the middle of the concrete shaft in the 1350 x 900
 // side photo Cầu Ba Son, TP.HCM, 042022.jpg (Wikimedia Commons).
 // Tracing is proportional. It does not establish surveyed dimensions.
-export const profile = [
-  [826, 705],
-  [830, 653],
-  [837, 604],
-  [848, 553],
-  [860, 503],
-  [874, 455],
-  [890, 409],
-  [906, 361],
-  [920, 316],
-  [937, 277],
-  [949, 250],
-]
+export const profile = observations.shaft
 const center = bridgeLine(mainPier)
 const axis = (u: number) => {
   const y = 705 - u * (705 - 250)
@@ -131,8 +120,9 @@ function deck(mesh: Ribbon, rows: ReturnType<typeof sectionsAlong>, ramp = false
     const w1 = ramp ? 3.88 : widthAt(b.x) / 2
     const x = (a.x + b.x) * 0.5
     const s = (b.s + a.s) * 0.5
-    const color = ramp ? '#49494a' : '#414246'
-    mesh.quad(ax(-w0, 0), ax(w0, 0), bx(w1, 0), bx(-w1, 0), color)
+    mesh.surface(1)
+    mesh.quad(ax(-w0, 0), ax(w0, 0), bx(w1, 0), bx(-w1, 0), '#ebeae7')
+    mesh.surface(0)
     const thickness = ramp ? 1.44 : 2.68
     const ha = -Math.min(thickness, a.y + 2),
       hb = -Math.min(thickness, b.y + 2)
@@ -205,6 +195,7 @@ export function structures() {
     xs.map((x) => [x, bridgeLine(x)]),
     (_, i) => riseAt(xs[i]) + 0.039,
   )
+  mesh.surface(2)
   pylon(mesh)
   deck(mesh, rows)
   for (const ramp of rampPaths()) deck(mesh, ramp, true)

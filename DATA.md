@@ -46,13 +46,20 @@ The district join requires at least 81% intersection over union for each of 291 
 
 ## Photographs
 
-The point correspondences are transcribed in the scripts. For the aggregate colour check, supply [0323.jpg](https://thehallmark.vn/wp-content/uploads/2025/10/0323.jpg) and the original [April 2022 bridge photograph](https://commons.wikimedia.org/wiki/File:C%E1%BA%A7u_Ba_Son,_TP.HCM,_042022.jpg) as `bridge.jpg`.
+Lighting follows [NOAA's solar position equations](https://gml.noaa.gov/grad/solcalc/calcdetails.html) at 10.777996° N, 106.713826° E, UTC+7. The three camera timestamps in the original files are treated as local civil time. At 07:42:26 and 07:46:12 on 20 January 2024 the geometric solar elevation is approximately 18.63° and 19.46°. At 18:15:46 on 23 January it is −6.12°. The undated façades use 23 January and the April 2022 photograph uses 15 April as a reference day. The 11:15 starting time for these views is an interface choice. Do not infer when the photographer was there. Sky colour, haze and artificial lighting are visual interpretations. The renderer retains a faint fill light near the horizon after sunset.
+
+The point correspondences are transcribed in the scripts. Supply [0323.jpg](https://thehallmark.vn/wp-content/uploads/2025/10/0323.jpg), the original [April 2022 bridge photograph](https://commons.wikimedia.org/wiki/File:C%E1%BA%A7u_Ba_Son,_TP.HCM,_042022.jpg) as `bridge.jpg` and the [2019 panorama](https://commons.wikimedia.org/wiki/File:Ho_Chi_Minh_City_panorama_2019_(cropped).jpg) as `landmark.jpg`. The bank measurements also require the [overhead frames](#overhead-observations).
 
 ```sh
 python scripts/project-frontage.py
 python scripts/register-photos.py
+python scripts/trace-apron.py
 python scripts/register-facades.py
+python scripts/measure-stays.py bridge.jpg
+python scripts/measure-launch.py bridge.jpg
 python scripts/register-bridge.py
+python scripts/read-bank.py bridge.jpg landmark.jpg ways.json aerial
+python scripts/window-bands.py 0323.jpg
 python scripts/register-street.py
 python scripts/measure-roofs.py
 python scripts/measure-metropole.py
@@ -66,9 +73,16 @@ u = width / 2 + shift + stretch × f × (c cos(yaw) − a sin(yaw)) / d
 v = h − f × b / d
 ```
 
-The default shift is zero and default stretch is one. The dusk camera uses an off-centre principal point. The two Maison Office views lack capture dates and GPS. The April 2022 image uses a scaled 1,350 × 900 grid and the bank line as an additional constraint. The [point table](https://the-hallmark-3d.vercel.app/?data=photos) recomputes the Euclidean offset against each annotation. These are fitting residuals in image coordinates. They do not measure the error at other points in 3D.
+The default shift is zero and default stretch is one. The dusk and bridge cameras use an off-centre principal point. The two Maison Office views lack capture dates and GPS. The April 2022 image uses a scaled 1,350 × 900 grid and the bank line as an additional constraint. The [point table](https://the-hallmark-3d.vercel.app/?data=photos) recomputes the Euclidean offset against each annotation. These are fitting residuals in image coordinates. They do not measure the error at other points in 3D.
 
-Paired or tripled roof observations retain each estimate before rounding. The two Opera towers use 97 m, The Crest 94 m and a Galleria wing 49 m. The balcony lines and the stepped edges on the Opera end walls are sampled from the photographs. Vehicles use 21 daytime locations, 23 long-exposure traces and four other road positions. Their shapes are estimates. The yellow launch is located from its visible ends in the historic bridge view. No vehicle speed or current boat position can be determined from these stills.
+Paired or tripled roof observations retain each estimate before rounding. The two Opera towers use 98 m and 97 m, The Crest 94 m and a Galleria wing 49 m. The balcony lines and the stepped edges on the Opera end walls are sampled from the photographs. The street measurements include 22 daytime positions, 33 long-exposure traces and four other road positions. Vehicle shapes are estimates.
+
+- **R12.** Three streetlights in the R12 panorama give a median height of 12.29 m and a 2.30 m reach per arm. Their shape was traced in [a 2022 photograph on the bridge](https://commons.wikimedia.org/wiki/File:ThapCauThuThiem2.jpg). Six mapped pole positions constrain the spacing. Additional positions along the approaches are interpolated.
+- **Street arcade.** [trace-apron.py](scripts/trace-apron.py) intersects the marked garden edges, pavement and stair with the corner camera's ground plane. Across R12, five sill points at an assumed 0.71 m above street level place the recessed glass about 4.1 m inside the edge of the upper wall. Seven readings of the underside of the podium give a median of 4.93 m and a range of 4.44 to 6.57 m. The models keep the street and corner jambs separate. Four visible stone edges give a median height of 1.25 m. The surface behind the steps, tread depths, returns behind the walls and unobserved areas are estimates. The orientation follows the mapped footprint. Use the camera tab to inspect the plan and measurements.
+- **Glass.** [window-bands.py](scripts/window-bands.py) uses ten wall outlines and row boundaries in the January 2024 dusk view. From the bottom up, 724 groups record apparent light levels from 0 to 8, including cool and warm categories. Another 187 groups record reflected sky from a to e. A dash marks each of 175 unresolved groups. These are appearance measurements at one instant. They cannot identify office occupancy.
+- **Cable stays.** The line fit uses local brightness differences in the 3,120 × 2,080 source. Four families of 14 lines intersect in pairs at the pylon. The camera fit uses the 14 centres, bank and launch constraints and ten landmarks. The near and far measurements of deck stations differ by up to 4.04 m after scaling to the published 200 m main span. Refitting with one landmark omitted at a time gives a median error of 15.55 px and a maximum of 24.74 px on the omitted landmarks. These tests share observations and are not independent surveys.
+- **Launch.** Thirteen measurements along the yellow rim, window dividers, rail points and the wake come from the historic photograph. The conversion assumes approximately equal depth along the visible side. The hidden beam and submerged hull are estimates. No vehicle speed or current boat position can be determined from these stills.
+- **Opposite bank.** [read-bank.py](scripts/read-bank.py) measures 16 bands on Landmark 81 and two silhouettes from different years. The 6 × 6 grid limits visible setbacks below the 396.8 m roof. It cannot establish floor plans. Window spacing on three riverside buildings comes from periodic changes in luminance in the bridge photograph. The two tentative Manor roof associations use [an OSM building](https://www.openstreetmap.org/way/193288959) and an overhead trace clipped to [a residential parcel](https://www.openstreetmap.org/way/193288939). The projected horizontal edges differ from their candidate observations by up to 59.7 and 13.1 px respectively. The parcel itself and [89 Nguyễn Hữu Cảnh](https://www.openstreetmap.org/way/186112059) are land records, with no height assigned.
 
 ## Overhead observations
 
@@ -80,8 +94,8 @@ python scripts/derive-roofs.py aerial
 python scripts/scan-skyline.py aerial
 ```
 
-- The three images supply 6,009 vegetation samples. The fallow lots also use 3,756 four-metre cells. These samples describe visible canopy texture. They cannot identify individual trees, their species or heights. Open water in the reedbeds follows the visible dusk image clipped to the mapped areas.
-- Eight nearby roof outlines are shifted independently to account for the oblique angle. Colour boundaries indicate 22 planted areas and two visible pools. The water spans about 8 × 46.5 m and 9 × 56 m. The registered image scale is about 1.95 m per pixel, so the reported precision of the fit exceeds the resolution of the source.
+- The three images supply 6,010 vegetation samples. The fallow lots also use 3,759 four-metre cells. These samples describe visible canopy texture. They cannot identify individual trees, their species or heights. Open water in the reedbeds follows the visible dusk image clipped to the mapped areas.
+- Eight nearby roof outlines are shifted independently to account for the oblique angle. Colour boundaries indicate 22 planted areas and two pools. The blue patches span about 8 × 46.5 m and 9 × 56 m. The [Galleria description](https://batdongsan.com.vn/du-an-can-ho-chung-cu-quan-2/the-galleria-residence-pj6096) specifies a 50 m infinity pool. We use this length and the observed centre, width and bearing. See the [archived project record](https://github.com/cindicampa6281/landinvest2/blob/32fd0e14bf256801efb6d1deaa0d78b4814be882/detail_du_an/5263.json). The registered image scale is about 1.95 m per pixel, so the reported precision of the fit exceeds the resolution of the source.
 - The skyline check tests roof contrast on mapped outlines. Seventeen distant roofs have enough contrast for an additional upper outline. Lighter patches indicate changes in surface appearance. The image alone cannot establish their heights or functions.
 
 Use `node tests/district.mjs`, `node tests/waterfront.mjs`, `node tests/sources.mjs` and `node tests/selection.mjs` to check the resulting data, camera projections and selection meshes. The [browser tests](README.md#testing) also verify the downloadable observations.

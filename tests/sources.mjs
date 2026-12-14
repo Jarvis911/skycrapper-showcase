@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { createRequire } from 'node:module'
 import { stripTypeScriptTypes } from 'node:module'
 const require = createRequire(import.meta.url)
+const poles = require('../src/scene/bridge-lamps.json')
 const site = require('../src/scene/mapped.json')
 const district = require('../src/scene/saigon.json')
 const heights = require('../src/scene/tower-heights.json')
@@ -11,14 +12,17 @@ const compile = (file) =>
   import(
     'data:text/javascript;base64,' +
       Buffer.from(
-        stripTypeScriptTypes(readFileSync(new URL(file, import.meta.url), 'utf8')).replace(
-          "import site from './mapped.json'",
-          'const site=' + JSON.stringify(site),
-        ),
+        stripTypeScriptTypes(readFileSync(new URL(file, import.meta.url), 'utf8'))
+          .replace("import site from './mapped.json'", 'const site=' + JSON.stringify(site))
+          .replace("import poles from './bridge-lamps.json'", 'const poles=' + JSON.stringify(poles)),
       ).toString('base64')
   )
 const { floors, serves, spec } = await compile('../src/model.ts')
 const { sections, start, bridgeLine } = await compile('../src/scene/Alignment.ts')
+assert.equal(poles.bases.length, 6)
+for (const [x, z] of poles.bases) assert.ok(Math.abs(bridgeLine(x) - z) < 0.33)
+assert.equal(poles.top, [...poles.observations.map((q) => q[3])].sort((a, b) => a - b)[1])
+assert.ok(poles.reach > 2 && poles.reach < 2.5)
 const line = sections.slice(sections.indexOf(start))
 const length = line
   .slice(1)
@@ -102,3 +106,24 @@ for (const key of ['tower', 'corner', 'elevation']) {
   assert.ok(median <= 15 && maximum < 40)
   console.log(key, 'photo check', controls.length, median, maximum)
 }
+const arcade = require('../src/scene/apron.json')
+const byHeight = arcade.lintel.map((q) => q[3]).sort((a, b) => a - b)
+assert.equal(byHeight[3], arcade.soffit)
+assert.equal(arcade.canopy.length, shots.frontage.length)
+assert.equal(arcade.beds.length, 2)
+assert.equal(arcade.tabs.length, 7)
+for (const [x, z] of shots.frontage) {
+  assert.ok(arcade.beds.some(([lo, hi]) => x >= lo && x <= hi))
+  assert.ok(Math.abs(z - (-30.46 + 0.015 * x)) < 0.05)
+}
+for (const [name, i, v, h] of arcade.lintel) {
+  const [x, z] = site.shapes[1518796652].ring[i]
+  const [a, b, c, t, f, k] = shots[name].camera
+  const row = k + (f * (b - h)) / ((x - a) * Math.cos(t) + (z - c) * Math.sin(t))
+  assert.ok(Math.abs(v - row) < 0.12)
+}
+for (const [i, point] of photo.rows[4].slice(0, 3).entries()) {
+  assert.ok(inside(point, arcade.corners[i ? 1 : 0]), 'tree outside planter ' + i)
+}
+assert.ok(arcade.sills.every(([, , x, z]) => Math.abs(arcade.recess - z) < 0.62 && Math.abs(x) < 34))
+assert.ok(arcade.recess > -20.98 && arcade.recess < -19.76)

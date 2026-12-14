@@ -5,13 +5,7 @@ export const twilight = { value: 0 }
 
 // Four orthographic Cycles renders share a texture. Anchor each trunk at
 // its own root pixel. At high viewing angles tip the crown towards the eye.
-export function grove() {
-  return new T.ShaderMaterial({
-    side: T.DoubleSide,
-    uniforms: { atlas: { value: maps.grove }, night: twilight },
-    vertexShader: `
-  varying vec2 coord; varying vec3 tint; varying float depth;
-  void main(){
+const crownVertices = `
     mat4 m=modelMatrix*instanceMatrix;
     vec3 root=m[3].xyz;
     float seed=fract(sin(dot(root.xz,vec2(12.989,78.233)))*43758.54);
@@ -26,8 +20,52 @@ export function grove() {
     vec3 vertical=normalize(mix(vec3(0.,1.,0.),up,smoothstep(.20,.99,1.-up.y)*.74+.18));
     vec3 world=root+right*offset.x+vertical*offset.y;
     vec4 mv=viewMatrix*vec4(world,1.);
-    depth=-mv.z;
-    tint=instanceColor*(.65+.63*uv.y);
+`
+let shadow: T.MeshDepthMaterial | undefined
+export function groveDepth() {
+  if (shadow) return shadow
+  // Use the same canopy alpha and per-tree anchor in the light pass.
+  // A rectangular card would cast a solid shadow across the pavement.
+  shadow = new T.MeshDepthMaterial({
+    depthPacking: T.RGBADepthPacking,
+    side: T.DoubleSide,
+  })
+  shadow.onBeforeCompile = (shader) => {
+    // WebGLShadowMap copies map and alphaTest from the colour material
+    // at draw time. That shader supplies its atlas as a custom uniform.
+    shader.uniforms.crownAtlas = { value: maps.grove }
+    const varying = 'varying vec2 crownUV;\n'
+    shader.fragmentShader =
+      varying +
+      'uniform sampler2D crownAtlas;\n' +
+      shader.fragmentShader.replace(
+        '#include <map_fragment>',
+        'if(texture2D(crownAtlas,crownUV).a<.36)discard;',
+      )
+    shader.vertexShader =
+      varying +
+      shader.vertexShader.replace(
+        '#include <project_vertex>',
+        `
+       vec2 coord;
+       ${crownVertices}
+       vec4 mvPosition=mv;
+       crownUV=coord;
+       gl_Position=projectionMatrix*mvPosition;
+    `,
+      )
+  }
+  return shadow
+}
+export function grove() {
+  return new T.ShaderMaterial({
+    side: T.DoubleSide,
+    uniforms: { atlas: { value: maps.grove }, night: twilight },
+    vertexShader: `
+  varying vec2 coord; varying vec3 tint; varying float depth;
+  void main(){
+${crownVertices}    depth=-mv.z;
+    tint=instanceColor*(.71+1.08*uv.y);
     gl_Position=projectionMatrix*mv;
   }`,
     fragmentShader: `
@@ -47,6 +85,60 @@ export function grove() {
   })
 }
 
+// Share the same world-space surface all the way from Trần Bạch Đằng
+// across the span. The gradient changes at the start of the bridge.
+const asphalt = `
+     vec2 p=sitePos.xz;
+     float variation=texture2D(soil,p*.025).r;
+     vec3 balance=mix(vec3(3.36,2.98,2.79),vec3(2.15,1.45,1.25),ambientNight);
+     diffuseColor.rgb*=texture2D(streetGrain,p*.11).rgb*(1.13+variation*1.27)*balance;`
+
+export function bridgeMaterial() {
+  const m = new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide })
+  m.onBeforeCompile = (shader) => {
+    const header = 'varying float region; varying vec3 sitePos;\n'
+    shader.uniforms.ambientNight = twilight
+    shader.uniforms.streetGrain = { value: maps.asphalt }
+    shader.uniforms.soil = { value: maps.earth }
+    shader.vertexShader =
+      header +
+      'attribute float surfaceId;\n' +
+      shader.vertexShader.replace(
+        '#include <begin_vertex>',
+        `
+    #include <begin_vertex>
+    region=surfaceId;
+    sitePos=(modelMatrix*vec4(position,1.)).xyz;`,
+      )
+    shader.fragmentShader =
+      header +
+      'uniform sampler2D soil,streetGrain; uniform float ambientNight;\n' +
+      shader.fragmentShader.replace(
+        '#include <color_fragment>',
+        `
+    #include <color_fragment>
+    if(region>.5 && region<1.5){
+      ${asphalt}
+    } else if (region>1.5) {
+      // Mottling and transverse lift lines in the light-coloured concrete
+      // are visible on the outer edge of the pylon.
+      vec2 st=vec2(sitePos.x+sitePos.z*.38,sitePos.y);
+      float grain=texture2D(soil,st*vec2(.21,.31)).r;
+      float pale=texture2D(soil,st*vec2(.041,.068)).g;
+      float strip=fract(sitePos.y/2.96);
+      float joint=1.-smoothstep(0.,.021+fwidth(strip)*.42,min(strip,1.-strip));
+      diffuseColor.rgb*=vec3(1.25,1.28,1.28)*(1.+.48*grain+.37*pale-.073*joint);
+      diffuseColor.rgb*=.8+.2*smoothstep(3.,23.,sitePos.y);
+      totalEmissiveRadiance+=vec3(.078,.083,.080)*(1.-ambientNight);
+    } else {
+      diffuseColor.rgb*=1.19;
+    }`,
+      )
+  }
+  m.userData.groundShader = m.onBeforeCompile
+  m.customProgramCacheKey = () => 'bridge-deck'
+  return m
+}
 export function siteMaterial(k: string) {
   const field = k === 'field'
   const road = k === 'asphalt'
@@ -62,8 +154,9 @@ export function siteMaterial(k: string) {
       )
     shader.uniforms.ambientNight = twilight
     shader.uniforms.soil = { value: maps.earth }
+    shader.uniforms.streetGrain = { value: maps.asphalt }
     shader.fragmentShader =
-      'varying vec3 sitePos; uniform sampler2D soil; uniform float ambientNight;\n' +
+      'varying vec3 sitePos; uniform sampler2D soil,streetGrain; uniform float ambientNight;\n' +
       shader.fragmentShader.replace(
         '#include <map_fragment>',
         field
@@ -75,15 +168,21 @@ export function siteMaterial(k: string) {
      float path=1.-smoothstep(1.7,4.8,abs(p.x+19.+sin(p.y*.047)*7.));
      diffuseColor.rgb*=mix((ground+flecks)*vec3(.37,.79,.51),dirt,clamp(.16+path*.59+dirt.r*1.5-flecks.g*1.51,0.,1.));`
           : road
-            ? `
-     vec2 p=sitePos.xz;
-     float variation=texture2D(soil,p*.025).r;
-     vec3 balance=mix(vec3(3.36,2.98,2.79),vec3(2.15,1.45,1.25),ambientNight);
-     diffuseColor.rgb*=texture2D(map,p*.11).rgb*(1.13+variation*1.27)*balance;`
+            ? asphalt
             : `
      vec3 tile=texture2D(map,sitePos.xz*.29).rgb;
      float grey=dot(tile,vec3(.299,.587,.114));
-     diffuseColor.rgb*=mix(tile,vec3(grey),.91)*mix(6.4,4.1,ambientNight);`,
+     diffuseColor.rgb*=mix(tile,vec3(grey),.79)*mix(5.68,4.38,ambientNight);
+     // Open-sky occlusion under the low cantilever. The three planes
+     // follow the mapped front, west return and clipped corner.
+     vec2 q=sitePos.xz;
+     float wall=min(q.y+24.55,min(q.x+39.27+.023*q.y,(q.x*.692+q.y*.722+40.52)));
+     float extent=min(16.59-q.y,34.08-q.x);
+     float canopy=smoothstep(-.9,3.06,min(extent,wall))*(1.-smoothstep(1.,1.66,sitePos.y));
+     float bounce=smoothstep(-4.,.66,min(wall,extent))*(1.-smoothstep(1.,2.,sitePos.y));
+     diffuseColor.rgb*=1.-.66*canopy*(1.-ambientNight);
+     diffuseColor.rgb*=1.-.26*bounce*(1.-ambientNight);
+     totalEmissiveRadiance+=vec3(.488,.333,.191)*ambientNight*(.72*bounce+.45*canopy);`,
       )
   }
   m.userData.groundShader = m.onBeforeCompile

@@ -51,6 +51,12 @@ vec3 skyLight(vec3 d,float gold,float night){
  // sky and horizon in the bridge and street references.
  vec3 scatter=mix(vec3(.99,1.04,1.08),vec3(.161,.465,1.013),smoothstep(.019,.215,h));
  day=mix(scatter,day*vec3(1.,1.41,1.9),.225+.51*smoothstep(.14,.42,h));
+ // Blue haze in the long view upstream. A brighter diffuse veil is
+ // visible looking across the sunlit boulevard to the west.
+ float upstream=smoothstep(.84,.997,d.z)*(1.-smoothstep(.17,.32,h));
+ float haze=exp(-h*6.);
+ day*=mix(vec3(1.),vec3(.73-.22*haze,.985-.29*haze,1.-.18*haze),upstream);
+ day+=vec3(.38,.21,.13)*haze*smoothstep(.19,.67,d.x);
  vec3 clouds=textureLod(duskSky,st,0.).rgb;
  float rim=exp(-h*7.);
  float west=pow(max(0.,dot(d,vec3(.996,0.,-.089))),5.);

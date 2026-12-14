@@ -21,7 +21,10 @@ export const mapHeight = (id: Way) => {
   return Math.ceil(site.shapes[id].levels * 3.66)
 }
 export function perimeter(id: Way) {
-  const p = ring(id).map(([x, z]) => new T.Vector2(x, z))
+  return wallSegments(ring(id))
+}
+export function wallSegments(outline: number[][]) {
+  const p = outline.map(([x, z]) => new T.Vector2(x, z))
   if (!T.ShapeUtils.isClockWise(p)) p.reverse()
   return p.map((v, i) => {
     const next = p[(i + 1) % p.length],

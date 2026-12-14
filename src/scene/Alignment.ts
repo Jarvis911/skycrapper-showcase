@@ -1,3 +1,4 @@
+import poles from './bridge-lamps.json'
 import site from './mapped.json'
 const side = (...ids: number[]) =>
   ids.flatMap((id) => site.lines.find((line) => line.id === id)!.path).sort((a, b) => a[0] - b[0])
@@ -11,9 +12,13 @@ function interpolate(path: number[][], x: number) {
     [r, s] = path[i]
   return v + ((s - v) * (x - u)) / (r - u)
 }
-export const bridgeLine = (x: number) => (interpolate(north, x) + interpolate(south, x)) / 2
+const midpoint = (x: number) => (interpolate(north, x) + interpolate(south, x)) / 2
 // Average the carriageway starts, then measure along the horizontal centreline.
 export const start = (132.9 + 133.43) / 2
+// The mapped poles give the boulevard median even where motor-vehicle
+// centre lines shift toward the turning pockets.
+const approach = [[-101, midpoint(-101)], ...poles.median, [start, midpoint(start)]]
+export const bridgeLine = (x: number) => (x > -101 && x < start ? interpolate(approach, x) : midpoint(x))
 export const sections = [-424, -101, -49, 52, start, 299, 638, 662, 687, 709, 731, 751, 773]
 let remaining = 885.7
 for (let i = sections.indexOf(start) + 1; i < sections.length; i++) {

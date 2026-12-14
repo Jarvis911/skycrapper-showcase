@@ -27,7 +27,9 @@ export function riverfront(b: Draw, night: boolean, shop: boolean) {
     const top = mapHeight(id),
       h = top - base
     const galleria = id.startsWith('11592')
-    const levels = base === 0 ? (galleria ? 4 : 5) : galleria ? 8 : 19
+    // Opera and Crest each have four commercial levels beneath the
+    // roof amenity level. Their residential bays have measured profiles.
+    const levels = base === 0 ? 4 : galleria ? 8 : 19
     const key = 'skyline' + (night ? 'night' : '') + (!base ? (galleria ? 2 : 4) : 0)
     const trim = galleria ? '#a16a50' : bronze
     for (const w of perimeter(id)) {

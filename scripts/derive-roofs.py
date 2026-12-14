@@ -154,6 +154,18 @@ pools = {
     "1082491359": search_pool("1082491359", (136, 151, -155, -102)),
     "1159237478": search_pool("1159237478", (120, 139, 42, 104)),
 }
+# The Galleria listing identifies a 50 m infinity pool. The longer
+# cyan return can include the edge and neighbouring water or paving.
+# Use the observed centre and width but retain both lengths for inspection.
+pool_record = {
+    "way": "1159237478",
+    "observed": pools["1159237478"][3],
+    "length": 50,
+    "url": "https://batdongsan.com.vn/du-an-can-ho-chung-cu-quan-2/the-galleria-residence-pj6096",
+    "archive": "https://github.com/cindicampa6281/landinvest2/blob/32fd0e14bf256801efb6d1deaa0d78b4814be882/detail_du_an/5263.json",
+}
+assert 0 <= pool_record["observed"] - pool_record["length"] < 10
+pools[pool_record["way"]][3] = pool_record["length"]
 
 
 def outline(p):
@@ -229,7 +241,13 @@ print("roof zones", [(k, len(v["light"]), len(v["blue"])) for k, v in surface.it
 print("garden patches", [(k, len(v)) for k, v in gardens.items()])
 (dest / "roof-plan.json").write_text(
     json.dumps(
-        dict(pools=pools, offsets=offsets, features=surface, gardens=gardens),
+        dict(
+            pools=pools,
+            poolRecord=pool_record,
+            offsets=offsets,
+            features=surface,
+            gardens=gardens,
+        ),
         separators=(",", ":"),
     )
     + "\n"

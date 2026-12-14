@@ -37,6 +37,17 @@ export const viewpoints = {
   skyline: 'District 1',
   east: 'Landmark 81',
 } as const
+// Local DateTimeOriginal from the three publisher JPEGs. Keep seconds
+// to preserve the measured sun position when switching cameras.
+export const photoHours = {
+  tower: 18 + 15 / 60 + 46 / 3600,
+  corner: 7 + 42 / 60 + 26 / 3600,
+  elevation: 7 + 46 / 60 + 12 / 3600,
+}
+export function viewTime(view: keyof typeof viewpoints) {
+  if (view === 'tower' || view === 'corner' || view === 'elevation') return photoHours[view]
+  return view === 'profile' || view === 'front' || view === 'diagonal' ? 11.25 : photoHours.tower
+}
 export type View = {
   viewpoint: keyof typeof viewpoints
   mode: Mode
@@ -53,7 +64,7 @@ export const defaultView: View = {
   mode: 'City Orbit',
   floor: 18,
   layout: 'Fitted Office',
-  time: 18.58,
+  time: photoHours.tower,
   measure: false,
   labels: false,
   panel: false,

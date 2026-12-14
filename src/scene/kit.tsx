@@ -1,5 +1,6 @@
+import { streetForms } from './StreetGeometry'
 import { body, cabin, fairing } from './VehicleProfiles'
-import { grove, twilight, siteMaterial } from './Landscape'
+import { grove, groveDepth, twilight, siteMaterial } from './Landscape'
 import { shopGlass } from './CurtainGlass'
 import { arcSeat, floorCushion } from './LoungeGeometry'
 import { retailGraphics } from './RetailGraphics'
@@ -50,6 +51,7 @@ const basin = new T.LatheGeometry(
   48,
 )
 const geo = {
+  ...streetForms,
   body,
   cabin,
   fairing,
@@ -93,7 +95,9 @@ function material(k: string) {
   if (mats.has(k)) return mats.get(k)!
   let m: T.Material
   if (k === 'grove') m = grove()
-  else if (['asphalt', 'pavers', 'field'].includes(k)) m = siteMaterial(k)
+  else if (k === 'stay') {
+    m = new T.MeshLambertMaterial({ color: new T.Color(1.23, 1.32, 1.41), emissive: '#282b32' })
+  } else if (['asphalt', 'pavers', 'field'].includes(k)) m = siteMaterial(k)
   else if (k === 'mesh' || k === 'fabric') m = fabric(k === 'mesh')
   else if (k === 'wake') {
     const r = random(211)
@@ -384,7 +388,8 @@ function material(k: string) {
     (m instanceof T.MeshStandardMaterial || m instanceof T.MeshLambertMaterial) &&
     !k.startsWith('skyline') &&
     !m.userData.groundShader &&
-    k !== 'streets'
+    k !== 'streets' &&
+    k !== 'stay'
   ) {
     m.userData.room = true
     addIndoorLighting(m)
@@ -504,6 +509,10 @@ export class Draw {
         !key.endsWith('far') &&
         !mesh.material.transparent &&
         !(mesh.material instanceof T.MeshBasicMaterial)
+      if (b.key === 'grove') {
+        mesh.castShadow = true
+        mesh.customDepthMaterial = groveDepth()
+      }
       mesh.receiveShadow = true
       if (b.key === 'shade') mesh.raycast = () => {}
       if (key.endsWith('detail')) {
@@ -520,8 +529,10 @@ export function Model({
   deps = [],
   y = 0,
   reflect = false,
+  facingR12 = false,
 }: {
   reflect?: boolean
+  facingR12?: boolean
   make: (d: Draw) => void
   deps?: DependencyList
   y?: number
@@ -530,7 +541,10 @@ export function Model({
     const d = new Draw()
     make(d)
     const built = d.build()
-    if (reflect) for (const obj of built.children) obj.layers.enable(6)
+    for (const obj of built.children) {
+      if (reflect) obj.layers.enable(6)
+      if (facingR12) obj.layers.enable(7)
+    }
     return built
   }, deps)
   const sphere = useMemo(() => new T.Sphere(), [])

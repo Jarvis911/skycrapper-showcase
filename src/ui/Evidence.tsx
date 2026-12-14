@@ -1,6 +1,12 @@
+import arcade from '../scene/apron.json'
 import neighbourhoodFile from '../scene/district-plan.json?url'
 import roofFile from '../scene/roof-plan.json?url'
 import roofPlan from '../scene/roof-plan.json'
+import windowBands from '../scene/window-bands.json'
+import bankElevations from '../scene/bank-elevations.json'
+import bridgeStays from '../scene/bridge-stays.json'
+import bridgeLamps from '../scene/bridge-lamps.json'
+import launchProfile from '../scene/launch-profile.json'
 import { RiverMap, PhotoRecords } from './ReferenceMaps'
 import shoreData from '../scene/waterfront.json?url'
 import roofObservations from '../scene/roof-observations.json'
@@ -205,26 +211,37 @@ function Site({ initial }: { initial: Way | 'shop' }) {
         </a>
       </div>
       <p>
-        {pool
-          ? 'The turquoise return measures about ' +
-            Math.round(pool[3]) +
-            ' × ' +
-            Math.round(pool[2]) +
-            ' m in the overhead view. It is an estimate of visible water, not a certified lap length.'
-          : shop
-            ? 'The GS25 point lies inside Galleria’s mapped podium. Its entrance, size and shelving are unverified.'
-            : selected === mett
-              ? 'The leasing listing reports 23 levels. The conflicting OSM count of 30 is excluded from the 3D view.'
-              : selected === hall
-                ? 'The leasing selector covers levels 1–29. The brochure counts 30 above ground.'
-                : Object.hasOwn(roofObservations, selected)
-                  ? shape?.levels +
-                    ' recorded levels. Roof estimate from the photos is ' +
-                    roofObservations[selected as keyof typeof roofObservations].height +
-                    ' m.'
-                  : shape?.levels
-                    ? shape.levels + ' levels recorded on this map outline.'
-                    : 'Only the footprint is recorded.'}
+        {selected === roofPlan.poolRecord.way ? (
+          <>
+            The Galleria listing specifies a{' '}
+            <a target="_blank" href={roofPlan.poolRecord.url} rel="noreferrer">
+              {roofPlan.poolRecord.length} m infinity pool
+            </a>
+            . Its position and approximate 9 m width follow the aerial image. The blue area spans{' '}
+            {roofPlan.poolRecord.observed} m in total.
+          </>
+        ) : pool ? (
+          'The turquoise return measures about ' +
+          Math.round(pool[3]) +
+          ' × ' +
+          Math.round(pool[2]) +
+          ' m in the overhead view. It is an estimate of visible water, not a certified lap length.'
+        ) : shop ? (
+          'The GS25 point lies inside Galleria’s mapped podium. Its entrance, size and shelving are unverified.'
+        ) : selected === mett ? (
+          'The leasing listing reports 23 levels. The conflicting OSM count of 30 is excluded from the 3D view.'
+        ) : selected === hall ? (
+          'The leasing selector covers levels 1–29. The brochure counts 30 above ground.'
+        ) : Object.hasOwn(roofObservations, selected) ? (
+          shape?.levels +
+          ' recorded levels. Roof estimate from the photos is ' +
+          roofObservations[selected as keyof typeof roofObservations].height +
+          ' m.'
+        ) : shape?.levels ? (
+          shape.levels + ' levels recorded on this map outline.'
+        ) : (
+          'Only the footprint is recorded.'
+        )}
       </p>
       <label className="roofSwitch">
         <input type="checkbox" checked={showPlan} onChange={() => toggle(!showPlan)} /> Roof observations
@@ -398,22 +415,22 @@ const sources = [
   [
     'Dusk photo · The Hallmark',
     frames.tower.image,
-    'Seventeen control points align the off-centre dusk camera, including the podium junction on The Opera. This image also supplies 22 streetside planting positions.',
+    '22 points align the camera, including five lamp forks and the podium on The Opera. The image also supplies 22 planting positions, 33 vehicle light traces and observations of 911 groups of glass panels. The readings describe light and reflections at 18:15, with no information on occupancy.',
   ],
   [
     'Ba Son Bridge from the river · April 2022',
     frames.profile.source,
-    'Ten points align the pylon, the buildings on the north bank and Landmark 81. The camera is fitted to a historic view. Shoreline, piers and buildings reflect later map records.',
+    'Ten landmarks and 56 traced cables align the pylon and deck. The yellow launch is measured in this view. The bank, piers and towers incorporate later map records.',
   ],
   [
     'Trần Bạch Đằng · January 2024',
     frames.corner.image,
-    'Eleven reference points on the frontage, The METT and the bridge.',
+    '15 reference points on the frontage, The METT, the bridge and the median lamps. Of the vehicles visible in the approach lanes, 22 could be placed within 22 pixels.',
   ],
   [
     'R12 panorama · January 2024',
     frames.elevation.image,
-    'Nine control points align the street view. Seven visible tree bases supersede five earlier estimates in the overlapping section.',
+    'Nine control points align the street view. Three poles give a median height of 12.29 m. The tip spacing is estimated at 4.6 m.',
   ],
   [
     'Boulevard elevation · Maison Office',
@@ -492,6 +509,36 @@ const sources = [
     'Eight roof outlines are aligned independently. Colour changes locate two visible pools and patches on the decks. The image cannot identify equipment or give vertical dimensions.',
   ],
   [
+    'The Manor · 91 Nguyễn Hữu Cảnh',
+    'https://www.openstreetmap.org/way/193288959',
+    'The main outline comes from the mapped building. The roof behind it is traced in the northern aerial image. The link between the roof shapes and the April 2022 skyline is tentative.',
+  ],
+  [
+    'Bình Thạnh · northern aerial image',
+    'https://github.com/aiswavietnam-lab/hcmc-3d-digital-twin/blob/main/assets/gis/T_E01_N01_satellite.jpg',
+    'The second roof trace is clipped to way 193288939. The residential boundary at 89 Nguyễn Hữu Cảnh stays at grade because the image alone cannot separate it from structures in front.',
+  ],
+  [
+    'Ba Son · median lighting',
+    'https://commons.wikimedia.org/wiki/File:ThapCauThuThiem2.jpg',
+    'The upper and lower arms of the branching streetlight are traced in the April 2022 deck photograph. The January 2024 R12 panorama supplies the scale.',
+  ],
+  [
+    'The Crest · podium and residences',
+    'https://github.com/cindicampa6281/landinvest2/blob/32fd0e14bf256801efb6d1deaa0d78b4814be882/detail_du_an/3918.json',
+    'The listing identifies four retail floors, amenities on level 5, apartments on levels 6 to 23 and lofts and penthouses on level 24.',
+  ],
+  [
+    'The Galleria · pool length',
+    roofPlan.poolRecord.archive,
+    'The archived Batdongsan listing identifies three 12-storey buildings and a 50 m infinity pool facing District 1. Only the pool centre, width and orientation rely on the overhead view.',
+  ],
+  [
+    'The Opera · Scala and Massimo',
+    'https://github.com/cindicampa6281/landinvest2/blob/32fd0e14bf256801efb6d1deaa0d78b4814be882/detail_du_an/3633.json',
+    'The archived CafeLand description identifies two towers, four podium storeys and 20 upper storeys. Nineteen visible slab lines divide the upper façades into 20 bands.',
+  ],
+  [
     'Galleria · office view',
     'https://maisonoffice.vn/en/wp-content/uploads/2023/01/dien-tich-cho-thue-the-hallmark-6.jpg',
     'Green roof finish, white parapets and central screens are visible from the Hallmark offices. Details on the hidden side are approximate.',
@@ -536,6 +583,12 @@ function DownloadObservations() {
           roofObservations,
           skylineRoofs,
           metropoleProfiles,
+          bridgeStays,
+          bankElevations,
+          windowBands,
+          arcade,
+          bridgeLamps,
+          launchProfile,
           streetObservations,
           facadeSamples,
           towerHeights: heights,

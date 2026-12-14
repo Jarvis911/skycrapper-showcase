@@ -13,7 +13,7 @@ import { Roofs } from './Roofs'
 import { riverfront } from './ThuThiem'
 import { shopFront, shopZ } from './Footprints'
 import { updateField, addIndoorLighting } from './LightField'
-import { sunVector } from './CurtainGlass'
+import { nightAmount, siteSun, directLight, solarUniform } from './SunPosition'
 import * as T from 'three'
 import { useFrame, useThree } from '@react-three/fiber'
 import { useEffect, useMemo, useRef } from 'react'
@@ -49,7 +49,15 @@ function skyTexture() {
     c.putImageData(pixels, 0, 0)
   })
 }
-function Sun({ hour, walk, variant }: { hour: number; walk: boolean; variant: string }) {
+function Sun({
+  source,
+  walk,
+  variant,
+}: {
+  source: ReturnType<typeof directLight>
+  walk: boolean
+  variant: string
+}) {
   const { scene, camera, size } = useThree()
   const csm = useMemo(
     () =>
@@ -111,12 +119,10 @@ function Sun({ hour, walk, variant }: { hour: number; walk: boolean; variant: st
     if (!walk && !gl.shadowMap.needsUpdate && previous.equals(camera.matrixWorld)) return
     previous.copy(camera.matrixWorld)
     gl.shadowMap.needsUpdate = true
-    csm.lightDirection
-      .set(-Math.cos((hour / 24) * pi), -Math.max(0.22, Math.sin(((hour - 5) / 14) * pi)), -0.48)
-      .normalize()
+    csm.lightDirection.copy(source.light).negate()
     for (const l of csm.lights) {
-      l.color.set(hour > 15 ? '#ffd098' : '#fff3da')
-      l.intensity = 2.15 - 1.95 * T.MathUtils.smoothstep(hour, 17.65, 18.38)
+      l.color.set(source.color)
+      l.intensity = source.intensity
       l.shadow.normalBias = 0.075
     }
     csm.update()
@@ -144,7 +150,9 @@ export function Environment({ view: v, quality }: { view: View; quality: boolean
   const { scene, gl, camera } = useThree(),
     walk = v.mode === 'Walkthrough',
     hour = v.time
-  const night = T.MathUtils.smoothstep(hour, 17.5, 19.8),
+  const sun = siteSun(hour, v.viewpoint)
+  const source = directLight(sun, hour)
+  const night = nightAmount(hour),
     gold = T.MathUtils.smoothstep(hour, 14, 17.5) * (1 - night)
   const mix = (a: string, b: string, c: string) =>
     new T.Color(a).lerp(new T.Color(b), gold).lerp(new T.Color(c), night)
@@ -163,6 +171,7 @@ export function Environment({ view: v, quality }: { view: View; quality: boolean
   const look = useMemo(() => new T.Vector3(), [])
   const sky = useRef<T.ShaderMaterial>(null),
     river = useRef<T.ShaderMaterial>(null)
+  const launch = v.viewpoint === 'profile' && v.mode === 'City Orbit'
   const mirror = useMemo(riverMirror, [])
   useEffect(() => () => mirror.dispose(), [mirror])
   const uniform = useMemo(() => {
@@ -176,15 +185,17 @@ export function Environment({ view: v, quality }: { view: View; quality: boolean
       air: { value: air },
       horizon: { value: horizon },
       noiseMap: { value: m },
+      showWake: { value: 0 },
       night: { value: night },
       sun: { value: new T.Vector3() },
       t: { value: 0 },
     }
   }, [])
+  uniform.showWake.value = Number(launch)
   uniform.air.value = air
   uniform.horizon.value = horizon
   uniform.night.value = night
-  uniform.sun.value.copy(sunVector(hour))
+  uniform.sun.value.copy(sun)
   useFrame(({ clock }) => {
     // The back and side walls of the store are opaque. Skip city batches
     // while the entire view cone faces away from the street.
@@ -205,12 +216,14 @@ export function Environment({ view: v, quality }: { view: View; quality: boolean
       exterior.current.visible = !enclosed
     }
     if (river.current && exterior.current?.visible && (!walk || v.floor > 1)) {
-      mirror.update(gl, scene, camera, hour)
+      mirror.update(gl, scene, camera, hour, launch)
+      river.current.uniforms.showWake.value = Number(launch)
       river.current.uniforms.mirrorVP.value = mirror.uniforms.mirrorVP.value
       river.current.uniforms.skylineMap.value = mirror.uniforms.skylineMap.value
     }
     // Compensate for daylight lost in the occlusion and HDR passes.
     gl.toneMappingExposure = quality && v.mode === 'City Orbit' ? 1.62 - night * 0.46 : 1
+    solarUniform.value.copy(sun)
     updateField(v)
     for (const shader of [sky.current, river.current]) {
       if (!shader) continue
@@ -225,7 +238,10 @@ export function Environment({ view: v, quality }: { view: View; quality: boolean
   useEffect(() => {
     // Layer six is isolated from water and from the postprocessing pass.
     scene.traverse((o) => {
-      if (o instanceof T.Light) o.layers.enable(6)
+      if (o instanceof T.Light) {
+        o.layers.enable(6)
+        o.layers.enable(7)
+      }
     })
     nightLights(walk ? 0.12 : switches)
   }, [night, v.mode, v.floor, v.layout, quality, scene])
@@ -258,7 +274,7 @@ export function Environment({ view: v, quality }: { view: View; quality: boolean
   useEffect(() => {
     gl.shadowMap.autoUpdate = quality && walk
     gl.shadowMap.needsUpdate = true
-  }, [quality, v.time, v.mode, v.floor, v.layout])
+  }, [quality, v.time, v.mode, v.floor, v.layout, v.viewpoint])
   const reflection = useMemo(
     () =>
       new Effect('Reflections', ssr, {
@@ -304,19 +320,19 @@ export function Environment({ view: v, quality }: { view: View; quality: boolean
       ) : (
         <color attach="background" args={['#536778']} />
       )}
-      <hemisphereLight args={['#f4f8ff', '#d4cabb', walk ? 2.26 : 1.58 - switches * 0.94 + dusk * 1.16]} />
+      <hemisphereLight args={['#f4f8ff', '#d4cabb', walk ? 2.26 : 1.86 - switches * 1.22 + dusk * 1.16]} />
       {quality ? (
         <Sun
           key={v.mode + v.layout + v.floor}
-          hour={hour}
+          source={source}
           walk={walk}
           variant={v.mode + v.layout + v.floor}
         />
       ) : (
         <directionalLight
-          position={[Math.cos((hour / 24) * pi) * 180, 150, 85]}
-          color={gold > 0.4 ? '#ffc184' : '#fff4df'}
-          intensity={2.1 - switches * 1.96}
+          position={source.light.clone().multiplyScalar(185)}
+          color={source.color}
+          intensity={source.intensity}
           castShadow
           shadow-mapSize={[1536, 1536]}
           shadow-normalBias={0.14}
@@ -342,15 +358,16 @@ export function Environment({ view: v, quality }: { view: View; quality: boolean
             </mesh>
             <District night={switches} fog={horizon} />
             <Waterfront />
-            {v.viewpoint === 'profile' && v.mode === 'City Orbit' && <Launch />}
-            <Model make={streets} />
+            {launch && <Launch night={night} />}
+            <Model make={streets} facingR12 />
             <StreetTraffic evening={switches > 0.45} />
             <Marsh night={night} />
-            <Model make={patchCanopy} reflect />
-            <Model make={boundaries} />
-            <Model make={frontage} />
+            <Model make={patchCanopy} reflect facingR12 />
+            <Model make={boundaries} facingR12 />
+            <Model make={frontage} facingR12 />
             <Model
               reflect
+              facingR12
               make={(b) => riverfront(b, switches > 0.4, walk && v.floor === 1)}
               deps={[switches > 0.4, walk && v.floor === 1]}
             />

@@ -11,6 +11,9 @@ const street = require('../src/scene/street-observations.json')
 const measurements = require('../src/scene/roof-observations.json')
 const cover = require('../src/scene/cover.json')
 
+const bands = require('../src/scene/window-bands.json')
+const { manor, landmark, river } = require('../src/scene/bank-elevations.json')
+
 const close = (x, y, limit = 1e-4) => assert.ok(Math.abs(x - y) < limit, JSON.stringify([x, y, limit]))
 function checkRing(row) {
   assert.ok(row.length >= 6 && row.length % 2 === 0 && row.every(Number.isFinite))
@@ -20,6 +23,46 @@ function checkRing(row) {
   assert.ok(Math.abs(area) > 0.04)
   return Math.abs(area / 2)
 }
+
+// Edge points can cross the boundary by a few mm when the records
+// and the parcel are independently rounded to 2 decimal places.
+function withinParcel([x, z], parcel) {
+  let inside = false
+  for (let i = 0; i < parcel.length; i++) {
+    const [u, v] = parcel[i],
+      [a, b] = parcel[(i + 1) % parcel.length]
+    const dot = (x - u) * (a - u) + (z - v) * (b - v)
+    const t = Math.min(1, Math.max(0, dot / ((a - u) ** 2 + (b - v) ** 2)))
+    if (Math.hypot(u + t * (a - u) - x, v + t * (b - v) - z) < 0.03) return true
+    if (v > z !== b > z && x < ((a - u) * (z - v)) / (b - v) + u) inside = !inside
+  }
+  return inside
+}
+assert.equal(manor[0].way, 193288959)
+assert.equal(manor[1].way, 193288939)
+assert.ok(manor[1].outline.every((p) => withinParcel(p, manor[1].parcel)))
+assert.ok(checkRing(manor[1].outline.flat()) < checkRing(manor[1].parcel.flat()) * 0.85)
+assert.equal(landmark.bands.length, 16)
+assert.equal(landmark.caps.length, 6)
+assert.ok(landmark.caps.every((row) => row.length === 6 && row.every((h) => h > 0 && h <= 396.8)))
+close(Math.max(...landmark.caps.flat()), 396.8)
+for (const { pitch, step } of Object.values(river)) {
+  assert.ok(pitch > 5 && pitch < 8)
+  assert.ok(step > 3.4 && step < 3.6)
+}
+assert.equal(Object.keys(bands).length, 10)
+for (const { levels, bays, ends } of Object.values(bands)) {
+  assert.ok(levels.every((row) => row.length === levels[0].length && /^[0-8a-e-]+$/.test(row)))
+  assert.ok(levels[0].length <= bays)
+  assert.ok(ends.every(([u, v, w]) => u >= 0 && u < 1500 && v >= 0 && v < w && w < 1071))
+}
+const cells = Object.values(bands)
+  .flatMap((b) => b.levels)
+  .join('')
+assert.equal(cells.length, 1086)
+assert.equal(cells.match(/[0-8]/g).length, 724)
+assert.equal(cells.match(/[a-e]/g).length, 187)
+assert.equal(cells.match(/-/g).length, 175)
 
 assert.equal(Object.keys(district.refined).length, 291)
 assert.equal(Object.keys(district.extra).length, 37)
@@ -82,8 +125,8 @@ for (const r of Object.values(measurements)) {
 for (const basin of cover.basins) checkRing(basin.flat())
 assert.ok(cover.patches.every((q) => q.length === 3 && q.every(Number.isFinite) && q[2] !== 0))
 assert.equal(street.day.filter((v) => v.kind === 'car').length, 2)
-assert.equal(street.day.filter((v) => v.kind === 'bike').length, 19)
-assert.equal(street.night.length, 23)
+assert.equal(street.day.filter((v) => v.kind === 'bike').length, 20)
+assert.equal(street.night.length, 33)
 assert.equal(street.stationary.length, 4)
 
 const server = await createServer({
@@ -93,6 +136,24 @@ const server = await createServer({
   optimizeDeps: { noDiscovery: true },
 })
 try {
+  const { siteSun } = await server.ssrLoadModule('/src/scene/SunPosition.ts')
+  const { viewTime } = await server.ssrLoadModule('/src/model.ts')
+  // Geometric elevation and clockwise azimuth. Local time, UTC+7.
+  // Check the site basis too, so east/west reversals cannot pass.
+  for (const [key, alt, az] of [
+    ['corner', 18.628, 115.869],
+    ['elevation', 19.459, 116.185],
+    ['tower', -6.116, 251.253],
+    ['profile', 80.534, 95.396],
+  ]) {
+    const { x, y, z } = siteSun(viewTime(key), key)
+    close((Math.asin(y) * 180) / Math.PI, alt, 0.012)
+    close(
+      ((Math.atan2(-0.873 * x + 0.488 * z, 0.488 * x + 0.873 * z) * 180) / Math.PI + 360) % 360,
+      az,
+      0.012,
+    )
+  }
   const { bridgeLine, riseAt } = await server.ssrLoadModule('/src/scene/Alignment.ts')
   const { projectPoint } = await server.ssrLoadModule('/src/controls/framing.ts')
   const error = (name, x, y, z, u, v) => {
@@ -106,7 +167,9 @@ try {
   for (const { start: s, end: t, lane: a, error: e, uv } of street.night) {
     const dist = (x, u, v) => error('tower', x, riseAt(x) + 0.73, bridgeLine(x) + a, u, v)
     close(Math.max(dist(s, ...uv), dist(t, ...uv.slice(2))), e, 1.05)
-    assert.ok(e <= 26)
+    assert.ok(e <= 13)
+    assert.ok(Math.abs(a) >= 1.27 && Math.abs(a) <= 9.55)
+    assert.ok(Math.abs(s - t) > 0.5 && Math.abs(s - t) < 60)
   }
   for (const { x, z, uv, view, error: e } of street.stationary) {
     close(error(view, x, 0.1, z, ...uv), e, 0.02)

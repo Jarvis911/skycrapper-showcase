@@ -1,3 +1,4 @@
+import apron from './apron.json'
 import { gantry, signalHeads } from './RoadSigns'
 import { type Draw } from './kit'
 import calibration from './photography.json'
@@ -26,15 +27,86 @@ export function frontage(b: Draw) {
   }
   // The street between the two office buildings and the main drop-off.
   b.box(2, 0.005, 29.35, 86, 0.006, 25.5, '#ccc2af', 'pavers')
-  b.box(10, 0.02, -27.04, 85, 0.036, 4.7, grey, 'pavers')
+  b.box(10, 0.073, -27.77, 85, 0.146, 6.65, '#cdc6bc', 'pavers')
   b.box(44, 0.02, -1.4, 6.6, 0.036, 57, grey, 'pavers')
   strip([-42.35, -19], [-43.54, 16.7], 7.15, 0.025, 0.05, '#d9ccba')
-  strip([-35.3, -26.6], [-43, -19.1], 6.4, 0.025, 0.05, '#d9ccba')
   strip([-41.7, 19], [-46.8, 80.5], 9.4, 0.019, 0.038, '#cdc1ad')
   strip([-47.7, 81], [-57.4, 129], 9.3, 0.02, 0.04, grey)
   // The R12 apron runs out to the curved corner in the oblique photograph.
-  strip([-37.4, -26.4], [-43.7, -19.8], 8, 0.018, 0.034, '#c6c3bb')
-  strip([-41.8, -20.7], [-43, 16], 7.62, 0.019, 0.035, '#cbc6bf')
+  b.shape('cornerPavers', [0, 0, 0], [1, 0.15, 1], '#d2ccc0', 'pavers')
+  for (let i = 1; i < apron.curb.length; i++) {
+    strip(apron.curb[i - 1], apron.curb[i], 0.173, 0.103, 0.199, '#aaa598', 'stone')
+  }
+  const [left, right] = apron.steps,
+    dx = right[0] - left[0],
+    dz = right[1] - left[1]
+  b.at((left[0] + right[0]) / 2, 0.149, (left[1] + right[1]) / 2, Math.atan2(-dz, dx), () => {
+    const w = Math.hypot(dx, dz),
+      rise = (apron.landing - 0.149) / apron.risers
+    const tread = 1.12 / apron.risers
+    for (let i = 0; i < apron.risers; i++) {
+      const h = (i + 1) * rise
+      b.box(0, h / 2, -(i + 0.5) * tread, w + 0.008, h, tread + 0.004, '#d6cfc6', 'stone')
+      b.box(0, h - 0.021, -i * tread, w + 0.018, 0.041, 0.055, '#e4dbca')
+    }
+  })
+  for (const [i, shape] of (['leftGarden', 'rightGarden'] as const).entries()) {
+    const pts = apron.corners[i]
+    b.shape(shape, [0, 0.1, 0], [1, apron.rim - 0.1, 1], '#a69e90', 'stone')
+    b.shape(shape, [0, apron.rim - 0.012, 0], [1, 0.054, 1], '#546333', 'leaf')
+    for (let j = 0; j < pts.length; j++) {
+      const a = pts[j],
+        d = pts[(j + 1) % pts.length]
+      strip(a, d, 0.157, apron.rim + 0.041, 0.122, '#bbb4a7', 'stone')
+      for (const y of [0.52, 0.849]) strip(a, d, 0.011, y, 0.015, '#736c63', 'matte')
+    }
+  }
+  for (const [from, to] of apron.walls) {
+    const x = (from + to) / 2
+    const width = to - from
+    b.box(x, 0.68, -25.02, width, 1.071, 1.38, '#a59c8d', 'stone')
+    b.box(x, 1.18, -25.02, width + 0.142, 0.128, 1.486, '#d4cbb8', 'stone')
+    b.box(x, 1.28, -25.02, width - 0.17, 0.183, 1.095, '#576b30', 'leaf')
+    const joints = Math.round(width / 0.893)
+    for (let i = 1; i < joints; i++)
+      b.box(from + (width * i) / joints, 0.669, -25.717, 0.016, 0.956, 0.018, '#665f51')
+    for (const y of [0.497, 0.828]) b.box(x, y, -25.719, width, 0.012, 0.024, '#716a5d')
+  }
+  // Narrow service cabinet and a separate single-head corner light at
+  // the outside of the bend. The gantry post is on the far side.
+  const [mx, mz] = apron.mast
+  b.cyl(mx, 0.444, mz, 0.204, 0.875, '#565954', 'metal')
+  b.cyl(mx, 5.583, mz, 0.085, 11.161, '#646c66', 'metal')
+  b.beam([mx, 11.08, mz], [mx - 0.191, 11.32, mz - 0.157], 0.052, '#70766b')
+  b.box(mx - 0.286, 11.34, mz - 0.279, 0.38, 0.111, 0.597, '#7f847a', 'metal', false, 0.657)
+  b.box(mx - 0.287, 11.29, mz - 0.279, 0.279, 0.047, 0.456, 'white', 'lit#f9e5b7', false, 0.657)
+  const [cx, cz] = apron.cabinet
+  b.box(cx, 1.03, cz, 0.855, 1.656, 0.58, '#949d9c', 'metal')
+  b.box(cx, 1.852, cz, 0.942, 0.102, 0.691, '#c0c7c2', 'metal')
+  b.box(cx, 0.204, cz, 1.066, 0.387, 0.796, '#afa99e', 'stone')
+  b.box(cx, 1.037, cz - 0.3, 0.708, 1.341, 0.043, '#c6c9c9', 'metal')
+  // Two separate runs of planting on the panorama. Retain the break
+  // and the slight angle of the bases instead of a continuous hedge.
+  const verge = (x: number) => -30.46 + x * 0.015
+  for (const [a, d] of apron.beds) {
+    strip([a, verge(a)], [d, verge(d)], 1.426, 0.195, 0.158, '#c1b9ae')
+    strip([a, verge(a)], [d, verge(d)], 1.21, 0.361, 0.304, '#576234', 'leaf')
+    for (let x = a + 0.43; x < d; x += 0.807)
+      b.shape('leaf', [x, 0.572, verge(x)], [1.336, 0.427, 1.11], '#698134', 'leaf')
+  }
+  // Channel at the perimeter of the apron and the thin parallel bands
+  // of contrasting paving along the glass.
+  for (const [z, w] of [
+    [-28.423, 0.18],
+    [-28.722, 0.09],
+    [-29.391, 0.122],
+  ]) {
+    b.box(0.35, 0.155, z, 62.36, 0.017, w, '#9f9587', 'pavers')
+  }
+  for (const x of [-2.28, -12, -23.89]) {
+    b.box(x, 0.154, -27.58, 0.135, 0.014, 3.5, '#a3998f', 'pavers')
+  }
+  strip([-41.8, -20.7], [-43, 16], 7.62, 0.071, 0.142, '#cbc6bf')
   // Roadside planted strips, with breaks at the driveway and the crossing.
   const service = site.lines.find((l) => l.id === 1242125860)!.path
   for (let i = 1; i < service.length; i++) {
@@ -52,6 +124,7 @@ export function frontage(b: Draw) {
       [-34, 36],
       [59, 131],
     ]) {
+      if (z === -28.9 && a === -34) continue
       strip([a, z], [d, z], 1.58, 0.12, 0.21, grey)
       strip([a, z], [d, z], 1.35, 0.31, 0.33, '#516831', 'leaf')
     }
@@ -59,14 +132,23 @@ export function frontage(b: Draw) {
   observation.rows.forEach((row, i) => {
     // Prefer the seven canopy bases visible in the perpendicular panorama
     // where the first five oblique measurements refer to the same trees.
-    const bases = i === 0 ? [...calibration.frontage, ...row.slice(5)] : row
+    if (i === 0)
+      for (const [j, [x, z]] of calibration.frontage.entries()) {
+        const [, , , , height, width] = apron.canopy[j]
+        tree(b, x, 0.226, z, height, false, false, width)
+        b.cyl(x, height * 0.251 + 0.2, z, 0.082, height * 0.502, '#8c7250')
+        b.shade(x, 0.52, z, width * 0.91, 1.53)
+        for (const side of [-1, 1])
+          b.beam([x + side * 0.604, 0.362, z - 0.12], [x, height * 0.33, z], 0.032, '#928467', 'matte')
+      }
+    const bases = i === 0 ? row.slice(5) : row
     for (const [x, z] of bases) {
       if (i !== 4) {
         b.cyl(x, 1.61, z, 0.103, 3.04, '#806b4d')
         b.shade(x, 0.482, z, 3.62, 2.91)
       }
-      if (i === 4) b.box(x, 0.39, z, 2.4, 0.78, 2.3, '#746c5a', 'stone')
-      tree(b, x, i === 4 ? 0.7 : 0.15, z, i === 4 ? 3.4 : 6.1, false)
+      if (i === 4 && z > 0) b.box(x, 0.39, z, 2.4, 0.78, 2.3, '#746c5a', 'stone')
+      tree(b, x, i === 4 ? (z > 0 ? 0.74 : apron.rim) : 0.15, z, i === 4 ? 3.22 : 6.1, false)
     }
   })
   // In the second photo the far verge and the outer median are visible.

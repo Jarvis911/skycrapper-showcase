@@ -140,7 +140,10 @@ export const glassVertex = `
  }`
 export const glassFragment = `
 ${atmosphere}
-uniform sampler2D panorama,sitePlan;
+uniform sampler2D panorama,sitePlan,opposite,observations;
+uniform vec4 bandRange;
+uniform float bandWidth;
+uniform vec2 planeInfo;
 uniform vec2 grid;
 uniform float night,gold,secondary,finned;
 uniform vec3 sun;
@@ -182,18 +185,20 @@ void main(){
  reflected=mix(reflected,skyline*vec3(.93,.58,.35),gold*(.19+glow*.72));
  reflected+=vec3(1.,.68,.42)*pow(max(0.,dot(ray,sun)),380.)*3.;
  reflected*=1.-night*.94;
- // A nearby residential block reflected in the west curtain. Trace against
- // its facing planes, so it moves continuously as the orbit camera turns.
- vec3 q=world+ray*((-71.-world.z)/min(-.001,ray.z));
- if(ray.z<-.01&&q.x>72.&&q.x<147.&&q.y<88.&&q.y>0.){
-  vec2 tile=vec2((q.x+72.)/3.4,q.y/3.28);
-  vec2 ft=fract(tile);
-  float mull=step(.897,ft.x)+step(.85,ft.y);
-  vec3 windows=vec3(.022,.044,.06)*(.38+hash(floor(tile)));
-  windows+=vec3(.16,.15,.137)*mull;
-  windows+=vec3(.14,.13,.11)*step(.68,fract(tile.x*.25));
-  windows+=vec3(.7,.41,.2)*night*step(.77,hash(floor(tile)));
-  reflected=mix(reflected,windows,.7);
+ // The R12 reflection is rendered from the actual Opera balconies,
+ // bridge, lights and street trees. A small offset follows glass bow.
+ vec4 oppositeSide=vec4(0.);
+ if(planeInfo.x>.5&&face.z<-.993&&ray.z<-.02&&second<.5){
+    vec3 hit=world+ray*((planeInfo.y-world.z)/ray.z);
+    vec2 st=(hit.xy+vec2(42.,1.)+vec2(.23,.32)*(2.*bow/.01))/vec2(84.,126.);
+    if(all(greaterThan(st,vec2(.001)))&&all(lessThan(st,vec2(.999)))){
+      oppositeSide=texture2D(opposite,st);
+      vec3 returnLight=oppositeSide.rgb*vec3(.83,.958,1.06)+vec3(.018,.023,.033);
+      // Compress the white concrete on the represented road. The
+      // second sheet softens high-frequency detail in the reflection.
+      returnLight=returnLight/(1.+returnLight*1.07);
+      reflected=mix(reflected,returnLight,.84*oppositeSide.a);
+    }
  }
  // Intersect the view ray with a recessed floor, ceiling and return walls.
  vec2 local=vec2(fract(coord.x*.25),f.y);
@@ -233,16 +238,29 @@ void main(){
  float clearSky=smoothstep(-.18,.12,ray.y);
  float silver=(.24+.76*clearSky)*(.18+.82*edgeSky);
  vec3 lift=mix(vec3(.184,.194,.204),vec3(.113,.12,.136),finned);
- col+=lift*silver*(1.-low)*(.89+.19*seed)*(1.-second);
+ col+=lift*silver*(1.-low)*(1.-.74*oppositeSide.a)*(.89+.19*seed)*(1.-second);
+ col+=finned*vec3(.073,.086,.105)*(.94+.11*seed)*(1.-.66*oppositeSide.a)*(.45+.55*clearSky);
+ float sunlit=exp(-.0026*pow(abs(world.y-94.),2.));
+ col+=mix(vec3(.044,.056,.067),vec3(.039,.034,.045),second)*sunlit*(.31+.69*edgeSky);
  col=mix(col,col*vec3(.77,.65,.57)+vec3(.033,.029,.024)*clearSky,second);
- // The first tenanted floors are still brightly lit at dusk. Use one
- // occupancy pattern per tenancy, with detail moving behind each pane.
+ // The lower floors are brightly lit in the January dusk view.
+ // Where observations exist they override the fallback shading.
  float afterHours=smoothstep(.025,.39,night);
  float twilight=afterHours*(1.-smoothstep(.51,.99,night));
  float floorHash=hash(vec2(id.y+34.+17.*second,secondary*29.+abs(face.x)*3.));
  float tenant=hash(vec2(floor((id.x+floorHash*8.)/8.),id.y+17.+11.*second));
  float lower=1.-smoothstep(51.,88.,world.y);
  float occupied=step(floorHash*.53+tenant*.47,.115+.534*lower+.19*low-.254*second+.06*night);
+ // Classify light in groups of panes. The R12 sky has a different
+ // category from internal glow. Neither category measures occupancy.
+ vec2 field=min(bandRange.xy-1.,floor(clamp(pane,0.,1.)*bandRange.xy));
+ vec2 reading=(field+vec2(.5,bandRange.z+.5))/vec2(bandWidth,bandRange.w);
+ float category=floor(texture2D(observations,reading).r*255.+.5);
+ float known=step(.5,category);
+ float skyPane=step(9.5,category);
+ float intensity=mod(max(0.,category-2.),4.)+1.;
+ float observedLight=(.1+intensity*.28)*step(1.5,category)*(1.-skyPane);
+ occupied=mix(occupied,observedLight,known);
  float bay=hash(id+vec2(14.,2.));
  float openness=1.-step(.86,bay)*.68;
  float ceilingBand=smoothstep(.58,.93,f.y);
@@ -252,6 +270,7 @@ void main(){
  float worktop=(1.-smoothstep(.46,.55,f.y)) * step(.45,hash(vec2(floor(coord.x*2.6),id.y)));
  float fixture=smoothstep(.81,.937,f.y)*step(.43,fract(coord.x*1.62+depth*.13));
  vec3 temp=mix(vec3(1.,.52,.19),vec3(.7,.95,1.),smoothstep(.26,.89,tenant));
+ temp=mix(temp,mix(vec3(.67,.972,1.),vec3(1.11,.68,.281),step(5.5,category)),known*.92);
  float lighting=.045+.38*ceilingBand+.12*edge+.15*shadow;
  lighting*=1.-.65*worktop;
  lighting*=.52+.77*bay;
@@ -274,17 +293,8 @@ void main(){
  evening*=.7+.27*finned+.09*seed;
  evening+=vec3(.026,.027,.022)*pillar;
  evening*=1.-.37*spandrel*(1.-finned*.85);
- // Intervening buildings interrupt the sky, including illuminated windows.
- vec3 block=world+ray*((-71.-world.z)/min(-.001,ray.z));
- if(ray.z<-.02&&block.y>0.&&block.y<88.&&block.x>72.&&block.x<147.){
-   vec2 units=vec2(block.x*.405,block.y*.306);
-   vec2 cell=fract(units);
-   float window=step(.37,cell.y)*step(.21,cell.x);
-   float lit=step(.77,hash(floor(units)));
-   vec3 tower=vec3(.029,.036,.047)+.013*(1.-window);
-   tower+=window*lit*vec3(.34,.20,.11)*(.3+hash(ceil(units)));
-   evening=mix(evening,tower,.78);
- }
+ // Blend after the sky. The offscreen pass is linear and carries
+ // only the surfaces in front of the reflecting wall.
  // Faint coloured grazing reflections on the projecting vertical blades.
  float blade=exp(-27.*abs(f.x-.12))+.28*exp(-10.*abs(f.x-.83));
  evening+=twilight*finned*blade*mix(vec3(.68,.31,.29),vec3(.11,.34,.22),smoothstep(.27,.41,ray.y))*band;
@@ -293,8 +303,11 @@ void main(){
  evening=mix(evening,evening*vec3(.84,1.04,.96),second);
  evening=mix(evening,skyline*vec3(.41,.56,.76)*(.48+.41*seed),.54*band*(1.-spandrel*.52));
  evening*=mix(vec3(.679,.973,.998),vec3(1.),max(finned,low));
- evening+=finned*band*twilight*mix(vec3(.238,.096,.086),vec3(.088,.127,.28),sunset)*(.73+.42*seed)*(1.-second);
+ evening+=finned*band*twilight*mix(vec3(.33,.125,.155),vec3(.118,.149,.36),sunset)*(.73+.42*seed)*(1.-second);
+ evening+=twilight*finned*(1.-second)*(1.-low)*band*(.46+.32*vertical)*mix(vec3(.284,.138,.077),vec3(.154,.076,.277),sunset);
  evening+=second*vec3(.016,.009,.006)*(.35+seed)*(.32+.68*band);
+ evening=mix(evening,oppositeSide.rgb*vec3(.56,.47,.39)+vec3(.016,.012,.012),oppositeSide.a*.87);
+ evening+=twilight*skyPane*max(0.,category-10.)*vec3(.044,.021,.058)*(.45+.65*seed);
  evening+=offices*mix(vec3(1.,.86,.69),vec3(.87,.975,1.06),tenant);
  evening*=1.-.28*seam;
  evening+=vec3(.14,.083,.038)*low*pow(f.y,5.)*(.13+occupied);
@@ -302,11 +315,11 @@ void main(){
  // The R12 glazing reads as a broad, uninterrupted reflection. The
  // recessed ground floor gets softer, warmer light under the canopy.
  if(low>.5){
-   col=mix(col,reflected*1.26,.47);
-   col+=vec3(.062,.066,.057)*(.31+.69*ceilingBand);
-   col=mix(col,vec3(.034,.041,.045)+interior*.34,.62*(1.-smoothstep(3.4,4.1,world.y)));
+   col=mix(col,reflected*1.19,.62);
+   col+=vec3(.033,.036,.032)*(.31+.69*ceilingBand);
+   col=mix(col,vec3(.011,.019,.022)+interior*.14,.78*(1.-smoothstep(3.4,4.1,world.y)));
    evening=mix(evening,skyline*vec3(.27,.29,.26),.32);
-   evening+=vec3(1.,.69,.4)*.87*(1.-smoothstep(2.8,5.6,world.y))*(.33+.67*step(.45,f.x));
+   evening+=vec3(1.,.69,.4)*1.36*(1.-smoothstep(2.8,5.6,world.y))*(.33+.67*step(.45,f.x));
  }
  float metalRib=finned*step(.91,f.x);
  evening+=metalRib*vec3(.08,.076,.073);
@@ -316,12 +329,6 @@ void main(){
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
 }`
-export function sunVector(hour: number) {
-  const theta = ((hour - 6) / 12) * Math.PI
-  const y = Math.max(0.05, Math.sin(theta) * 0.78 - 0.196)
-  return new T.Vector3(Math.cos(theta), y, -0.57).normalize()
-}
-
 // The sheltered shopfront reflects the opposite skyline at grazing angles.
 // Reduce its strength on the inside, where the street is the brighter side.
 export function shopGlass() {

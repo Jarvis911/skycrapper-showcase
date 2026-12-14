@@ -26,8 +26,8 @@
         "camera": "tower",
         "u": 49,
         "v": 294,
-        "du": 1.8,
-        "height": 95.72
+        "du": 20.97,
+        "height": 96.82
       },
       {
         "camera": "front",
@@ -37,7 +37,7 @@
         "height": 98.33
       }
     ],
-    "height": 97
+    "height": 98
   },
   "1518796656": {
     "vertex": 10,
@@ -46,15 +46,15 @@
         "camera": "tower",
         "u": 954,
         "v": 412,
-        "du": -6.71,
-        "height": 94.77
+        "du": -7.59,
+        "height": 94.75
       },
       {
         "camera": "corner",
         "u": 1183,
         "v": 140,
-        "du": 0.64,
-        "height": 93.09
+        "du": -7.55,
+        "height": 94.11
       }
     ],
     "height": 94
@@ -66,15 +66,15 @@
         "camera": "tower",
         "u": 449,
         "v": 548,
-        "du": -0.74,
-        "height": 46.63
+        "du": -0.32,
+        "height": 46.99
       },
       {
         "camera": "corner",
         "u": 475,
         "v": 365,
-        "du": 4.81,
-        "height": 49.32
+        "du": 3.73,
+        "height": 48.81
       },
       {
         "camera": "elevation",

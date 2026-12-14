@@ -1,9 +1,14 @@
+import { arcade, storefront } from './Arcade'
+import apron from './apron.json'
+import { windowBands, bandRange, bandWidth } from './WindowBands'
+import { useWallMirror } from './WallMirror'
 import { roofLevel } from './Roofs'
 import { hall, base, mett as mettId, cap, perimeter, hallTop, mettTop, type Way } from './Footprints'
 import { useMemo } from 'react'
 import { identity } from './Identity'
 import { skies } from './Atmosphere'
-import { reflectedSite, cityReflection, glassVertex, glassFragment, sunVector } from './CurtainGlass'
+import { reflectedSite, cityReflection, glassVertex, glassFragment } from './CurtainGlass'
+import { nightAmount, solarUniform } from './SunPosition'
 import * as T from 'three'
 import { height, type View } from '../model'
 import { Draw, Model, pi } from './kit'
@@ -43,6 +48,9 @@ function Glass({
   floors,
   time,
   secondary = 0,
+  observed,
+  section,
+  reflection,
 }: {
   wall: Wall
   y: number
@@ -50,8 +58,11 @@ function Glass({
   floors: number
   time: number
   secondary?: number
+  observed?: string
+  section?: 'upper' | 'arcade'
+  reflection?: ReturnType<typeof useWallMirror>
 }) {
-  const night = T.MathUtils.smoothstep(time, 17.5, 19.8)
+  const night = nightAmount(time)
   return (
     <mesh position={[w.x, y + h / 2, w.z]} rotation-y={w.a} castShadow>
       <boxGeometry args={[w.span, h, 0.03]} />
@@ -62,7 +73,12 @@ function Glass({
           ...skies,
           panorama: { value: cityReflection() },
           sitePlan: { value: reflectedSite() },
-          sun: { value: sunVector(time) },
+          observations: { value: windowBands },
+          bandRange: { value: bandRange(observed, section) },
+          bandWidth: { value: bandWidth },
+          opposite: { value: reflection?.target.texture ?? null },
+          planeInfo: { value: reflection?.valid ?? new T.Vector2() },
+          sun: solarUniform,
           secondary: { value: secondary },
           gold: { value: T.MathUtils.smoothstep(time, 14, 17.5) * (1 - night) },
           night: { value: night },
@@ -81,6 +97,7 @@ function Envelope({
   floors,
   time,
   highlight,
+  reflection,
 }: {
   id: Way
   bottom: number
@@ -88,26 +105,48 @@ function Envelope({
   floors: number
   time: number
   highlight?: number
+  reflection?: ReturnType<typeof useWallMirror>
 }) {
   const shape = useMemo(() => cap(id), [id])
   const walls = useMemo(
     () => perimeter(id).map((w) => ({ ...w, fins: id === base ? w.z > 0 || w.x < -37 : w.fins })),
     [id],
   )
-  const h = top - bottom
+  const podium = id === base
+  const edge = podium ? apron.soffit : bottom
+  const h = top - edge
+  const levels = podium ? floors - 1 : floors
   return (
     <>
       {walls.map((w, i) => (
         <Glass
           key={i}
           wall={w}
-          y={bottom}
+          y={edge}
+          section={podium ? 'upper' : undefined}
           h={h}
-          floors={floors}
+          floors={levels}
           time={time}
+          observed={id + '/' + i}
+          reflection={reflection}
           secondary={id === base ? 2 : id === mettId ? 1 : 0}
         />
       ))}
+      {podium &&
+        storefront.map((w, i) => (
+          <Glass
+            key={'store' + i}
+            wall={w}
+            y={apron.landing}
+            h={apron.soffit - apron.landing}
+            floors={1}
+            time={time}
+            observed={w.observed}
+            section="arcade"
+            reflection={reflection}
+            secondary={2}
+          />
+        ))}
       <mesh rotation-x={-pi / 2} position-y={roofLevel(id, top)} receiveShadow>
         <shapeGeometry args={[shape]} />
         <meshStandardMaterial color="#7e8586" />
@@ -115,21 +154,22 @@ function Envelope({
       <Model
         deps={[id, highlight]}
         make={(b) => {
+          if (podium) arcade(b, highlight)
           for (const w of walls) {
             b.at(w.x, 0, w.z, w.a, () => {
               for (let j = 0; j <= w.n; j++) {
                 const u = w.span * (j / w.n - 0.5)
-                b.box(u, bottom + h / 2, 0.022, 0.054, h, 0.081, graphite, 'metal')
+                b.box(u, edge + h / 2, 0.022, 0.054, h, 0.081, graphite, 'metal')
                 if (w.fins) {
-                  b.box(u, bottom + h / 2, 0.21, 0.085, h, 0.32, graphite, 'metal')
-                  b.box(u, bottom + h / 2, 0.43, 0.081, h, 0.032, '#697278', 'steel')
+                  b.box(u, edge + h / 2, 0.147, 0.071, h, 0.216, '#4f5e67', 'metal')
+                  b.box(u, edge + h / 2, 0.266, 0.075, h, 0.025, '#9aabae', 'steel')
                 }
               }
-              for (let i = 0; i < floors; i++) {
-                const y = bottom + (h * i) / floors
+              for (let i = 0; i < levels; i++) {
+                const y = edge + (h * i) / levels
                 b.box(0, y, 0.046, w.span, 0.064, 0.04, graphite, 'metal')
-                if (highlight === i)
-                  for (const offset of [0, h / floors])
+                if (highlight === i + (podium ? 1 : 0))
+                  for (const offset of [0, h / levels])
                     b.box(0, y + offset, 0.55, w.span, 0.19, 0.14, 'white', 'lit#e9ba6f')
               }
               b.box(0, top - 0.1, 0.1, w.span, 0.22, 0.33, '#666d6f', 'metal')
@@ -137,10 +177,10 @@ function Envelope({
               if (id === hall && !w.fins && w.x < 0 && w.span > 9 && w.span < 11)
                 identity(b, 0, top - 3.85, 0.24, w.span * 0.94)
               if (id === hall && w.x < 0 && w.z < -8 && w.span < 4)
-                b.box(0, bottom + h / 2, 0.13, w.span, h, 0.2, '#0c171d', 'metal')
+                b.box(0, edge + h / 2, 0.13, w.span, h, 0.2, '#0c171d', 'metal')
               if (id === hall && w.fins && w.z < 0 && w.span > 25) {
                 for (const s of [-1, 1])
-                  b.box(s * (w.span / 2 - 0.08), bottom + h / 2, 0.29, 0.14, h, 0.6, '#858789', 'steel')
+                  b.box(s * (w.span / 2 - 0.08), edge + h / 2, 0.29, 0.14, h, 0.6, '#858789', 'steel')
               }
               // White tenant lettering photographed between columns on
               // the boulevard side. No claim is made about current tenancy.
@@ -152,7 +192,7 @@ function Envelope({
                   0,
                 ])
                 b.sign('S', -13.25, top - 2.7, 0.61, 2.76, 2.74, 'transparent', '#1c3752')
-                b.box(5.93, bottom + h * 0.5, 0.097, 0.173, h, 0.264, '#19292c')
+                b.box(5.93, edge + h * 0.5, 0.097, 0.173, h, 0.264, '#19292c')
               }
               if ((id === hall || id === mettId) && w.span > 6) {
                 for (const dy of [1.44, 2.64])
@@ -160,24 +200,30 @@ function Envelope({
               }
               if (id === base || id === mettId) {
                 for (const i of [0, w.n]) {
-                  b.box((i / w.n - 0.5) * w.span, bottom + h / 2, 0.19, 0.32, h, 0.41, '#383f40', 'metal')
+                  b.box((i / w.n - 0.5) * w.span, edge + h / 2, 0.19, 0.32, h, 0.41, '#383f40', 'metal')
                 }
               }
-              if (id === base) {
-                for (const y of [3.94, 5.1, top - 0.38])
-                  b.box(0, y, 0.36, w.span, 0.39, 0.38, '#aca99e', 'metal')
-                b.box(0, 3.81, 0.56, w.span, 0.085, 0.47, '#e8d09d', 'lit#ffdb96')
-                for (let i = 0; i < w.n; i += 2)
-                  b.box(
-                    ((i + 0.48) * w.span) / w.n - w.span / 2,
-                    1.92,
-                    0.26,
-                    0.31,
-                    3.84,
-                    0.44,
-                    '#bab2a0',
-                    'stone',
-                  )
+              if (podium) {
+                for (const y of [edge, top - 0.22])
+                  b.box(0, y, 0.22, w.span, 0.27, 0.346, '#b4ad9d', 'metal')
+                // Textured returns on the side of the podium. One strip
+                // over the low windows and taller screens farther back.
+                if (w.x < -37 && w.span > 30) {
+                  b.box(-7.2, edge + 4.076, 0.213, 13.65, 1.66, 0.182, '#d6ccba', 'stone')
+                  for (let j = 0; j < 9; j++) {
+                    b.box(-1.371 + j * 1.665, edge + 8.486, 0.301, 0.125, 9.79, 0.388, '#4a4944', 'metal')
+                    b.box(-0.54 + j * 1.665, edge + 8.486, 0.237, 1.386, 9.58, 0.217, '#d3c8b0', 'stone')
+                  }
+                }
+                if (w.z < -24 && w.span > 60) {
+                  // Short blades in front of the strip above the arcade.
+                  for (let j = 0; j <= w.n; j++) {
+                    const u = w.span * (j / w.n - 0.5)
+                    b.box(u, edge + h / 2, 0.108, 0.061, h, 0.187, '#626c6f', 'metal')
+                    b.box(u, edge + h / 2, 0.213, 0.044, h, 0.043, '#c0c2bb', 'steel')
+                  }
+                  b.box(22.6, edge + 4.305, 0.224, 10.46, 1.297, 0.201, '#bfbcb5', 'metal')
+                }
               }
             })
           }
@@ -334,13 +380,30 @@ function Podium({ time, orbit }: { time: number; orbit: boolean }) {
 export function HallmarkExterior({ view: v }: { view: View }) {
   const orbit = v.mode === 'City Orbit',
     show = orbit || (v.floor === 1 && v.mode === 'Walkthrough')
+  const reflection = useWallMirror(orbit, v.time)
   if (!show) return null
   if (orbit) {
     const selected = v.labels || v.panel ? v.floor : 0
     return (
       <>
-        <Envelope id={base} bottom={0} top={19} floors={4} time={v.time} highlight={selected - 1} />
-        <Envelope id={hall} bottom={19} top={hallTop} floors={26} time={v.time} highlight={selected - 5} />
+        <Envelope
+          reflection={reflection}
+          id={base}
+          bottom={0}
+          top={19}
+          floors={4}
+          time={v.time}
+          highlight={selected - 1}
+        />
+        <Envelope
+          reflection={reflection}
+          id={hall}
+          bottom={19}
+          top={hallTop}
+          floors={26}
+          time={v.time}
+          highlight={selected - 5}
+        />
         <Model
           make={(b) => {
             // Main entrance facing the oval service drive.

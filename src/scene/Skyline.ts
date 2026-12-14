@@ -1,3 +1,4 @@
+import observations from './bank-elevations.json'
 import relief from './skyline-roofs.json'
 import secondary from './district-plan.json'
 import * as T from 'three'
@@ -270,6 +271,56 @@ export function district() {
     rise(skin, y, h, kind, seed, skin, step, colour)
     return skin
   }
+  // The Manor. Keep each mass on its own reference outline. The first
+  // ring is the mapped building (not the whole apartment parcel). The
+  // second follows the visible roof clipped to its residential boundary.
+  for (const { outline, elevation, tops, eaves, observed } of observations.manor) {
+    const walls = outline as Point[]
+    const pitch = elevation.step
+    const [a, b] = walls
+    const dx = b[0] - a[0],
+      dz = b[1] - a[1],
+      length = Math.hypot(dx, dz)
+    const along = ([x, z]: Point) => ((x - a[0]) * dx + (z - a[1]) * dz) / length
+    // Cut roof hips normal to the long edge. Each slope follows the
+    // corresponding range of columns on the 1350 px reference.
+    const clip = (q: Point[], cut: number, sign: number) => {
+      const out: Point[] = []
+      for (let i = 0; i < q.length; i++) {
+        const p = q[i],
+          v = q[(i + 1) % q.length]
+        const e = sign * (along(p) - cut),
+          f = sign * (along(v) - cut)
+        if (e >= 0) out.push(p)
+        if (e * f < 0)
+          out.push([p[0] + ((v[0] - p[0]) * e) / (e - f), p[1] + ((v[1] - p[1]) * e) / (e - f)])
+      }
+      return out
+    }
+    const q = walls.map(along)
+    const lo = Math.min(...q),
+      hi = Math.max(...q)
+    const direction = a[0] > b[0] ? 1 : -1
+    const station = (u: number) => {
+      const frac = (u - observed[0]) / (observed[1] - observed[0])
+      return direction > 0 ? lo + (hi - lo) * frac : hi - (hi - lo) * frac
+    }
+    const pale = '#e7e3cc'
+    recesses(walls, -0.24, eaves, 13, pitch, 0.68, elevation.mid)
+    for (const level of [eaves - 2 * pitch, eaves - 0.87]) {
+      const hem = inset(walls, 1.014)
+      rise(hem, level, level + 0.56, 12, 0.62, hem, pitch, pale)
+    }
+    for (const [l, r, h] of tops) {
+      const edge = clip(clip(walls, station(l), direction), station(r), -direction)
+      if (edge.length < 3) continue
+      const base = inset(edge, 0.98),
+        rail = inset(edge, 1.038)
+      rise(base, eaves, eaves + pitch, 13, 0.38, base, pitch, pale)
+      rise(rail, eaves + pitch - 0.37, eaves + pitch + 0.11, 12, 0.56, rail, pitch, pale)
+      rise(base, eaves + pitch, h, 12, 0.71, inset(base, 0.52), pitch, '#397487')
+    }
+  }
   // Preserve the independent roof levels and separate podiums.
   for (const [i, [h, ...xy]] of site.buildings.entries()) {
     const id = fine.get(i)
@@ -301,7 +352,8 @@ export function district() {
     const kind = aqua ? 9 : sunwah ? 11 : river ? 10 : dwelling ? 6 : glazed ? 2 : h < 26 ? 0 : 1
     const measured = record?.height || part?.height || way?.height || h
     const levels = record?.floors || part?.levels || way?.levels
-    const step = levels ? measured / levels : kind === 2 ? 3.98 : 3.45
+    const sample = observations.river[String(i) as keyof typeof observations.river]
+    const step = levels ? measured / levels : (sample?.step ?? (kind === 2 ? 3.98 : 3.45))
     let colour = part?.colour === 'green' ? '#729b90' : part?.colour || way?.colour || '#829cac'
     if (kind === 9) colour = record?.id === 25330 ? samples.day.aqua4.mid : samples.day.aqua.mid
     if (kind === 6) colour = samples.day.pearl.mid
@@ -440,17 +492,10 @@ export function district() {
   const shaftRing = xyRing(skyline.parts[6222966150])
   const [mastX, mastZ] = mean(shaftRing)
   const axis = Math.atan2(shaftRing[0][1] - shaftRing[1][1], shaftRing[0][0] - shaftRing[1][0])
-  const metres = 396.8 / (946 - 205)
-  const shaftWidth = ((402 - 315) * metres) / 6
-  const elevations = [423, 242, 205, 205, 393, 607].map((v) => (946 - v) * metres)
-  // Cross-check the narrowing at 150 and 300 m against the two mapped
-  // building parts and the steps at y=368, 327 and 286 in the bridge view.
-  // Invisible steps are bounded by the two silhouettes. These heights
-  // and the 6x6 grid are façade estimates, not as-built lift plans.
-  const medium = xyRing(skyline.parts[6222966172])
+  const study = observations.landmark
+  const metres = 396.8 / (study.base - study.roof)
+  const shaftWidth = ((study.spans[1] - study.spans[0]) * metres) / 6
   const low = xyRing(skyline.parts[6222966162])
-  const [mx, mz] = mean(medium)
-  const cross = [150, 296.0, 396.8, 378, 296.0, 150]
   function shaft(i: number, j: number, w: number) {
     const u = (i - 2) * shaftWidth,
       v = (j - 2) * shaftWidth
@@ -471,17 +516,29 @@ export function district() {
   for (let i = 0; i < 6; i++)
     for (let j = 0; j < 6; j++) {
       const q = shaft(i, j, shaftWidth - 0.062)
-      const [x, z] = mean(q)
-      const du = (x - mx) * Math.cos(axis) + (z - mz) * Math.sin(axis)
-      const dv = (z - mz) * Math.cos(axis) - (x - mx) * Math.sin(axis)
-      const within = Math.abs(du) < 18 && Math.abs(dv) < 15
-      let h = Math.min(elevations[i], cross[j])
-      if (!within && j !== 2) h = Math.min(h, 150)
-      if (i === 0 || i === 5) h = Math.min(h, elevations[i])
-      if ((i === 0 || i === 5) && (j === 0 || j === 5)) continue
-      rise(q, base, h, 5, 0.72 + 0.027 * i + 0.019 * j, q, 382.6 / 81, samples.day.landmark.mid)
-      const edge = inset(q, 1.019)
+      const h = study.caps[i][j]
+      // Use the measured envelope in both directions. Only the outer
+      // edges are visible in the sources. Inner setbacks are bounded
+      // by those edges and the mapped 300 m section.
+      const seed = 0.72 + 0.027 * i + 0.019 * j
+      rise(q, base, h, 5, seed, q, 382.6 / 81, samples.day.landmark.mid)
+      const edge = inset(q, 1.013)
       rise(edge, h - 0.8, h, 12, 0.48, edge, 4, '#4b6376')
+      for (const [, elevation, contrast] of study.bands) {
+        if (elevation >= h - 1.25) continue
+        const width = Math.min(2.6, contrast * 0.102)
+        rise(
+          edge,
+          elevation - width * 0.5,
+          elevation + width * 0.5,
+          14,
+          contrast / 30,
+          edge,
+          width,
+          contrast > 17 ? '#173950' : '#355b72',
+          false,
+        )
+      }
     }
   const crown = shaft(2, 2, shaftWidth)
   // Nine horizontal openings are visible between the top occupied

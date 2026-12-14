@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { solarUniform, nightAmount } from './SunPosition'
 import { height, type View } from '../model'
 
 // Evaluate the footprint of the perimeter glazing on interior surfaces.
@@ -14,7 +15,7 @@ export function updateField(v: View) {
         : v.floor
       : 0,
     v.time,
-    T.MathUtils.smoothstep(v.time, 17.25, 19.5),
+    nightAmount(v.time),
   )
 }
 
@@ -23,6 +24,7 @@ export function addIndoorLighting(mat: T.Material) {
   mat.onBeforeCompile = function (shader, renderer) {
     prior.call(this, shader, renderer)
     shader.uniforms.room = new T.Uniform(room)
+    shader.uniforms.roomSun = solarUniform
     shader.vertexShader =
       'varying vec3 sitePos;\n' +
       shader.vertexShader.replace(
@@ -32,7 +34,7 @@ export function addIndoorLighting(mat: T.Material) {
  sitePos=(modelMatrix*instanceMatrix*vec4(transformed,1.)).xyz;`,
       )
     shader.fragmentShader =
-      'uniform vec4 room; varying vec3 sitePos;\n' +
+      'uniform vec4 room; uniform vec3 roomSun; varying vec3 sitePos;\n' +
       shader.fragmentShader.replace(
         '#include <opaque_fragment>',
         `
@@ -85,12 +87,13 @@ export function addIndoorLighting(mat: T.Material) {
      vec3 bounce=vec3(1.,.934,.81)*attenuation;
      bounce+=vec3(.72,.85,1.)*nearWindow;
      float occlusion=mix(border,.72+.28*edge,max(isGround,isCeiling));
-     float tilt=(room.z-12.)*.11;
-     float t=dist.y;
-     float rayHeight=p.y+t*(.94-abs(tilt));
-     float frameDistance=abs(fract((p.x+t*tilt)*.5)-.5);
+     vec2 rayToGlass=(lim-sign(roomSun.xz)*p.xz)/max(vec2(.00001),abs(roomSun.xz));
+     float t=min(rayToGlass.x,rayToGlass.y);
+     float rayHeight=p.y+t*roomSun.y;
+     vec2 pane=p.xz+t*roomSun.xz;
+     float frameDistance=abs(fract((rayToGlass.x<rayToGlass.y?pane.y:pane.x)/1.51)-.5);
      float sunlit=(1.-smoothstep(ceiling-.4,ceiling-.18,rayHeight))*step(.19,rayHeight)*smoothstep(.018,.068,.5-frameDistance);
-     sunlit*=(1.-room.w)*step(0.,room.y)*(1.-isCeiling);
+     sunlit*=smoothstep(.0,.12,roomSun.y)*(1.-room.w)*step(0.,room.y)*(1.-isCeiling);
      vec3 glare=mix(vec3(.85,.9,1.),vec3(1.45,.84,.44),smoothstep(13.,17.,room.z));
      if(office&&room.y<100.){
        float reveal=exp(-abs(ceiling-p.y)*3.9);

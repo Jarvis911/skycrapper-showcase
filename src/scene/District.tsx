@@ -257,8 +257,8 @@ void main(){
  normal*=dot(dir,normal)<0.?-1.:1.;
  bool aqua=kind==9.,river=kind==10.,sunwah=kind==11.;
  bool homes=kind==6.||aqua||sunwah||river;
- bool landmark=kind==5.||kind==8.;
- vec2 tile=p/vec2(homes?(aqua?3.02:3.48):(kind>1.5?1.68:3.67),finish.w);
+ bool landmark=kind==5.||kind==8.||kind==14.;
+ vec2 tile=p/vec2(kind==13.?2.7:homes?(aqua?3.02:3.48):(kind>1.5?1.68:3.67),finish.w);
  vec2 f=fract(tile), footprint=abs(fwidth(tile));
  float fade=smoothstep(.40,1.13,max(footprint.x,footprint.y));
  float pick=hash(floor(tile)+seed*124.);
@@ -390,7 +390,25 @@ void main(){
    light=hue*(.132+.26*spire+led*1.13+spire*trim*.98);
    light+=vec3(1.,.53,.18)*wallEdge*foot*.64;
    light+=vec3(.7,.58,.55)*step(.79,pick)*opening*.19;
-   if(kind==8.)col*=.73+.54*trim;
+   col*=vec3(.56,.725,.79);
+   col*=1.-.22*step(.71,seed)*opening;
+   col+=vec3(.108,.185,.203)*glow*opening*.48;
+   if(kind==8.)col*=.88+.61*trim;
+   if(kind==14.){
+     col=finish.rgb*(.54+.38*side);
+     light=vec3(.047,.033,.072);
+     dark=col*.11;
+   }
+ }
+ if(kind==13.){
+   float bay=band(f.x,.243,.71,footprint.x)*band(f.y,.19,.826,footprint.y);
+   float fin=band(fract(tile.x/4.),.86,.99,footprint.x/4.);
+   vec3 chalk=finish.rgb*(.61+.42*side+.17*sun);
+   col=mix(chalk,vec3(.036,.109,.124)*(.7+.61*pick),bay);
+   col+=chalk*(.22*fin+.19*spandrel);
+   col*=.68+.33*wing;
+   dark=chalk*.039;
+   light=bay*vec3(.9,.57,.22)*step(.862,suite*.65+pick*.35);
  }
  if(kind==4.||kind<0.||kind==12.){
    col=kind==-1.?stone*.6:finish.rgb*(.59+.54*sun);
@@ -406,10 +424,11 @@ void main(){
  float haze=smoothstep(1100.,4750.,dist);
  vec3 hazeColor=airColor*mix(.69,.5,night);
  float fog=mix(.078,.029,night)*pow(min(1.,dist/2550.),2.);
- if(aqua)fog*=.21;
- if(sunwah)haze*=.45;
+ if(aqua){fog*=.14;col*=mix(vec3(.67,.884,.948),vec3(1.),night);}
+ if(kind==13.)haze*=.39;
+ if(sunwah){haze*=.32;col*=mix(vec3(.71,.83,.82),vec3(1.),night);}
  if(homes)haze*=.69;
- if(landmark)haze*=.35;
+ if(landmark)haze*=.206;
  fog+=haze*mix(.62,.31,night);
  col=mix(col,hazeColor,fog);
  gl_FragColor=vec4(col,1.);
@@ -493,7 +512,14 @@ export function District({ night, fog }: { night: number; fog: T.Color }) {
   uniforms.blue.value = Math.min(1, fog.r * 4.7)
   return (
     <>
-      <mesh rotation-x={-pi / 2} position-y={-0.095} receiveShadow>
+      <mesh
+        ref={(m) => {
+          m?.layers.enable(7)
+        }}
+        rotation-x={-pi / 2}
+        position-y={-0.095}
+        receiveShadow
+      >
         <planeGeometry args={[extent, extent]} />
         <primitive object={surface} attach="material" />
       </mesh>
@@ -501,6 +527,7 @@ export function District({ night, fog }: { night: number; fog: T.Color }) {
         geometry={mesh}
         ref={(m) => {
           m?.layers.enable(6)
+          m?.layers.enable(7)
         }}
       >
         <shaderMaterial

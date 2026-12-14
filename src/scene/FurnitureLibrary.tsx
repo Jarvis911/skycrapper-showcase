@@ -3,7 +3,16 @@ const black = '#242c32',
   steel = '#bbc2c2',
   tan = '#bd8960',
   cloth = '#67888b'
-export function tree(b: Draw, x: number, y: number, z: number, h: number, solid = true, palm = false) {
+export function tree(
+  b: Draw,
+  x: number,
+  y: number,
+  z: number,
+  h: number,
+  solid = true,
+  palm = false,
+  width?: number,
+) {
   const r = random(Math.abs(Math.round(x * 711 + z * 943 + h * 142)))
   b.at(x, y, z, 0, () => {
     if (palm || solid) b.cyl(0, h * 0.28, 0, 0.024 * h, h * 0.56, '#64503a', 'matte', solid)
@@ -28,7 +37,7 @@ export function tree(b: Draw, x: number, y: number, z: number, h: number, solid 
 
     const colors = ['#dbefc0', '#ffe2a9', '#bed4b2', '#e4f9c1', '#b2d7c1']
     const hue = colors[Math.floor(r() * colors.length)]
-    b.shape('plane', [0, 0, 0], [h * (0.92 + r() * 0.34), h * 1.14, 1], hue, 'grove')
+    b.shape('plane', [0, 0, 0], [width ? width * 1.22 : h * (0.92 + r() * 0.34), h * 1.14, 1], hue, 'grove')
     if (solid) {
       // Genuine branching and overlapping layers on the walkable frontage.
       for (let j = 0; j < 4; j++) {

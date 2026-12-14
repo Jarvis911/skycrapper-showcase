@@ -75,7 +75,14 @@ export function Marsh({ night }: { night: number }) {
   uniforms.night.value = night
   return (
     <>
-      <mesh geometry={geo} rotation-x={-Math.PI / 2} position-y={-0.043}>
+      <mesh
+        ref={(m) => {
+          m?.layers.enable(7)
+        }}
+        geometry={geo}
+        rotation-x={-Math.PI / 2}
+        position-y={-0.043}
+      >
         <shaderMaterial
           uniforms={uniforms}
           vertexShader={`
@@ -101,7 +108,13 @@ export function Marsh({ night }: { night: number }) {
      }`}
         />
       </mesh>
-      <mesh geometry={plants} raycast={() => {}}>
+      <mesh
+        ref={(m) => {
+          m?.layers.enable(7)
+        }}
+        geometry={plants}
+        raycast={() => {}}
+      >
         <shaderMaterial
           uniforms={uniforms}
           side={T.DoubleSide}

@@ -3,6 +3,8 @@ import { useMemo } from 'react'
 import * as T from 'three'
 import { structures, leg, rampPaths } from './BridgeDeck'
 import { type Draw, Model } from './kit'
+import sideView from './bridge-photo.json'
+import { bridgeMaterial } from './Landscape'
 export function lamp(b: Draw, x: number, z: number, y = 0) {
   b.cyl(x, y + 3.45, z, 0.084, 6.9, '#545e63', 'metal')
   b.beam([x, y + 6.9, z], [x + 1.5, y + 7.3, z], 0.055, '#879399')
@@ -10,20 +12,22 @@ export function lamp(b: Draw, x: number, z: number, y = 0) {
 }
 export function BaSonBridge({ night }: { night: boolean }) {
   const mesh = useMemo(structures, [])
+  const surface = useMemo(bridgeMaterial, [])
   return (
     <>
       <mesh
         ref={(m) => {
           m?.layers.enable(6)
+          m?.layers.enable(7)
         }}
         geometry={mesh}
+        material={surface}
         receiveShadow
         castShadow
-      >
-        <meshLambertMaterial vertexColors side={T.DoubleSide} />
-      </mesh>
+      />
       <Model
         reflect
+        facingR12
         deps={[night]}
         make={(b) => {
           const pearl = '#e7e4d9'
@@ -95,12 +99,11 @@ export function BaSonBridge({ night }: { night: boolean }) {
           for (const sign of [-1, 1]) {
             // 14 pairs per face. Stay heads sit below the portal as in
             // ThapCauThuThiem2.jpg. Use the centreline at each deck anchor.
-            for (let i = 0; i < 14; i++) {
-              const t = 0.29 + i * 0.0491
+            for (const [t, west, east] of sideView.stations) {
               const a = leg(t, sign)
-              for (const x of [383 + 12.28 * i, 323 - i * 7.45]) {
+              for (const x of [west, east]) {
                 const z = 11.72 * sign + bridgeLine(x)
-                b.beam(a, [x, deck(x) + 0.3, z], 0.114, '#ebeae4')
+                b.beam(a, [x, deck(x) + 0.3, z], 0.109, '#fbfbf5', 'stay')
                 b.box(x, deck(x) + 0.47, z, 1.68, 0.91, 0.78, '#999d99')
                 const angle = Math.atan2(a[1] - deck(x) - 0.47, a[0] - x)
                 b.shape(

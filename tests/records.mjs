@@ -21,7 +21,8 @@ try {
     await page.locator('[aria-label="Pool 1082491359"] rect').click()
     assert.match(await page.locator('.evidence p').innerText(), /47 × 8 m/)
     await page.locator('[aria-label="Pool 1159237478"] rect').click()
-    assert.match(await page.locator('.evidence p').innerText(), /56 × 9 m/)
+    assert.match(await page.locator('.evidence p').innerText(), /50 m infinity pool.*9 m.*56 m/)
+    assert.equal(await page.locator('[aria-label="Pool 1159237478"] rect').getAttribute('height'), '50')
     await page.getByLabel('Roof observations').uncheck()
     assert.equal(await page.locator('.rooftopPool').count(), 0)
     for (const tab of ['Floor plan', 'Towers', 'River', 'Photos', 'Sources', 'Site map']) {
@@ -49,32 +50,66 @@ try {
       if (tab === 'Photos') {
         const options = page.locator('select')
         for (const [key, count] of Object.entries({
-          tower: 17,
-          corner: 11,
+          tower: 22,
+          corner: 15,
           elevation: 9,
           front: 22,
           diagonal: 22,
           profile: 10,
         })) {
           await options.selectOption(key)
-          assert.equal(await page.locator('tbody tr').count(), count)
+          assert.equal(
+            await page.locator('.pointTable:not([data-cables],[data-street]) tbody tr').count(),
+            count,
+          )
           assert.equal(
             await page.locator('.facts a').first().getAttribute('href'),
             '?view=' + key + '&compare=1',
           )
-          await page.locator('summary').click()
+          await page.locator('summary').first().click()
+          if (['tower', 'corner', 'elevation'].includes(key)) {
+            await page.locator('[data-street] summary').click()
+            assert.equal(await page.locator('[data-street] tbody tr').count(), 7)
+            assert.match(await page.locator('[data-street]').innerText(), /4.1 m behind/)
+          }
+          if (key === 'profile') {
+            await page.locator('[data-cables] summary').click()
+            assert.equal(await page.locator('[data-cables] tbody tr').count(), 14)
+            assert.match(await page.locator('[data-cables]').innerText(), /200.0 m/)
+          }
           assert.ok(await page.locator('.recordsPage').evaluate((el) => el.scrollWidth <= el.clientWidth))
         }
       }
       if (tab === 'Sources') {
         assert.equal(await page.locator('[download]').count(), 8)
         const download = await page.locator('[download="observations.json"]').getAttribute('href')
-        const { frames, towerHeights } = JSON.parse(decodeURIComponent(download.split(',')[1]))
+        const {
+          frames,
+          towerHeights,
+          bridgeStays,
+          bridgeLamps,
+          launchProfile,
+          windowBands,
+          arcade,
+          bankElevations,
+        } = JSON.parse(decodeURIComponent(download.split(',')[1]))
         assert.equal(
           Object.values(frames).reduce((sum, f) => sum + f.controls.length, 0),
-          91,
+          100,
         )
         assert.equal(towerHeights.length, 37)
+        assert.equal(bridgeStays.lines.flat().length, 56)
+        assert.equal(bridgeLamps.observations.length, 3)
+        assert.equal(arcade.corners.length, 2)
+        assert.equal(launchProfile.rim.length, 13)
+        assert.equal(bankElevations.landmark.bands.length, 16)
+        assert.equal(
+          Object.values(windowBands)
+            .flatMap((f) => f.levels)
+            .join('')
+            .replaceAll('-', '').length,
+          911,
+        )
       }
     }
     assert.deepEqual(errors, [])

@@ -11,7 +11,7 @@ import { TheMettAndGS25 } from './scene/TheMettAndGS25'
 import { MappedMett, HallmarkExterior } from './scene/HallmarkExterior'
 import { CameraRig, startRoom } from './controls/CameraRig'
 import { LeasingHUD } from './ui/LeasingHUD'
-import { viewpoints, defaultView, type Patch } from './model'
+import { viewpoints, viewTime, defaultView, type Patch } from './model'
 import './style.css'
 const params = new URLSearchParams(location.search)
 const start = params.get('mode')
@@ -29,11 +29,7 @@ if (initial.floor < 0 && initial.mode === 'City Orbit') initial.mode = 'Cutaway'
 if (params.get('layout') === 'bare') initial.layout = 'Bare Shell'
 if (params.get('layout') === 'cowork') initial.layout = 'Co-working'
 startRoom(params.get('room'), initial)
-if (
-  initial.mode !== 'City Orbit' ||
-  ['corner', 'elevation', 'profile', 'front', 'diagonal'].includes(initial.viewpoint)
-)
-  initial.time = 11.25
+initial.time = initial.mode === 'City Orbit' ? viewTime(initial.viewpoint) : 11.25
 const queryHour = Number(params.get('hour'))
 if (queryHour >= 6 && queryHour <= 22) initial.time = queryHour
 function App() {
@@ -49,11 +45,7 @@ function App() {
         time: userHour.current
           ? (changes.time ?? v.time)
           : mode === 'City Orbit'
-            ? ['corner', 'elevation', 'profile', 'front', 'diagonal'].includes(
-                changes.viewpoint ?? v.viewpoint,
-              )
-              ? 11.25
-              : defaultView.time
+            ? viewTime(changes.viewpoint ?? v.viewpoint)
             : 11.25,
       }
     })

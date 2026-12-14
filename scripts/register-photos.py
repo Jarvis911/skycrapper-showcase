@@ -60,11 +60,21 @@ def invert(p, u, v, y=0):
 
 
 def solve(pairs, seed):
+    def residual(p):
+        r = np.ravel([project(p, x, y, z) - [u, v] for x, y, z, u, v in pairs])
+        # Narrow lamp arms are less precisely identifiable than corners.
+        # Aerials use square pixels. Only allow a crop, as the adjustable
+        # image width worsened independent roof measurements.
+        for i, (_, y, *_) in enumerate(pairs):
+            if y == 11.49:
+                r[2 * i : 2 * i + 2] *= 0.75
+        return r
+
     return least_squares(
-        lambda p: np.ravel([project(p, x, y, z) - [u, v] for x, y, z, u, v in pairs]),
+        residual,
         seed,
         loss="soft_l1",
-        f_scale=8,
+        f_scale=9 if len(seed) == 7 else 8,
     ).x
 
 
@@ -101,11 +111,25 @@ def register(name, controls, seed, height, image):
     )
 
 
+# Centre of the upper fork. Its level is read from the R12/deck
+# measurements (12.29 - 38 * 2.30 / 109). The nearest standard is partly
+# obstructed by the gantry and is excluded from both sets.
+poles = {i: (x, z) for i, x, z in site["street_lamp"]}
+
+
+def standards(uv):
+    for j, (u, v) in enumerate(uv):
+        x, z = poles[10837913630 - j]
+        yield (x, 11.49, z, u, v)
+
+
+pairs.extend(standards([(416, 759), (355, 727), (311, 702), (281, 686), (256, 673)]))
+entry.extend(standards([(308, 608), (300, 558), (292, 536), (290, 524)]))
 tower = register("tower", pairs, [-108, 49, -72, 1.0, 500, 540, 110], 1071, "0323.jpg")
 corner = register(
     "corner",
     entry,
-    [-80, 25, -59, 0.59, 797, 460],
+    [-67, 23, -49, 0.717, 551, 475, 0],
     966,
     "DJI_20240120074226_0159_D.jpg",
 )
@@ -177,7 +201,10 @@ elevation = register(
     "DJI_20240120074546_0170_D-Panorama.jpg",
 )
 frontage = [
-    [round(float(invert(elevation["camera"], u, 440)[0]), 2), -28.9]
+    [
+        round(float(invert(elevation["camera"], u, 440)[0]), 2),
+        round(float(invert(elevation["camera"], u, 440)[1]), 2),
+    ]
     for u in [524, 603, 678, 775, 855, 934, 1016]
 ]
 out = dict(

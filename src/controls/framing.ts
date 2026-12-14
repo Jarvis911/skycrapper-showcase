@@ -9,9 +9,14 @@ export const frames = {
   profile,
 }
 export type Frame = keyof typeof frames
-export const lensShift = (key: Frame) => (key === 'tower' ? frames.tower.shift : 0)
-export const horizontalScale = (key: Frame) =>
-  key === 'front' || key === 'diagonal' ? facades[key].stretch : 1
+export const lensShift = (key: Frame) => {
+  const shot = frames[key]
+  return 'shift' in shot ? shot.shift : 0
+}
+export const horizontalScale = (key: Frame) => {
+  const shot = frames[key]
+  return 'stretch' in shot ? shot.stretch : 1
+}
 export const photoPublisher = (key: Frame) =>
   key === 'profile'
     ? 'Wikimedia Commons'

@@ -135,7 +135,11 @@ function gardens(b: Draw) {
       b.box(0, 0.09, 0, width + 0.66, 0.18, length + 0.69, '#ded9c4')
       b.box(0, 0.196, 0, width + 0.23, 0.05, length + 0.23, '#517977')
       for (const s of [-1, 1]) {
-        b.box(s * (width / 2 + 0.188), 0.256, 0, 0.24, 0.13, length + 0.65, '#f5eee0')
+        if (key === plan.poolRecord.way && s > 0) {
+          // The long river-facing edge sits just under the water surface.
+          b.box(width / 2 + 0.023, 0.172, 0, 0.123, 0.115, length, '#8bbdb6')
+          b.box(width / 2 + 0.174, 0.119, 0, 0.18, 0.063, length, '#3a666a')
+        } else b.box(s * (width / 2 + 0.188), 0.256, 0, 0.24, 0.13, length + 0.65, '#f5eee0')
         b.box(0, 0.256, s * (length / 2 + 0.188), width, 0.13, 0.24, '#f5eee0')
       }
     })
@@ -154,10 +158,17 @@ export function Roofs({ orbit, night }: { orbit: boolean; night: number }) {
   uniforms.night.value = night
   return (
     <>
-      <mesh geometry={surfaces} receiveShadow castShadow>
+      <mesh
+        ref={(m) => {
+          m?.layers.enable(7)
+        }}
+        geometry={surfaces}
+        receiveShadow
+        castShadow
+      >
         <meshLambertMaterial vertexColors />
       </mesh>
-      <Model make={(b) => rimDetails(b, orbit)} deps={[orbit]} />
+      <Model facingR12 make={(b) => rimDetails(b, orbit)} deps={[orbit]} />
       {Object.entries(plan.pools).map(([id, [x, z, w, d, theta]]) => (
         <group key={id} position={[x, mapHeight(id as Way) + 0.232, z]} rotation-y={theta}>
           <mesh rotation-x={-pi / 2}>

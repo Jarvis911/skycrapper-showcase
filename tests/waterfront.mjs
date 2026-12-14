@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { createRequire } from 'node:module'
 import { createServer } from 'vite'
+import { PerspectiveCamera, Vector3 } from 'three'
 
 const require = createRequire(import.meta.url)
 const shore = require('../src/scene/waterfront.json')
@@ -65,7 +66,35 @@ try {
     close(z + c, 2 * bridgeLine(mainPier))
     if (j > 0) assert.ok(x < leg((j - 1) / 100, 1)[0])
   }
-  const bridge = checkGeometry('Bridge', structures())
+  const traces = require('../src/scene/bridge-stays.json')
+  assert.deepEqual(traces.order, ['westNear', 'westFar', 'eastNear', 'eastFar'])
+  for (const [idx, line] of traces.lines.entries()) {
+    assert.equal(line.length, 14)
+    for (const [j, [u, v, d, slope, r, score, n]] of line.entries()) {
+      close(v, r + slope * (u - traces.referenceX[idx]), 0.019)
+      if (j) {
+        assert.ok(line[j - 1][1] < v)
+        assert.ok((d - line[j - 1][2]) * (idx < 2 ? 1 : -1) > 0)
+      }
+      const y = r + slope * (d - traces.referenceX[idx])
+      assert.ok(y > 670 && y < 741 && score > 0.5 && n > 36)
+    }
+  }
+  const profile = frames.profile
+  assert.equal(profile.stations.length, 14)
+  assert.equal(profile.heldOut.length, profile.controls.length)
+  assert.ok(Math.max(...profile.heldOut) < 25)
+  close(profile.stations[0][1], westPier)
+  for (const [j, [r, w, e]] of profile.stations.entries()) {
+    assert.ok(0 < r && r < 1 && w > mainPier && w <= westPier && e < mainPier && e > start)
+    if (j) {
+      const [a, b, c] = profile.stations[j - 1]
+      assert.ok(a > r && b > w && c < e)
+    }
+  }
+  const parts = structures()
+  assert.deepEqual([...new Set(parts.getAttribute('surfaceId').array)].sort(), [0, 1, 2])
+  const bridge = checkGeometry('Bridge', parts)
   close(bridge.max.y, 113, 0.05)
   assert.equal(branchRuns.length, 2)
   for (const [i, line] of rampPaths().entries()) {
@@ -97,6 +126,51 @@ try {
         river,
       ),
     )
+  const { craft, launchFrame, wakeLength } = await module('Launch.tsx')
+  const envelope = checkGeometry('Yellow launch', craft())
+  assert.ok(envelope.min.y < 0 && envelope.max.y > 3)
+  close(launchFrame.x, stern[0])
+  close(launchFrame.y, stern[1])
+  close(Math.hypot(launchFrame.z, launchFrame.w), 1)
+  assert.ok(wakeLength > 26 && wakeLength < 30)
+  const { reflectedLens, wallCamera } = await module('Reflection.ts')
+  for (const [a, y, z, bearing, f, h] of Object.values(frames).map((r) => r.camera)) {
+    const lens = new PerspectiveCamera(35, 1.7, 0.25, 7500),
+      mirror = new PerspectiveCamera()
+    lens.position.set(a, y, z)
+    lens.lookAt(a + Math.cos(bearing), y - 0.05, z + Math.sin(bearing))
+    lens.rotateZ(0.131)
+    lens.updateMatrixWorld()
+    lens.projectionMatrix.elements[8] = 0.43
+    lens.projectionMatrix.elements[9] = (h - 500) / f
+    reflectedLens(lens, mirror)
+    for (const [x, q] of [bow, stern, [mainPier, -46]]) {
+      const p = new Vector3(x, -1.85, q),
+        v = p.clone().project(lens),
+        m = p.project(mirror)
+      close(m.x, -v.x * 0.948)
+      close(m.y, v.y * 0.948)
+      close(m.z, v.z)
+    }
+  }
+  for (const k of ['tower', 'corner', 'elevation']) {
+    const [x, y, z] = frames[k].camera
+    const lens = new PerspectiveCamera()
+    wallCamera(lens, new Vector3(x, y, z), -18.71)
+    for (const a of [-42, 0, 42])
+      for (const b of [-1, 62, 125]) {
+        const p = new Vector3(a, b, -18.71).project(lens)
+        close(p.x, a / 42)
+        close(p.y, (b - 62) / 63)
+      }
+    const q = new Vector3(86, 51, -72.25)
+    const hit = lens.position.clone().lerp(q, (-18.71 - lens.position.z) / (q.z - lens.position.z))
+    const before = hit.project(lens),
+      after = q.project(lens)
+    close(before.x, after.x)
+    close(before.y, after.y)
+    assert.ok(after.z > -1 && after.z < 1)
+  }
   checkGeometry('Piers', quayGeometry())
   checkGeometry('Paths and crossings', streetscape())
   for (const [id, row] of Object.entries(obs)) {

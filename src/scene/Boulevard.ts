@@ -1,10 +1,50 @@
 import site from './mapped.json'
-import { type Draw } from './kit'
+import spec from './bridge-lamps.json'
+import { type Draw, type V } from './kit'
 import { lamp } from './BaSonBridge'
 import { riseAt, start, end, bridgeLine } from './Alignment'
 
 export const onBridge = (x: number, z: number) =>
   x >= -39 && x <= end && Math.abs(z - bridgeLine(x)) < (x < start ? 3 : 10)
+// The height and tip spacing come from the three calibrated R12 poles.
+// The two paths are the profile of the luminaire photographed from the deck.
+const k = spec.reach / (spec.tip[0] - spec.pole)
+const origin = spec.arm.at(-1)!
+export const luminaire = {
+  reach: spec.reach - (k * (spec.tip[0] - origin[0])) / 2,
+  height: spec.top - (k * (origin[1] - spec.tip[1])) / 2,
+}
+export const streetBearing = (x: number) => Math.atan2(bridgeLine(x + 1) - bridgeLine(x - 1), 2)
+function bridgeLamp(b: Draw, x: number) {
+  const white = '#dadbd6'
+  const mastHeight = spec.top - k * (spec.arm[0][1] - spec.tip[1])
+  b.at(x, riseAt(x), bridgeLine(x), -streetBearing(x), () => {
+    b.cyl(0, 0.62, 0, 0.181, 1.24, white)
+    b.cyl(0, mastHeight * 0.5, 0, 0.109, mastHeight, white)
+    b.cyl(0, mastHeight - 0.05, 0, 0.121, 0.14, white)
+    for (const s of [-1, 1]) {
+      const pos = ([u, v]: number[]): V => [0, spec.top - k * (v - spec.tip[1]), s * k * (u - spec.pole)]
+      for (const [idx, path] of [spec.brace, spec.arm].entries())
+        for (let i = 1; i < path.length; i++)
+          b.beam(pos(path[i - 1]), pos(path[i]), idx === 0 ? 0.042 : 0.055, white, 'matte')
+      const tilt = -s * Math.atan2(origin[1] - spec.tip[1], spec.tip[0] - origin[0])
+      b.shape('box', [0, luminaire.height, s * luminaire.reach], [0.29, 0.085, 0.546], white, 'matte', [
+        tilt,
+        0,
+        0,
+      ])
+      b.shape(
+        'box',
+        [0, luminaire.height - 0.049, s * luminaire.reach],
+        [0.233, 0.027, 0.461],
+        'white',
+        'lit#ffe7b0',
+        [tilt, 0, 0],
+      )
+    }
+  })
+}
+
 export function streets(b: Draw) {
   for (const line of site.lines) {
     if ([321564421, 321564423, 1531738346, 732231389, 886167519].includes(line.id)) continue
@@ -54,14 +94,7 @@ export function streets(b: Draw) {
     b.shade(x, 0.024, z, 7, 5)
   }
   for (const [, x, z] of site.street_lamp) {
-    if (onBridge(x, z)) {
-      const y = riseAt(x)
-      b.cyl(x, y + 4.75, z, 0.14, 9.52, '#696e72', 'metal')
-      for (const s of [-1, 1]) {
-        b.beam([x, y + 7.48, z], [x, y + 9.32, z + s * 1.64], 0.097, '#737a80')
-        b.beam([x, y + 9.32, z + s * 1.64], [x, y + 10.33, z + s * 5.24], 0.085, '#737a80')
-        b.box(x, y + 10.31, z + s * 5.24, 0.39, 0.13, 1.46, 'white', 'lit#ffe7b0')
-      }
-    } else lamp(b, x, z)
+    if (onBridge(x, z)) bridgeLamp(b, x)
+    else lamp(b, x, z)
   }
 }
