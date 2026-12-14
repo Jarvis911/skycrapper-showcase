@@ -49,6 +49,8 @@ export function viewTime(view: keyof typeof viewpoints) {
   return view === 'profile' || view === 'front' || view === 'diagonal' ? 11.25 : photoHours.tower
 }
 export type View = {
+  compare: boolean
+  marina2024: boolean
   viewpoint: keyof typeof viewpoints
   mode: Mode
   floor: number
@@ -60,6 +62,8 @@ export type View = {
   serial: number
 }
 export const defaultView: View = {
+  compare: false,
+  marina2024: false,
   viewpoint: 'tower',
   mode: 'City Orbit',
   floor: 18,

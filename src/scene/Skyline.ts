@@ -1,3 +1,4 @@
+import { marina, type MarinaDate } from './Marina'
 import { riverStudy, sunwah as addRiverSign } from './BankDetails'
 import east from './river-facades.json'
 import observations from './bank-elevations.json'
@@ -96,7 +97,7 @@ const block = (x: number, z: number, w: number, d: number, angle = 0, bevel = 0)
 }
 // One mesh for the whole distant district. The UV axis measures actual
 // facade length, so no window is stretched to fill the bounding rectangle.
-export function district(historical = false) {
+export function district(historical = false, stage: MarinaDate = 'complete') {
   const pos: number[] = [],
     uv: number[] = [],
     ends: number[] = [],
@@ -437,11 +438,7 @@ export function district(historical = false) {
   }
   const penthouse = shore.parts['1151129911']
   rise(penthouse.ring as Point[], 112, penthouse.height, 2, 0.67)
-  for (const id of ['1432358258', '1432358260'] as const) {
-    const { ring, height, levels, colour } = shore.parts[id]
-    const podium = id === '1432358260' ? 236 : 22
-    rise(ring as Point[], podium, height, 7, 0.35, ring as Point[], height / levels, colour)
-  }
+  marina(rise, stage)
   // Bitexco. The mapped lower petal ends next to the 191 m helipad.
   // Preserve the three distinct outlines and the offset upper section.
   const petals = [12222418712, 12222418742, 12222418722] as const

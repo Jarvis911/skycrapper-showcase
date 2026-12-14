@@ -4,7 +4,7 @@ import sky from './skyline.json'
 import fabric from './saigon.json'
 
 type Point = [number, number]
-type Build = (
+export type Build = (
   base: Point[],
   floor: number,
   top: number,
@@ -29,7 +29,7 @@ function edge(a: number[], b: number[]) {
   const spot = (s: number, offset = 0): Point => [a[0] + s * x - offset * z, a[1] + s * z + offset * x]
   return { length, spot }
 }
-function strip(a: number[], b: number[], d: number): Point[] {
+export function strip(a: number[], b: number[], d: number): Point[] {
   const { length, spot } = edge(a, b)
   return [spot(0, -d / 2), spot(length, -d / 2), spot(length, d / 2), spot(0, d / 2)]
 }
@@ -46,7 +46,7 @@ function stroke(
   const w = strip(a, b, d)
   rise(w, lo, hi, kind, 0.46, w, 3, tint)
 }
-function post(p: number[], w: number): Point[] {
+export function post(p: number[], w: number): Point[] {
   const [a, b] = p,
     d = w / 2
   return [

@@ -1,3 +1,4 @@
+import marinaStages from '../scene/marina-stages.json'
 import riverFacades from '../scene/river-facades.json'
 import riverObservations from '../scene/river-observations.json'
 import arcade from '../scene/apron.json'
@@ -518,6 +519,16 @@ const sources = [
     'The upper profile, offset crown and projection of the helipad use the visible edges and the map outlines.',
   ],
   [
+    'Marina Central Tower · 55 storeys',
+    'https://github.com/cindicampa6281/landinvest2/blob/32fd0e14bf256801efb6d1deaa0d78b4814be882/detail_du_an/5166.json',
+    'The project listing confirms the developer, site area and storey count. The position is based on the tower register and three mapped building parts.',
+  ],
+  [
+    'Marina Central Tower · upper terraces',
+    'https://github.com/Khactoan240/VNNewsCrawler_LLM/blob/97062deb104f87961cc8200ac6754210d4148139/result/bat-dong-san/url_033.txt',
+    'The archived project profile describes outdoor balconies and greenery from levels 36 to 44. The model uses the two January views for the earlier construction stage.',
+  ],
+  [
     'Vegetation · map frames',
     'https://github.com/aiswavietnam-lab/hcmc-3d-digital-twin/tree/main/assets/gis',
     'The three undated satellite frames E01_S00, E00_S00 and E01_N01 identify vegetation patches. These observations do not identify individual trees or plant heights. Visible water edges also use the Hallmark dusk photograph.',
@@ -611,6 +622,7 @@ function DownloadObservations() {
           streetObservations,
           riverObservations,
           riverFacades,
+          marinaStages,
           facadeSamples,
           towerHeights: heights,
         }),

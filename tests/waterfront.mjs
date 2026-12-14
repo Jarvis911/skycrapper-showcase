@@ -277,6 +277,30 @@ try {
   assert(tagged(history, 17) > tagged(complete, 17))
   complete.dispose()
   close(checkGeometry('April 2022 skyline', history).max.y, 469.5)
+  const stage = require('../src/scene/marina-stages.json')
+  const { marina } = await module('Marina.ts')
+  close(stage.offset, 0)
+  assert.deepEqual(stage.terraces, [36, 44])
+  for (const feature of Object.values(stage.rows)) {
+    assert.ok(feature.height >= feature.limits[0] && feature.height <= feature.limits[1])
+    assert.ok(Math.abs(feature.pair[0] - feature.pair[1]) < 6)
+  }
+  for (const date of ['tower', 'corner', 'complete']) {
+    const parts = []
+    marina((base, lo, hi, style) => parts.push({ base, lo, hi, style }), date)
+    assert.ok(parts.every((p) => p.lo < p.hi && p.base.every((q) => q.every(Number.isFinite))))
+    assert.equal(parts.filter((p) => p.style === 18).length, date === 'complete' ? 0 : stage.lights.length)
+    close(Math.max(...parts.map((p) => p.hi)), date === 'complete' ? 240 : stage.rows.crane.height + 1.18)
+    if (date !== 'complete') {
+      const [x, z] = stage.crane.pivot
+      const [u, v] = projectPoint(date, [x, stage.rows.crane.height, z])
+      close(u, date === 'tower' ? 295 : 404, 3)
+      close(v, date === 'tower' ? 385 : 310, 3)
+      const [a, b] = date === 'tower' ? stage.crane.endOn : stage.crane.heading
+      const at = (d) => projectPoint(date, [x + a * d, stage.rows.crane.height, z + b * d])[0]
+      close(at(stage.crane.arm[1]) - at(-stage.crane.arm[0]), date === 'tower' ? 4 : 40, 0.03)
+    }
+  }
   const eastBank = require('../src/scene/river-facades.json')
   for (const { limits, top, height, outline } of [eastBank.grid, eastBank.wing]) {
     const v = outline.map(([x, z]) => projectPoint('profile', [x, height, z]))

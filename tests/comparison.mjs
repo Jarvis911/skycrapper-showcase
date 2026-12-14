@@ -91,6 +91,13 @@ try {
   }
   await select(options[1])
   await select(options[0])
+  await click(page.getByRole('button', { name: 'Explore Marina · Jan 2024' }))
+  const completed = page.getByTitle('Show completed Marina Central Tower')
+  await completed.waitFor()
+  await click(completed)
+  await completed.waitFor({ state: 'detached' })
+  await click(page.getByRole('button', { name: 'Compare photos' }))
+  await page.getByRole('button', { name: 'Exit comparison' }).waitFor()
   await page.keyboard.press('Escape')
   await page.locator('.compareTrigger').waitFor()
   if (process.env.PICK_TEST === '1') {

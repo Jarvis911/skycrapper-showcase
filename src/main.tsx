@@ -15,7 +15,12 @@ import { viewpoints, viewTime, defaultView, type Patch } from './model'
 import './style.css'
 const params = new URLSearchParams(location.search)
 const start = params.get('mode')
-const initial = { ...defaultView, panel: false }
+const initial = {
+  ...defaultView,
+  panel: false,
+  compare: params.get('compare') === '1',
+  marina2024: params.get('marina') === '2024',
+}
 if (start === 'cutaway' || start === 'walk') {
   initial.mode = start === 'walk' ? 'Walkthrough' : 'Cutaway'
   if (start === 'walk') initial.panel = false

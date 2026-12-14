@@ -172,6 +172,12 @@ export function Environment({ view: v, quality }: { view: View; quality: boolean
   const look = useMemo(() => new T.Vector3(), [])
   const sky = useRef<T.ShaderMaterial>(null),
     river = useRef<T.ShaderMaterial>(null)
+  const stage =
+    (v.compare || v.marina2024) &&
+    v.mode === 'City Orbit' &&
+    (v.viewpoint === 'tower' || v.viewpoint === 'corner')
+      ? v.viewpoint
+      : 'complete'
   const launch = v.viewpoint === 'profile' && v.mode === 'City Orbit'
   const mirror = useMemo(riverMirror, [])
   useEffect(() => () => mirror.dispose(), [mirror])
@@ -357,7 +363,7 @@ export function Environment({ view: v, quality }: { view: View; quality: boolean
                 fragmentShader={riverFS}
               />
             </mesh>
-            <District night={switches} fog={horizon} historical={launch} />
+            <District night={switches} fog={horizon} historical={launch} stage={stage} />
             <Waterfront />
             {launch && (
               <>

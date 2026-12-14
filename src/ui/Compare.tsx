@@ -116,6 +116,14 @@ export function Compare({ frame, patch, close }: { frame: Frame; patch: Patch; c
           3D <X />
         </button>
       </header>
+      {(frame === 'tower' || frame === 'corner') && (
+        <button
+          className="compareTrigger glass"
+          onClick={() => patch({ compare: false, marina2024: true })}
+        >
+          Explore Marina · Jan 2024 <ArrowUpRight size={13} />
+        </button>
+      )}
       <div className="compareControls glass">
         <div className="frames">
           {(Object.keys(frames) as Frame[]).map((k) => (
@@ -137,7 +145,9 @@ export function Compare({ frame, patch, close }: { frame: Frame; patch: Patch; c
           <p>
             {frame === 'profile'
               ? 'Drag to compare · April 2022 · Launch position estimated'
-              : 'Drag to compare the photograph with the 3D view'}
+              : frame === 'tower' || frame === 'corner'
+                ? 'Drag to compare · Marina Central under construction, January 2024'
+                : 'Drag to compare the photograph with the 3D view'}
           </p>
         ) : (
           <>

@@ -1,3 +1,4 @@
+import type { MarinaDate } from './Marina'
 import secondary from './district-plan.json'
 import { district } from './Skyline'
 import skyline from './skyline.json'
@@ -431,6 +432,30 @@ void main(){
    dark=col*.076;
    light=vec3(.81,.53,.215)*cut*step(.773,suite);
  }
+ if(kind==18.){
+   col=finish.rgb*(.57+.33*sun);
+   dark=finish.rgb*.22;
+   light=finish.rgb*(2.47+seed);
+ }
+ if(kind==19.){
+   float scrim=band(fract(p.x/4.8),.088,.896,fwidth(p.x)/4.8);
+   col=finish.rgb*(.88+.17*sun)*(1.-.28*spandrel);
+   if(seed>.71) col*=mix(vec3(.82,.97,.78),vec3(.39,.8,.68),scrim);
+   dark=col*.39+vec3(.025,.036,.032);
+   light=vec3(.025,.12,.011)*step(.72,seed)*louvre;
+ }
+ if(kind==20.){
+   col=finish.rgb*(.93+.6*sun);
+   dark=finish.rgb*.11;
+   light=vec3(.003,.01,.002);
+ }
+ if(kind==21.){
+   float cover=band(f.y,.048,.904,footprint.y);
+   col=finish.rgb*(.52+.47*side)*(.84+.17*cover+.062*pick-.042*mullion);
+   col+=.11*spandrel;
+   dark=twilightMarina*(.69+.3*side+.12*row+.34*spandrel)+vec3(.004,.007,.014);
+   light=vec3(0.);
+ }
  if(kind==17.){
    col=finish.rgb*1.42;
    dark=col*.28;
@@ -464,7 +489,17 @@ void main(){
 }
 `
 let terrainMap: T.CanvasTexture | undefined
-export function District({ night, fog, historical }: { night: number; fog: T.Color; historical: boolean }) {
+export function District({
+  night,
+  fog,
+  historical,
+  stage,
+}: {
+  night: number
+  fog: T.Color
+  historical: boolean
+  stage: MarinaDate
+}) {
   const map = useMemo(() => (terrainMap ??= ground()), [])
   const detail = useMemo(
     () =>
@@ -521,7 +556,7 @@ export function District({ night, fog, historical }: { night: number; fog: T.Col
     m.userData.groundShader = m.onBeforeCompile
     return m
   }, [map, detail])
-  const mesh = useMemo(() => district(historical), [historical])
+  const mesh = useMemo(() => district(historical, stage), [historical, stage])
   useEffect(() => () => mesh.dispose(), [mesh])
   const uniforms = useMemo(
     () => ({

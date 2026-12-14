@@ -193,7 +193,6 @@ function Booking({
   )
 }
 export function LeasingHUD({ view: v, patch }: { view: View; patch: Patch }) {
-  const [compare, toggleCompare] = useState(new URLSearchParams(location.search).get('compare') === '1')
   const [object, setObject] = useState<import('../scene/Footprints').Way>('1518796651')
   const [popup, pop] = useState(''),
     [area, setArea] = useState(''),
@@ -274,8 +273,8 @@ export function LeasingHUD({ view: v, patch }: { view: View; patch: Patch }) {
   const Light = v.time < 14 ? Sun : v.time < 18.75 ? Sunset : Moon
   const time = Math.floor(v.time * 60 + 1e-6)
   const frame = city ? frameFor(v.viewpoint) : null
-  if (compare && frame)
-    return <Compare key={frame} frame={frame} patch={patch} close={() => toggleCompare(false)} />
+  if (v.compare && frame)
+    return <Compare key={frame} frame={frame} patch={patch} close={() => patch({ compare: false })} />
   return (
     <div className={v.panel ? 'hud panel-open' : 'hud'} data-frame={frame ?? undefined}>
       {v.mode !== 'Cutaway' && <MapCredit />}
@@ -286,15 +285,24 @@ export function LeasingHUD({ view: v, patch }: { view: View; patch: Patch }) {
             const view = frame ?? 'tower'
             patch({
               viewpoint: view,
+              compare: true,
               labels: false,
               panel: false,
               serial: Date.now(),
               time: viewTime(view),
             })
-            toggleCompare(true)
           }}
         >
           <Camera /> Compare photos
+        </button>
+      )}
+      {(frame === 'tower' || frame === 'corner') && v.marina2024 && !v.panel && !v.measure && !popup && (
+        <button
+          className="compareTrigger glass stageTrigger"
+          title="Show completed Marina Central Tower"
+          onClick={() => patch({ marina2024: false })}
+        >
+          Marina · Jan 2024 <X size={14} />
         </button>
       )}
       {!city && (

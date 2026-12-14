@@ -991,6 +991,9 @@ dialog.glass:has(.evidence) {
   border-radius: 22px;
   color: #ffdeb0;
 }
+.compareTrigger.stageTrigger {
+  top: calc(var(--margin) + 104px);
+}
 .compareTrigger:hover {
   background: #182732;
 }

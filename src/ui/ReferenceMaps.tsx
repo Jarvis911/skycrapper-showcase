@@ -1,3 +1,4 @@
+import marina from '../scene/marina-stages.json'
 import riverFacades from '../scene/river-facades.json'
 import contours from '../scene/skyline.json'
 import riverObjects from '../scene/river-observations.json'
@@ -330,6 +331,76 @@ function pointName(frame: Frame, i: number) {
 }
 
 const archivedProjects = ['Park View · CII', 'Pearl Plaza', 'Cantavil Hoàn Cầu']
+function MarinaStudy({ frame }: { frame: 'tower' | 'corner' }) {
+  const views = { corner: '20 Jan · morning', tower: '23 Jan · dusk' }
+  const rows = {
+    glazing: 'Glass edge',
+    gantry: 'Platform',
+    net: 'Screen',
+    slab: 'Slab',
+    core: 'Core',
+    crane: 'Crane',
+  }
+  return (
+    <details className="pointTable" data-marina>
+      <summary>Marina Central · January 2024</summary>
+      <p>
+        The two photographs show the tower under construction. Select a date to inspect its exposed upper
+        floors, crane and work lights.
+      </p>
+      <div className="facts">
+        {source('?view=corner&marina=2024', views.corner)}
+        {source('?view=tower&marina=2024', views.tower)}
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>Edge</th>
+            <th>20 Jan</th>
+            <th>23 Jan</th>
+            <th>Range</th>
+          </tr>
+        </thead>
+        <tbody>
+          {(Object.keys(rows) as (keyof typeof rows)[]).map((k) => {
+            const { pair, limits } = marina.rows[k]
+            return (
+              <tr key={k}>
+                <td>{rows[k]}</td>
+                <td>{pair[1].toFixed(1)}</td>
+                <td>{pair[0].toFixed(1)}</td>
+                <td>{limits.map((x) => Math.round(x)).join('–')}</td>
+              </tr>
+            )
+          })}
+        </tbody>
+      </table>
+      <p>
+        Heights in metres above the model ground. The last column includes the range from placing each edge
+        at the front or back of the footprint. It excludes camera error.
+      </p>
+      <p>
+        The crane pivots within the mapped roof. Its apparent span in the morning image is{' '}
+        {marina.crane.arm.reduce((a, b) => a + b, 0).toFixed(1)} m. At dusk it is seen almost end-on. The{' '}
+        {marina.lights.length} clusters of light are taken from the visible face only.
+      </p>
+      <div className="facts">
+        {source('?view=' + frame, 'View completed tower')}
+        {osm('way', String(marina.sources[0]))}
+      </div>
+      <p>
+        The completed tower rises to 240 m. The published{' '}
+        {source(
+          'https://github.com/JuneNghia/irs-search-be/blob/5057555397a7b1fb4aab51cc54c1fd0806ca4b90/app/web-crawler-output/%28239%29-nhung-diem-nhan-cua-thap-thuong-mai-marina-central-tower-4784434.txt',
+          'design description',
+        )}{' '}
+        places outdoor balconies and planted areas on levels 36–44. The grouping and depth of those recesses
+        are estimates.
+      </p>
+    </details>
+  )
+}
+
 function EastStudy() {
   const { grid, wing, gap, arms } = riverFacades
   const coverage = [...gap.west, ...gap.east].map((id) => {
@@ -511,6 +582,9 @@ export function PhotoRecords() {
       </details>
       {(current === 'tower' || current === 'elevation' || current === 'corner') && (
         <StreetStudy key={'arcade-' + current} />
+      )}
+      {(current === 'tower' || current === 'corner') && (
+        <MarinaStudy key={'marina-' + current} frame={current} />
       )}
       {current === 'profile' && (
         <>

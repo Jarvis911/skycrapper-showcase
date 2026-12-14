@@ -60,7 +60,9 @@ try {
           await options.selectOption(key)
           assert.equal(
             await page
-              .locator('.pointTable:not([data-cables],[data-street],[data-waterline],[data-bank]) tbody tr')
+              .locator(
+                '.pointTable:not([data-cables],[data-street],[data-waterline],[data-bank],[data-marina]) tbody tr',
+              )
               .count(),
             count,
           )
@@ -73,6 +75,12 @@ try {
             await page.locator('[data-street] summary').click()
             assert.equal(await page.locator('[data-street] tbody tr').count(), 7)
             assert.match(await page.locator('[data-street]').innerText(), /4.1 m behind/)
+          }
+          if (['tower', 'corner'].includes(key)) {
+            await page.locator('[data-marina] summary').click()
+            assert.equal(await page.locator('[data-marina] tbody tr').count(), 6)
+            assert.match(await page.locator('[data-marina]').innerText(), /46 clusters/)
+            assert.equal(await page.locator('[data-marina] a[href*="marina=2024"]').count(), 2)
           }
           if (key === 'profile') {
             await page.locator('[data-bank] summary').click()
@@ -102,6 +110,7 @@ try {
           arcade,
           bankElevations,
           riverFacades,
+          marinaStages,
         } = JSON.parse(decodeURIComponent(download.split(',')[1]))
         assert.equal(
           Object.values(frames).reduce((sum, f) => sum + f.controls.length, 0),
@@ -111,6 +120,7 @@ try {
         assert.equal(bridgeStays.lines.flat().length, 56)
         assert.equal(bridgeLamps.observations.length, 3)
         assert.equal(riverFacades.arms.length, 3)
+        assert.equal(marinaStages.lights.length, 46)
         assert.equal(arcade.corners.length, 2)
         assert.equal(launchProfile.rim.length, 13)
         assert.equal(bankElevations.landmark.bands.length, 16)
