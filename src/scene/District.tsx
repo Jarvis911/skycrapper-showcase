@@ -5,7 +5,7 @@ import coverData from './cover.json'
 import samples from './facade-samples.json'
 import { skies, atmosphere } from './Atmosphere'
 import shore from './waterfront.json'
-import { useMemo } from 'react'
+import { useEffect, useMemo } from 'react'
 import * as T from 'three'
 import { maps } from './Atmosphere'
 import site from './saigon.json'
@@ -410,6 +410,32 @@ void main(){
    dark=chalk*.039;
    light=bay*vec3(.9,.57,.22)*step(.862,suite*.65+pick*.35);
  }
+ if(kind==15.||kind==16.){
+   // At three kilometres the white arcade has a measurable 2.73 by
+   // 3.70 px period. Preserve coverage when it drops below one pixel.
+   float columns=max(1.,floor(span/seed+.5));
+   float x=ends.x*columns/max(.001,span);
+   float w=fwidth(ends.x)*columns/max(.001,span);
+   float lightBand=band(fract(x),.202,.803,w);
+   float cut=band(f.y,.163,.819,footprint.y)*lightBand;
+   float blade=band(fract(x*.25),.913,.988,w*.25);
+   vec3 rib=finish.rgb*(1.12+.26*sun+.18*side);
+   vec3 shade=vec3(.017,.063,.095)*(.73+.49*pick);
+   if(kind==15.){
+     col=mix(rib,shade,cut)+.095*blade;
+     col*=1.-.082*step(.92,f.y);
+   }else{
+     col=mix(finish.rgb*.92,shade,.23+.57*opening);
+     col+=.08*blade;
+   }
+   dark=col*.076;
+   light=vec3(.81,.53,.215)*cut*step(.773,suite);
+ }
+ if(kind==17.){
+   col=finish.rgb*1.42;
+   dark=col*.28;
+   light=col*.91;
+ }
  if(kind==4.||kind<0.||kind==12.){
    col=kind==-1.?stone*.6:finish.rgb*(.59+.54*sun);
    if(kind==-3.)col=finish.rgb;
@@ -426,6 +452,7 @@ void main(){
  float fog=mix(.078,.029,night)*pow(min(1.,dist/2550.),2.);
  if(aqua){fog*=.14;col*=mix(vec3(.67,.884,.948),vec3(1.),night);}
  if(kind==13.)haze*=.39;
+ if(kind>=15.)haze*=.21;
  if(sunwah){haze*=.32;col*=mix(vec3(.71,.83,.82),vec3(1.),night);}
  if(homes)haze*=.69;
  if(landmark)haze*=.206;
@@ -437,7 +464,7 @@ void main(){
 }
 `
 let terrainMap: T.CanvasTexture | undefined
-export function District({ night, fog }: { night: number; fog: T.Color }) {
+export function District({ night, fog, historical }: { night: number; fog: T.Color; historical: boolean }) {
   const map = useMemo(() => (terrainMap ??= ground()), [])
   const detail = useMemo(
     () =>
@@ -494,7 +521,8 @@ export function District({ night, fog }: { night: number; fog: T.Color }) {
     m.userData.groundShader = m.onBeforeCompile
     return m
   }, [map, detail])
-  const mesh = useMemo(district, [])
+  const mesh = useMemo(() => district(historical), [historical])
+  useEffect(() => () => mesh.dispose(), [mesh])
   const uniforms = useMemo(
     () => ({
       ...skies,

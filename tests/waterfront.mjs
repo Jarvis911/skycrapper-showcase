@@ -255,6 +255,38 @@ try {
   }
   const city = checkGeometry('Skyline', district())
   close(city.max.y, 469.5)
+  const history = district(true)
+  const complete = district(false)
+  const tagged = (mesh, tag) => {
+    const attribute = mesh.getAttribute('style')
+    let count = 0
+    for (let i = 0; i < attribute.count; i++) if (attribute.getX(i) === tag) count++
+    return count
+  }
+  assert.equal(tagged(complete, 15), 0)
+  assert(tagged(history, 15) >= 16)
+  assert(tagged(history, 17) > tagged(complete, 17))
+  complete.dispose()
+  close(checkGeometry('April 2022 skyline', history).max.y, 469.5)
+  const eastBank = require('../src/scene/river-facades.json')
+  for (const { limits, top, height, outline } of [eastBank.grid, eastBank.wing]) {
+    const v = outline.map(([x, z]) => projectPoint('profile', [x, height, z]))
+    close(Math.min(...v.map((p) => p[0])), limits[0], 0.03)
+    close(Math.max(...v.map((p) => p[0])), limits[1], 0.03)
+    assert(v.every((p) => Math.abs(p[1] - top) < 0.86))
+  }
+  assert.ok(eastBank.gap.shade < 0.065 && eastBank.grid.shade > 0.28)
+  assert.equal(eastBank.entries.find((q) => q.record === 8071).distances[2], 0)
+  for (const arm of eastBank.arms) {
+    assert(arm.span > 9 && arm.span < 24)
+    assert(inside(arm.pin, asPoints(data.buildings[arm.index].slice(1))))
+    for (const [key, j] of [
+      ['a', 0],
+      ['b', 2],
+    ]) {
+      close(projectPoint('profile', [arm[key][0], arm.height, arm[key][1]])[0], arm.line[j], 0.02)
+    }
+  }
   console.log('OSM and building record checks passed', total.length, 'records')
 } finally {
   await server.close()

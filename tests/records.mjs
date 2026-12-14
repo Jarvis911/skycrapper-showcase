@@ -60,7 +60,7 @@ try {
           await options.selectOption(key)
           assert.equal(
             await page
-              .locator('.pointTable:not([data-cables],[data-street],[data-waterline]) tbody tr')
+              .locator('.pointTable:not([data-cables],[data-street],[data-waterline],[data-bank]) tbody tr')
               .count(),
             count,
           )
@@ -75,6 +75,10 @@ try {
             assert.match(await page.locator('[data-street]').innerText(), /4.1 m behind/)
           }
           if (key === 'profile') {
+            await page.locator('[data-bank] summary').click()
+            assert.equal(await page.locator('[data-bank] tbody tr').count(), 3)
+            assert.match(await page.locator('[data-bank]').innerText(), /Cantavil Hoàn Cầu/)
+            assert.equal(await page.locator('[data-bank] rect').count(), 5)
             await page.locator('[data-waterline] summary').click()
             assert.equal(await page.locator('[data-waterline] tbody tr').count(), 4)
             assert.match(await page.locator('[data-waterline]').innerText(), /35.2 m/)
@@ -97,6 +101,7 @@ try {
           windowBands,
           arcade,
           bankElevations,
+          riverFacades,
         } = JSON.parse(decodeURIComponent(download.split(',')[1]))
         assert.equal(
           Object.values(frames).reduce((sum, f) => sum + f.controls.length, 0),
@@ -105,6 +110,7 @@ try {
         assert.equal(towerHeights.length, 37)
         assert.equal(bridgeStays.lines.flat().length, 56)
         assert.equal(bridgeLamps.observations.length, 3)
+        assert.equal(riverFacades.arms.length, 3)
         assert.equal(arcade.corners.length, 2)
         assert.equal(launchProfile.rim.length, 13)
         assert.equal(bankElevations.landmark.bands.length, 16)

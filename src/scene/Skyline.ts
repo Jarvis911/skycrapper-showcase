@@ -1,3 +1,5 @@
+import { riverStudy, sunwah as addRiverSign } from './BankDetails'
+import east from './river-facades.json'
 import observations from './bank-elevations.json'
 import relief from './skyline-roofs.json'
 import secondary from './district-plan.json'
@@ -94,7 +96,7 @@ const block = (x: number, z: number, w: number, d: number, angle = 0, bevel = 0)
 }
 // One mesh for the whole distant district. The UV axis measures actual
 // facade length, so no window is stretched to fill the bounding rectangle.
-export function district() {
+export function district(historical = false) {
   const pos: number[] = [],
     uv: number[] = [],
     ends: number[] = [],
@@ -191,11 +193,25 @@ export function district() {
     }
     for (const t of tris) index.push(t[0] + off, t[1] + off, t[2] + off)
   }
+  if (historical) riverStudy(rise)
+  addRiverSign(rise)
+  const dated = new Set([...east.gap.east, ...east.gap.west])
   for (const [i, [height, ...xy]] of skyline.outer.entries()) {
+    if (historical && dated.has(i)) continue
     const local = linked['o' + i]
     const q = xyRing(local?.outline ?? xy),
       [x, z] = q[0]
     const record = outer.get(i)
+    // Retain the complete current volumes in every other view.
+    if (dated.has(i)) {
+      const residential = i === 207 || i === 222
+      const step = i === 207 ? height / 27 : i === 210 ? height / 23 : 3.53
+      const style = residential ? 6 : 2
+      rise(q, -0.25, height - step, style, 0.51, q, step, residential ? '#9bb5bf' : '#49758b')
+      const cap = inset(q, 0.86)
+      rise(cap, height - step, height, style, 0.42, cap, step, '#b6c9c9')
+      continue
+    }
     const seed = Math.abs(Math.sin(x * 0.055 + z * 0.24))
     const kind =
       record?.use === 'residential' || local?.type === 'apartments'

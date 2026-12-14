@@ -1,3 +1,4 @@
+import riverFacades from '../scene/river-facades.json'
 import riverObservations from '../scene/river-observations.json'
 import arcade from '../scene/apron.json'
 import neighbourhoodFile from '../scene/district-plan.json?url'
@@ -609,6 +610,7 @@ function DownloadObservations() {
           launchProfile,
           streetObservations,
           riverObservations,
+          riverFacades,
           facadeSamples,
           towerHeights: heights,
         }),

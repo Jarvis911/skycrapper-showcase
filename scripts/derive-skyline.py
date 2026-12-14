@@ -132,6 +132,7 @@ def extract():
     building = defaultdict(list)
     land = defaultdict(list)
     parts = {}
+    bases = {}
     river = []
     for layer, t, fid, poly in features():
         x, z = poly.centroid.coords[0]
@@ -155,6 +156,11 @@ def extract():
                 if fid != 6222966150 or poly.area < 500:
                     if fid not in parts or poly.area > parts[fid].area:
                         parts[fid] = poly
+            if fid in [10410892632, 11015197132]:
+                # Parent volumes for the Điện Biên Phủ cluster. The current
+                # tile also has taller, separately mapped building parts.
+                assert t.get("hide_3d")
+                bases[fid] = [t["render_height"], *line(poly)]
             if t.get("hide_3d"):
                 continue
             h = int(t.get("render_height", 0))
@@ -215,7 +221,8 @@ def extract():
         for poly in rings(outerland)
         if poly.area > 1000
     ]
-    return building, land, parts, ground
+    assert len(bases) == 2
+    return building, land, parts, ground, bases
 
 
 def additional(building, docs):
@@ -302,7 +309,7 @@ def additional(building, docs):
 
 
 docs = [record(i) for i in (18192, 736, 45226)] + anchor_records()
-building, land, parts, ground = extract()
+building, land, parts, ground, bases = extract()
 finer, far = additional(building, docs)
 assert len(set(r.get("index") for r in docs if "index" in r)) == 6
 assert len(set(r["outer"] for r in docs if "outer" in r)) == sum(
@@ -311,6 +318,7 @@ assert len(set(r["outer"] for r in docs if "outer" in r)) == sum(
 context = {
     "records": docs,
     "land": ground,
+    "parents": bases,
     "parts": {fid: line(p) for fid, p in sorted(parts.items())},
     "finer": dict(sorted(finer.items())),
     "outer": far,

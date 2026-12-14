@@ -1,9 +1,11 @@
+import riverFacades from '../scene/river-facades.json'
+import contours from '../scene/skyline.json'
 import riverObjects from '../scene/river-observations.json'
 import apron from '../scene/apron.json'
 import photos from '../scene/photography.json'
 import { ArrowUpRight } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
-import { frames, photoPublisher, projectPoint, type Frame } from '../controls/framing'
+import { frameFor, frames, photoPublisher, projectPoint, type Frame } from '../controls/framing'
 import { viewpoints } from '../model'
 import site from '../scene/mapped.json'
 import shore from '../scene/waterfront.json'
@@ -327,8 +329,111 @@ function pointName(frame: Frame, i: number) {
           : 'Deck'
 }
 
+const archivedProjects = ['Park View · CII', 'Pearl Plaza', 'Cantavil Hoàn Cầu']
+function EastStudy() {
+  const { grid, wing, gap, arms } = riverFacades
+  const coverage = [...gap.west, ...gap.east].map((id) => {
+    const [height, ...xy] = contours.outer[id]
+    const points = Array.from({ length: xy.length / 2 }, (_, i) =>
+      projectPoint('profile', [xy[i * 2], height, xy[i * 2 + 1]]),
+    )
+    const u = points.map((p) => p[0]),
+      v = points.map((p) => p[1])
+    return { id, x: Math.min(...u), w: Math.max(...u) - Math.min(...u), y: Math.min(...v), height }
+  })
+  return (
+    <details className="pointTable" data-bank>
+      <summary>Điện Biên Phủ · two rooflines</summary>
+      <p>
+        Both outlines share the same camera. The gold line follows the April 2022 photograph. The blue
+        blocks show heights recorded on the map.
+      </p>
+      <svg
+        viewBox="388 549 245 168"
+        aria-label="April roof edges overlaid on four mapped building projections"
+        role="img"
+      >
+        <rect x="388" y="549" width="245" height="168" rx="6" fill="#172c38" />
+        {coverage.map(({ id, x, w, y, height }) => (
+          <g key={id}>
+            <rect x={x} width={w} y={y} height={697 - y} fill="#406477" stroke="#96bfd1" strokeWidth=".7" />
+            <text x={x + w / 2} y={y - 5} fontSize="8.5" fill="#abd7e6" textAnchor="middle">
+              {height} m
+            </text>
+          </g>
+        ))}
+        {[grid, wing].map(({ limits: [x, x2], top, height }) => (
+          <g key={top}>
+            <path
+              d={'M' + x + ' 697 V' + top + ' H' + x2 + ' V697'}
+              fill="#edc682"
+              fillOpacity=".12"
+              stroke="#ffda9b"
+              strokeWidth="1.25"
+            />
+            <text x={(x + x2) / 2} y={top + 11} textAnchor="middle" fontSize="8.5" fill="#ffda9b">
+              {Math.round(height)} m
+            </text>
+          </g>
+        ))}
+        <path d="M394 697 H625" stroke="#bac5c7" strokeWidth=".5" />
+        {[400, 450, 500, 550, 600].map((x) => (
+          <text key={x} x={x} y="709" fontSize="8" fill="#c2d7dc" textAnchor="middle">
+            {x}
+          </text>
+        ))}
+      </svg>
+      <p>
+        Horizontal axis in photo pixels. The pale grid repeats every {grid.cells[0].toFixed(2)} ×{' '}
+        {grid.cells[1].toFixed(2)} px. The roof estimates depend on the depth of the mapped block, about{' '}
+        {(grid.depth / 1000).toFixed(2)} km from the camera.
+      </p>
+      <p>
+        The taller mapped pair falls in a patch of sky and cables. Only {(gap.shade * 100).toFixed(1)}% of
+        that patch is below the 145/255 brightness threshold, compared with {(100 * grid.shade).toFixed(1)}%
+        at the grid. The river view keeps the mapped base here. Other viewpoints retain both complete
+        towers.
+      </p>
+      <table>
+        <thead>
+          <tr>
+            <th>Project record</th>
+            <th>Photo x</th>
+          </tr>
+        </thead>
+        <tbody>
+          {riverFacades.entries.map((p, i) => (
+            <tr key={p.record}>
+              <td>
+                {source(
+                  'https://github.com/cindicampa6281/landinvest2/blob/32fd0e14bf256801efb6d1deaa0d78b4814be882/detail_du_an/' +
+                    p.record +
+                    '.json',
+                  archivedProjects[i],
+                )}
+              </td>
+              <td>{p.column} px</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p>
+        The listed points locate projects. The two photographed faces remain unnamed. The blue opening and
+        orange line are colour samples.
+      </p>
+      <p>
+        Visible red roof arms on the Aqua blocks span {arms.map((a) => a.span.toFixed(1)).join(', ')} m in
+        projection. The Sunwah Pearl lettering follows the parapet near the right edge. Its exact mounting
+        position is uncertain.
+      </p>
+    </details>
+  )
+}
+
 export function PhotoRecords() {
-  const [current, choose] = useState<Frame>('tower')
+  const [current, choose] = useState<Frame>(
+    () => frameFor(new URLSearchParams(location.search).get('view') || '') ?? 'tower',
+  )
   const shot = frames[current]
   const points = shot.controls.map((p, i) => {
     const [u, v] = projectPoint(current, p)
@@ -431,6 +536,7 @@ export function PhotoRecords() {
               ))}
             </div>
           </div>
+          <EastStudy />
           <details className="pointTable" data-waterline>
             <summary>River traffic · April 2022</summary>
             <p>

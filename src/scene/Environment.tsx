@@ -357,7 +357,7 @@ export function Environment({ view: v, quality }: { view: View; quality: boolean
                 fragmentShader={riverFS}
               />
             </mesh>
-            <District night={switches} fog={horizon} />
+            <District night={switches} fog={horizon} historical={launch} />
             <Waterfront />
             {launch && (
               <>
