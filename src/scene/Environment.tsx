@@ -1,3 +1,4 @@
+import { RiverTraffic } from './RiverTraffic'
 import { StreetTraffic } from './StreetTraffic'
 import { Launch } from './Launch'
 import { Waterfront } from './Waterfront'
@@ -358,7 +359,12 @@ export function Environment({ view: v, quality }: { view: View; quality: boolean
             </mesh>
             <District night={switches} fog={horizon} />
             <Waterfront />
-            {launch && <Launch night={night} />}
+            {launch && (
+              <>
+                <Launch night={night} />
+                <RiverTraffic night={night} />
+              </>
+            )}
             <Model make={streets} facingR12 />
             <StreetTraffic evening={switches > 0.45} />
             <Marsh night={night} />

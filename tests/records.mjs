@@ -59,7 +59,9 @@ try {
         })) {
           await options.selectOption(key)
           assert.equal(
-            await page.locator('.pointTable:not([data-cables],[data-street]) tbody tr').count(),
+            await page
+              .locator('.pointTable:not([data-cables],[data-street],[data-waterline]) tbody tr')
+              .count(),
             count,
           )
           assert.equal(
@@ -73,6 +75,9 @@ try {
             assert.match(await page.locator('[data-street]').innerText(), /4.1 m behind/)
           }
           if (key === 'profile') {
+            await page.locator('[data-waterline] summary').click()
+            assert.equal(await page.locator('[data-waterline] tbody tr').count(), 4)
+            assert.match(await page.locator('[data-waterline]').innerText(), /35.2 m/)
             await page.locator('[data-cables] summary').click()
             assert.equal(await page.locator('[data-cables] tbody tr').count(), 14)
             assert.match(await page.locator('[data-cables]').innerText(), /200.0 m/)

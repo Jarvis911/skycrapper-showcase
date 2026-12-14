@@ -1,7 +1,7 @@
 import { pickBuilding } from './selection'
 import { frames, framing, frameFor, horizontalScale, lensShift } from './framing'
 import { shopFront, shopZ, shopPoint, hallTop, mettTop } from '../scene/Footprints'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useThree, useFrame } from '@react-three/fiber'
 import { OrbitControls, Line } from '@react-three/drei'
 import { type OrbitControls as Controls } from 'three-stdlib'
@@ -87,7 +87,11 @@ export function CameraRig({ view: v, patch }: { view: View; patch: Patch }) {
   const lens = useRef(65)
   const frame = city ? frameFor(v.viewpoint) : null
   const photo = frame ? frames[frame] : null
-  useEffect(() => {
+  useLayoutEffect(() => {
+    // The renderer may change pixel density after GPU detection. Fiber's
+    // default resize would drop the horizontal correction while keeping the
+    // off-axis shift. Own both components of the projection on every resize.
+    Object.assign(camera, { manual: true, aspect: size.width / size.height })
     camera.fov = walk ? lens.current : city ? 55 : 36
     camera.near = walk ? 0.035 : 0.55
     camera.far = city ? 5350 : 3200
@@ -112,7 +116,10 @@ export function CameraRig({ view: v, patch }: { view: View; patch: Patch }) {
     } else if (panelOffset)
       camera.setViewOffset(size.width, size.height, panelOffset, 0, size.width, size.height)
     camera.updateProjectionMatrix()
-  }, [walk, city, size, v.panel, photo])
+    return () => {
+      Object.assign(camera, { manual: false })
+    }
+  }, [walk, city, size, v.panel, photo, camera, frame])
   useEffect(() => {
     keys.current.clear()
     pitch.current = 0

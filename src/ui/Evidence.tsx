@@ -1,3 +1,4 @@
+import riverObservations from '../scene/river-observations.json'
 import arcade from '../scene/apron.json'
 import neighbourhoodFile from '../scene/district-plan.json?url'
 import roofFile from '../scene/roof-plan.json?url'
@@ -421,7 +422,7 @@ const sources = [
   [
     'Ba Son Bridge from the river · April 2022',
     frames.profile.source,
-    'Ten landmarks and 56 traced cables align the pylon and deck. The yellow launch is measured in this view. The bank, piers and towers incorporate later map records.',
+    'Ten landmarks and 56 traced cables align the pylon and deck. The yellow launch, channel markers, workboats and the edge of a mooring were recorded here. The bank, piers and towers incorporate later map records.',
   ],
   [
     'Trần Bạch Đằng · January 2024',
@@ -607,6 +608,7 @@ function DownloadObservations() {
           bridgeLamps,
           launchProfile,
           streetObservations,
+          riverObservations,
           facadeSamples,
           towerHeights: heights,
         }),

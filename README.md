@@ -108,6 +108,8 @@ Run `node tests/leasing.mjs` to check the public rate calculation and the local-
 
 The [comparison test](tests/comparison.mjs) uses all six registered cameras, including the state where the publisher cannot serve an image. Set `PHOTO_DIR` to a local directory containing the six original JPEGs, named `tower.jpg`, `corner.jpg`, `elevation.jpg`, `front.jpg`, `diagonal.jpg` and `profile.jpg`, to test the slider with original photos. No test images are distributed. Set `PICK_TEST=1` to include ray selection after leaving comparison mode.
 
+Run [the WebGL projection test](tests/projection.mjs) against the built app with `node tests/projection.mjs`. It projects six known water contacts from the perspective and view matrices sent to the GPU after initial pixel-density selection and two viewport changes. The 0.1 CSS pixel bound tests the correspondence of camera and on-screen overlay. It does not bound the error in the estimated boat distances or in the camera registration.
+
 Use `MESA_EGL=1` for Chromium on a host with Mesa EGL. The smoke test accepts `TEST_TIMEOUT` in milliseconds for slow software renderers.
 
 Run `node tests/profile.mjs` against the same server to sample WebGL draw calls and triangle counts for City Orbit, the river, the hot food counter, Floor 18, the shopfront and the aisles. Set `SCENES=Orbit,Office` to select views. The default viewport is 920 × 580. Compare runs using the same browser, renderer and viewport. Software WebGL timing is sensitive to other workloads.

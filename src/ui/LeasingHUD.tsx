@@ -277,7 +277,7 @@ export function LeasingHUD({ view: v, patch }: { view: View; patch: Patch }) {
   if (compare && frame)
     return <Compare key={frame} frame={frame} patch={patch} close={() => toggleCompare(false)} />
   return (
-    <div className={v.panel ? 'hud panel-open' : 'hud'}>
+    <div className={v.panel ? 'hud panel-open' : 'hud'} data-frame={frame ?? undefined}>
       {v.mode !== 'Cutaway' && <MapCredit />}
       {city && !v.panel && !v.measure && !popup && (
         <button

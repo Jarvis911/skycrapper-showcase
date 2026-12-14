@@ -22,6 +22,13 @@ export class Ribbon {
     for (let i = 0; i < 4; i++) this.colors.push(r, g, blue)
     this.indices.push(start, start + 1, start + 2, start, start + 2, start + 3)
   }
+  triangle(a: Point3, b: Point3, c: Point3, tint: string) {
+    const first = this.positions.length / 3
+    this.positions.push(...a, ...b, ...c)
+    this.color.set(tint)
+    for (let i = 0; i < 3; i++) this.colors.push(this.color.r, this.color.g, this.color.b)
+    this.indices.push(first, first + 1, first + 2)
+  }
   face(ring: number[][], y: number, tint: string) {
     const offset = this.positions.length / 3
     const path = ring.map(([x, z]) => new T.Vector2(x, z))

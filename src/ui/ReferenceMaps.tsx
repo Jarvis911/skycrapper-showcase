@@ -1,3 +1,4 @@
+import riverObjects from '../scene/river-observations.json'
 import apron from '../scene/apron.json'
 import photos from '../scene/photography.json'
 import { ArrowUpRight } from 'lucide-react'
@@ -430,6 +431,47 @@ export function PhotoRecords() {
               ))}
             </div>
           </div>
+          <details className="pointTable" data-waterline>
+            <summary>River traffic · April 2022</summary>
+            <p>
+              These objects appear only in this historical view. Each visible waterline is intersected with
+              the model river. Shoreline and pier geometry follow a later map.
+            </p>
+            <table>
+              <thead>
+                <tr>
+                  <th>Feature</th>
+                  <th>Across</th>
+                  <th>Depth</th>
+                  <th>Shift</th>
+                </tr>
+              </thead>
+              <tbody>
+                {Object.entries({
+                  'Mooring edge': riverObjects.landing,
+                  'White boat': riverObjects.tender,
+                  'Barge side': riverObjects.barge,
+                  'Green hull': riverObjects.cargo,
+                }).map(([label, q]) => (
+                  <tr key={label}>
+                    <td>{label}</td>
+                    <td>{q.width.toFixed(1)} m</td>
+                    <td>{q.depth.toFixed()} m</td>
+                    <td>{q.sensitivity.toFixed(1)} m</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <p>
+              Across measures the span visible in the image plane. Depth is the distance along the camera
+              axis. Shift shows how far that estimate moves if the marked waterline is off by two pixels.
+              Vessel beam and hidden edges are inferred. These are photo estimates only.
+            </p>
+            <p>
+              {riverObjects.landing.panels.length} sections trace the red marker. The three other floats and{' '}
+              {riverObjects.leaves.length} patches on the water are separate observations.
+            </p>
+          </details>
           <details className="pointTable" data-cables>
             <summary>56 stay cables · 14 attachment levels</summary>
             <p>

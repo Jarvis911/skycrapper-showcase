@@ -133,6 +133,30 @@ try {
   close(launchFrame.y, stern[1])
   close(Math.hypot(launchFrame.z, launchFrame.w), 1)
   assert.ok(wakeLength > 26 && wakeLength < 30)
+  const { trafficGeometry } = await module('RiverTraffic.tsx')
+  const features = require('../src/scene/river-observations.json')
+  assert.equal(features.landing.panels.length, 10)
+  assert.equal(features.landing.stripes.length, 14)
+  assert.equal(features.tender.glass.length, 5)
+  const brace = checkGeometry('Mooring and workboats', trafficGeometry())
+  assert.ok(brace.max.y > 14 && brace.min.y < -1.85)
+  for (const { a, b, water, limits, width } of [
+    features.landing,
+    features.tender,
+    features.cargo,
+    features.barge,
+    ...features.buoys,
+    ...features.leaves,
+  ]) {
+    close(Math.hypot(a[0] - b[0], a[1] - b[1]), width, 0.007)
+    for (const [k, [x, z]] of [a, b].entries()) {
+      const [u, v] = projectPoint('profile', [x, -1.85, z])
+      close(limits[k], u, 0.03)
+      close(water, v, 0.03)
+      assert.ok(inside([x, z], river))
+      assert.ok(Object.values(shore.piers).every((ring) => !inside([x, z], ring)))
+    }
+  }
   const { reflectedLens, wallCamera } = await module('Reflection.ts')
   for (const [a, y, z, bearing, f, h] of Object.values(frames).map((r) => r.camera)) {
     const lens = new PerspectiveCamera(35, 1.7, 0.25, 7500),

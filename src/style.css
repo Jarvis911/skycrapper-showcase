@@ -613,6 +613,13 @@ nav i {
 .tools {
   left: var(--margin);
 }
+/* Keep the foreground landing visible under the calibrated river view.
+   Leave room for the navigation strip when the photograph is cropped. */
+@media (min-width: 851px) {
+  .hud[data-frame='profile'] .tools {
+    left: clamp(var(--margin), 50vw - 50vh, 50vw - 337px);
+  }
+}
 .reopen {
   transform: none;
   right: var(--margin);
