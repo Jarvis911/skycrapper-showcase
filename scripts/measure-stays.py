@@ -207,7 +207,56 @@ lines = [
     [fit(j, i, b) for i, b in enumerate(rows)]
     for j, rows in enumerate([L1, L2, R1, R2])
 ]
+
+
+# Read across the fitted cables over open sky. Actual cable size cannot be
+# inferred from this alone. The profile includes focus, compression and
+# the sharpening halo of the original photograph.
+def edge_samples(j, rows):
+    offsets = np.arange(-3.5, 3.501, 0.25)
+    west = j < 2
+    x0, x1, ymax = (438, 898, 572) if west else (913, 1096, 520)
+    ref = 815 if west else 920
+    samples = []
+    for u, v, end, m, b, *_ in rows:
+        x = np.arange(x0, x1, 0.45)
+        y = (x - ref) * m + b
+        in_length = (
+            (x < u - 24) & (x > end + 5) if west else (x > u + 24) & (x < end - 5)
+        )
+        valid = in_length & (y < ymax) & (y > 220)
+        if not valid.any():
+            continue
+        delta = offsets[None, :] / np.hypot(1, m)
+        coords = [
+            (y[valid, None] + delta) * fac - 0.5,
+            (x[valid, None] - m * delta) * fac - 0.5,
+        ]
+        samples.append(map_coordinates(I, coords, order=1))
+    a = np.vstack(samples)
+    profile = a.mean(0, dtype=np.float64)
+    high, low = np.argmax(profile), np.argmin(profile)
+    sky = (profile[:4].mean() + profile[-4:].mean()) * 0.5
+    step = offsets[low] - offsets[high]
+    assert 0.45 < step < 1.6 and profile[high] > sky + 8 and profile[low] < sky - 20
+    return dict(
+        count=len(a),
+        sky=round(float(sky), 2),
+        peak=round(float(profile[high]), 2),
+        dip=round(float(profile[low]), 2),
+        separation=float(step),
+        sections=len(samples),
+        columns=[x0, x1],
+        limit=ymax,
+    )
+
+
+profiles = [edge_samples(i, rows) for i, rows in enumerate(lines)]
+print("Sky sections", [(p["count"], p["separation"]) for p in profiles])
+
+
 out = dict(
+    profiles=profiles,
     sourceSHA256=digest,
     shaft=guide.tolist(),
     deck=deck.tolist(),

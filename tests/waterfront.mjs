@@ -68,6 +68,15 @@ try {
   }
   const traces = require('../src/scene/bridge-stays.json')
   assert.deepEqual(traces.order, ['westNear', 'westFar', 'eastNear', 'eastFar'])
+  assert.equal(traces.profiles.length, 4)
+  assert.equal(
+    traces.profiles.reduce((a, b) => a + b.count, 0),
+    17688,
+  )
+  for (const record of traces.profiles) {
+    assert(record.dip < record.sky - 20 && record.peak > record.sky + 8)
+    close(record.separation, 0.75)
+  }
   for (const [idx, line] of traces.lines.entries()) {
     assert.equal(line.length, 14)
     for (const [j, [u, v, d, slope, r, score, n]] of line.entries()) {

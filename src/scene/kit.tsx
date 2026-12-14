@@ -1,6 +1,6 @@
 import { streetForms } from './StreetGeometry'
 import { body, cabin, fairing } from './VehicleProfiles'
-import { grove, groveDepth, twilight, siteMaterial } from './Landscape'
+import { grove, groveDepth, twilight, siteMaterial, stayMaterial } from './Landscape'
 import { shopGlass } from './CurtainGlass'
 import { arcSeat, floorCushion } from './LoungeGeometry'
 import { retailGraphics } from './RetailGraphics'
@@ -96,7 +96,7 @@ function material(k: string) {
   let m: T.Material
   if (k === 'grove') m = grove()
   else if (k === 'stay') {
-    m = new T.MeshLambertMaterial({ color: new T.Color(1.23, 1.32, 1.41), emissive: '#282b32' })
+    m = stayMaterial()
   } else if (['asphalt', 'pavers', 'field'].includes(k)) m = siteMaterial(k)
   else if (k === 'mesh' || k === 'fabric') m = fabric(k === 'mesh')
   else if (k === 'wake') {

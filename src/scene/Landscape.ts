@@ -1,3 +1,4 @@
+import stays from './bridge-stays.json'
 import * as T from 'three'
 import { maps } from './Atmosphere'
 
@@ -92,6 +93,58 @@ const asphalt = `
      float variation=texture2D(soil,p*.025).r;
      vec3 balance=mix(vec3(3.36,2.98,2.79),vec3(2.15,1.45,1.25),ambientNight);
      diffuseColor.rgb*=texture2D(streetGrain,p*.11).rgb*(1.13+variation*1.27)*balance;`
+
+// The April cross sections contain a lit rim and a darker underside.
+// Preserve that separation when a cable narrows to about one display
+// pixel. The world-space radius for close inspection remains unchanged.
+export function stayMaterial() {
+  const m = new T.MeshLambertMaterial({ color: new T.Color(1.27, 1.34, 1.41), emissive: '#282b32' })
+  const extent = new T.Vector4()
+  const screenHeight = { value: 1 }
+  const separation = stays.profiles.reduce((t, p) => t + p.separation, 0) / stays.profiles.length
+  const shade = stays.profiles.reduce((t, p) => t + (p.dip / p.sky) ** 2.2, 0) / stays.profiles.length
+  m.onBeforeRender = (renderer) => {
+    screenHeight.value = Math.max(1, renderer.getCurrentViewport(extent).w)
+  }
+  m.onBeforeCompile = (s) => {
+    s.uniforms.viewHeight = screenHeight
+    s.uniforms.apparent = { value: 2 * separation }
+    s.uniforms.covered = { value: Math.max(0.06, 1 - 2.16 * (1 - shade)) }
+    s.uniforms.ambientNight = twilight
+    const fields = 'varying float upperEdge; varying float thinning;\n'
+    s.vertexShader =
+      fields +
+      'uniform float viewHeight,apparent;\n' +
+      s.vertexShader.replace(
+        '#include <begin_vertex>',
+        `
+      #include <begin_vertex>
+      mat4 cable=modelMatrix*instanceMatrix;
+      float d=-(viewMatrix*cable*vec4(0.,position.y,0.,1.)).z;
+      float size=length(cable[0].xyz)*projectionMatrix[1][1]*.5*viewHeight/max(1.,d);
+      float correction=clamp(apparent/max(size,.01),1.,1.71);
+      transformed.xz*=correction;
+      vec3 along=normalize(cable[1].xyz);
+      vec3 radial=normalize(mat3(cable)*normal);
+      upperEdge=radial.y/max(.15,sqrt(max(0.,1.-along.y*along.y)));
+      thinning=1.-smoothstep(.95,4.1,size);`,
+      )
+    s.fragmentShader =
+      fields +
+      'uniform float covered,ambientNight;\n' +
+      s.fragmentShader.replace(
+        '#include <opaque_fragment>',
+        `
+      float shadowEdge=1.-smoothstep(-.37,.08,upperEdge);
+      vec3 shadow=outgoingLight*covered*vec3(.75,.96,1.11);
+      vec3 glint=outgoingLight*1.34+vec3(.094);
+      outgoingLight=mix(outgoingLight,mix(glint,shadow,shadowEdge),(.36+.64*thinning)*(1.-ambientNight*.64));
+      #include <opaque_fragment>`,
+      )
+  }
+  m.customProgramCacheKey = () => 'ba-son-wire'
+  return m
+}
 
 export function bridgeMaterial() {
   const m = new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide })
