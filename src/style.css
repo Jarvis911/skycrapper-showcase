@@ -1258,3 +1258,117 @@ dialog.glass:has(.evidence) {
     font-size: clamp(9.6px, 2.64vw, 12px);
   }
 }
+.costLink {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  margin: -15px 0 11px;
+  padding: 9px 0 10px;
+  border-bottom: 1px solid #ffffff1c;
+  text-align: left;
+}
+.costLink small {
+  display: block;
+  font-size: 11.5px;
+  margin-bottom: 3px;
+}
+.costLink strong {
+  font-size: 17px;
+  letter-spacing: -0.4px;
+  font-weight: 550;
+}
+.costLink > span + span,
+.costSource a,
+.costContact a,
+.draftActions a,
+.draftActions button {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 12px;
+  color: var(--gold);
+}
+.costSource,
+.costContact,
+.draftActions,
+.costBreakdown > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  font-size: 13px;
+  line-height: 1.45;
+}
+.costSource {
+  color: #c0cad4;
+}
+.costPrice {
+  font-size: 29px;
+  letter-spacing: -0.6px;
+  font-weight: 600;
+  margin-top: 6px;
+}
+.costPrice small {
+  font-weight: 400;
+  font-size: 13px;
+  letter-spacing: 0;
+}
+.costView p,
+.draft p {
+  font-size: 13px;
+  line-height: 1.5;
+  color: #cbd6df;
+}
+.costBreakdown {
+  font-variant-numeric: tabular-nums;
+  margin-top: 14px;
+}
+.costBreakdown > div {
+  padding: 6px 0;
+}
+.costBreakdown strong {
+  font-weight: 550;
+  margin-left: auto;
+}
+.costBreakdown .costTotal {
+  border-top: 1px solid #ffffff35;
+  margin-top: 6px;
+  padding-top: 10px;
+  color: var(--gold);
+}
+.costTotal strong {
+  font-size: 16px;
+}
+.costView > .cta:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+.costView input[aria-invalid='true'] {
+  border-color: #ffc0ab;
+}
+.costContact,
+.draftActions {
+  margin-top: 17px;
+}
+.draft pre {
+  font: inherit;
+  font-size: 12px;
+  line-height: 1.62;
+  background: #07162780;
+  border-radius: 11px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  margin: 0 0 16px;
+  padding: 15px;
+  max-height: 37dvh;
+  overflow: auto;
+}
+dialog input {
+  width: 100%;
+  min-width: 0;
+}
+dialog label {
+  min-width: 0;
+}

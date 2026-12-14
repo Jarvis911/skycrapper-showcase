@@ -82,19 +82,31 @@ try {
     console.log('Compared', key, count, offline ? 'without original' : 'with source image')
   }
   for (const option of options) await select(option)
-  offline = true
+  if (!offline) {
+    // Start a fresh document. The browser may keep already decoded JPEGs
+    // alive within an open document, even with network caching disabled.
+    offline = true
+    await page.goto(base + '?view=corner&compare=1')
+    await page.locator('#arrival').waitFor({ state: 'detached' })
+  }
   await select(options[1])
   await select(options[0])
   await page.keyboard.press('Escape')
   await page.locator('.compareTrigger').waitFor()
   if (process.env.PICK_TEST === '1') {
-    await page.mouse.click(562, 260)
+    // Use the same known image coordinates as tests/selection.mjs.
+    const project = (u, v) => [455 + ((u - 750) * 650) / 1071, (v * 650) / 1071]
+    await page.mouse.click(...project(938, 511))
+    await page.locator('dialog .facts a').waitFor()
+    assert.match(await page.locator('dialog .facts a').getAttribute('href'), /way\/1518796656$/)
+    await page.keyboard.press('Escape')
+    await page.mouse.click(...project(852, 472))
     await page.locator('dialog .facts a').waitFor()
     assert.match(await page.locator('dialog .facts a').getAttribute('href'), /way\/1518796654$/)
     await page.keyboard.press('Escape')
-    await page.mouse.click(398, 262)
+    await page.mouse.click(...project(656, 438))
     await page.locator('.leasing').waitFor()
-    console.log('Selected The METT and The Hallmark from the street view')
+    console.log('Selected The Crest, The METT and The Hallmark from the street view')
   }
   assert.deepEqual(errors, [])
 } finally {

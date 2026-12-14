@@ -28,7 +28,8 @@ import local from '../scene/mapped.json?url'
 import district from '../scene/saigon.json?url'
 import { base, hall, mett, shopPoint, type Way } from '../scene/Footprints'
 
-const brochure = 'https://thehallmark.vn/wp-content/uploads/2025/08/The-Hallmark-E-Brochure-Full_VN1.pdf'
+import { contact, listing } from '../leasing'
+const brochure = contact.brochure
 function Site({ initial }: { initial: Way | 'shop' }) {
   const [selected, select] = useState<Way | 'shop'>(initial)
   const [showPlan, toggle] = useState(true)
@@ -452,6 +453,22 @@ const sources = [
     'The Hallmark · Overview',
     'https://thehallmark.vn/overview/',
     'Gross and leasable areas, average floor and 29 listed floors.',
+  ],
+  [
+    'Asking rent · Maison Office',
+    listing.page,
+    'Building-wide office listing viewed on ' +
+      listing.observed +
+      '. Monthly rent of USD 47–51 per m² excludes the USD 7.50 service charge and VAT. The broker asks readers to contact them for available space.',
+  ],
+  [
+    'General enquiries · The Hallmark',
+    brochure + '#page=27',
+    'The final page of the building brochure lists ' +
+      contact.address +
+      ' and ' +
+      contact.display +
+      '. The viewing form opens a draft for review in the visitor’s email app.',
   ],
   [
     'Building brochure',

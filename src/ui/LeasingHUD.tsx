@@ -1,3 +1,5 @@
+import { Costs, Draft } from './LeasingCosts'
+import { listing, viewingText } from '../leasing'
 import { MapCredit } from './MapCredit'
 import { Compare } from './Compare'
 import { frameFor } from '../controls/framing'
@@ -8,7 +10,6 @@ import mapFile from '../scene/saigon.json?url'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import {
   ArrowDown,
-  ArrowDownToLine,
   ArrowLeft,
   ArrowRight,
   ArrowUp,
@@ -111,73 +112,91 @@ function Dialog({ title, children, close }: { title: string; children: ReactNode
     </dialog>
   )
 }
-function Booking({ floor }: { floor: number }) {
+function Booking({
+  floor,
+  area,
+  setArea,
+}: {
+  floor: number
+  area: string
+  setArea: (value: string) => void
+}) {
   const [ready, setReady] = useState('')
-  return ready ? (
+  const location = (floor < 0 ? '' : 'Floor ') + level(floor) + ' · ' + spec(floor).title
+  return (
     <>
-      <p>
-        Your draft is ready. Send it to your leasing representative to arrange the visit. No request has
-        been sent.
-      </p>
-      <a className="cta" href={ready} download={'hallmark-' + level(floor) + '-viewing.txt'}>
-        Download request <ArrowDownToLine />
-      </a>
+      {ready && (
+        <Draft
+          draft={ready}
+          subject={location}
+          download={'hallmark-' + level(floor) + '-viewing.txt'}
+          edit={() => setReady('')}
+        />
+      )}
+      <form
+        className="grid gap-3"
+        style={ready ? { display: 'none' } : undefined}
+        onSubmit={(e) => {
+          e.preventDefault()
+          setReady(viewingText(new FormData(e.currentTarget)))
+        }}
+      >
+        <label>
+          Selected space
+          <input name="Location" readOnly value={'The Hallmark · ' + location} />
+        </label>
+        <label>
+          Full name
+          <input
+            name="Name"
+            maxLength={100}
+            required
+            autoComplete="name"
+            placeholder="Your name"
+            pattern=".*\S.*"
+          />
+        </label>
+        <label>
+          Email
+          <input type="email" required name="Email" autoComplete="email" placeholder="you@company.com" />
+        </label>
+        {spec(floor).office && (
+          <label>
+            Requested area in m² (optional)
+            <input
+              type="number"
+              name="Area"
+              min=".01"
+              max="54500"
+              step=".01"
+              inputMode="decimal"
+              value={area}
+              onChange={(e) => setArea(e.target.value)}
+            />
+          </label>
+        )}
+        <label>
+          Preferred date
+          <input
+            type="date"
+            required
+            name="Date"
+            min={new Date(Date.now() + 7 * 36e5).toISOString().slice(0, 10)}
+          />
+        </label>
+        <small>Prepare a draft on this device. The leasing team will need to confirm your visit.</small>
+        <button className="cta">
+          Prepare request <ArrowRight />
+        </button>
+      </form>
     </>
-  ) : (
-    <form
-      className="grid gap-3"
-      onSubmit={(e) => {
-        e.preventDefault()
-        const data = new FormData(e.currentTarget)
-        setReady(
-          'data:text/plain;charset=utf-8,' +
-            encodeURIComponent(
-              'The Hallmark | Private viewing request\n15 Tran Bach Dang, Thu Thiem, HCMC\n' +
-                Array.from(data.entries())
-                  .map(([k, val]) => k + ' — ' + val)
-                  .join('\n'),
-            ),
-        )
-      }}
-    >
-      <label>
-        Selected space
-        <input
-          name="Location"
-          readOnly
-          value={'The Hallmark · ' + (floor < 0 ? '' : 'Floor ') + level(floor) + ' · ' + spec(floor).title}
-        />
-      </label>
-      <label>
-        Full name
-        <input name="Name" required autoComplete="name" placeholder="Your name" pattern=".*\S.*" />
-      </label>
-      <label>
-        Email
-        <input type="email" required name="Email" autoComplete="email" placeholder="you@company.com" />
-      </label>
-      <label>
-        Preferred date
-        <input
-          type="date"
-          required
-          name="Date"
-          min={new Date(Date.now() + 7 * 36e5).toISOString().slice(0, 10)}
-        />
-      </label>
-      <small>
-        Create a request to share with your leasing representative. Availability requires confirmation.
-      </small>
-      <button className="cta">
-        Prepare request <ArrowRight />
-      </button>
-    </form>
   )
 }
 export function LeasingHUD({ view: v, patch }: { view: View; patch: Patch }) {
   const [compare, toggleCompare] = useState(new URLSearchParams(location.search).get('compare') === '1')
   const [object, setObject] = useState<import('../scene/Footprints').Way>('1518796651')
   const [popup, pop] = useState(''),
+    [area, setArea] = useState(''),
     [modal, open] = useState(''),
     [lift, setLift] = useState(0),
     [notice, setNotice] = useState(''),
@@ -460,6 +479,17 @@ export function LeasingHUD({ view: v, patch }: { view: View; patch: Patch }) {
                     </strong>
                   </div>
                 </div>
+                <button className="costLink" onClick={() => open('costs')}>
+                  <span>
+                    <small>Asking rent · per m² / month</small>
+                    <strong>
+                      ${listing.minimum}–${listing.maximum} USD
+                    </strong>
+                  </span>
+                  <span>
+                    Estimate <ArrowUpRight size={14} />
+                  </span>
+                </button>
                 <button className="sourcePlan" onClick={() => open('plan')}>
                   Typical floor plan <ArrowUpRight size={16} />
                 </button>
@@ -497,7 +527,11 @@ export function LeasingHUD({ view: v, patch }: { view: View; patch: Patch }) {
               Book a private viewing
               <ArrowUpRight className="ml-auto" />
             </button>
-            <div className="sample">Confirm area, rent and availability with leasing</div>
+            <div className="sample">
+              {unit.office
+                ? 'Maison Office listing · Confirm availability'
+                : 'Contact leasing to confirm availability'}
+            </div>
           </div>
         </aside>
       ) : (
@@ -651,9 +685,14 @@ export function LeasingHUD({ view: v, patch }: { view: View; patch: Patch }) {
           ))}
         </div>
       )}
+      {modal === 'costs' && (
+        <Dialog title="Estimate office costs" close={close}>
+          <Costs floor={floor} area={area} setArea={setArea} book={() => open('booking')} />
+        </Dialog>
+      )}
       {modal === 'booking' && (
         <Dialog title="Book a private viewing" close={close}>
-          <Booking floor={floor} />
+          <Booking floor={floor} area={area} setArea={setArea} />
         </Dialog>
       )}
       {['site', 'plan', 'mett', 'shop', 'building'].includes(modal) && (
