@@ -1,5 +1,6 @@
 import * as T from 'three'
 import site from './mapped.json'
+import measurements from './roof-observations.json'
 
 export type Way = keyof typeof site.shapes
 export const hall = '1518796651',
@@ -13,7 +14,12 @@ export const hallTop = 120
 // y=225 and y=164. This is a proportional estimate, not a survey.
 export const mettTop = Math.round((hallTop * (477 - 225)) / (477 - 164))
 export const ring = (id: Way) => site.shapes[id].ring
-export const mapHeight = (id: Way) => Math.ceil(site.shapes[id].levels * 3.66)
+// Use only the specific observed wings. The other two Galleria roofs
+// have no independent height check at the calibrated camera positions.
+export const mapHeight = (id: Way) => {
+  if (Object.hasOwn(measurements, id)) return measurements[id as keyof typeof measurements].height
+  return Math.ceil(site.shapes[id].levels * 3.66)
+}
 export function perimeter(id: Way) {
   const p = ring(id).map(([x, z]) => new T.Vector2(x, z))
   if (!T.ShapeUtils.isClockWise(p)) p.reverse()

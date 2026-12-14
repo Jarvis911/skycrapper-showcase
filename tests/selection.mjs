@@ -19,7 +19,7 @@ try {
     assert.deepEqual(framing(key, width, height), { scale: 1, left: 0, top: 0, offset: 0 })
     const eye = new Vector3(x, y, z)
     function pick(u, v) {
-      const dx = (u - width / 2) / f
+      const dx = (u - width / 2 - (photo.shift || 0)) / (f * (photo.stretch || 1))
       return pickBuilding(
         new Ray(
           eye,
@@ -30,6 +30,10 @@ try {
           ).normalize(),
         ),
       )
+    }
+    if (key === 'front' || key === 'diagonal') {
+      assert.equal(pick(562, 430)?.id, '1518796651')
+      assert.equal(pick(909, 490)?.id, '1518796654')
     }
     if (key === 'tower') {
       assert.equal(pick(426, 710).id, '1159237477')

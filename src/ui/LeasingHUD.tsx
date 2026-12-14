@@ -1,3 +1,4 @@
+import { MapCredit } from './MapCredit'
 import { Compare } from './Compare'
 import { frameFor } from '../controls/framing'
 import { Camera } from 'lucide-react'
@@ -256,16 +257,7 @@ export function LeasingHUD({ view: v, patch }: { view: View; patch: Patch }) {
     return <Compare key={frame} frame={frame} patch={patch} close={() => toggleCompare(false)} />
   return (
     <div className={v.panel ? 'hud panel-open' : 'hud'}>
-      {v.mode !== 'Cutaway' && (
-        <a
-          className="mapCredit"
-          href="https://www.openstreetmap.org/copyright"
-          target="_blank"
-          rel="noreferrer"
-        >
-          © OpenStreetMap contributors
-        </a>
-      )}
+      {v.mode !== 'Cutaway' && <MapCredit />}
       {city && !v.panel && !v.measure && !popup && (
         <button
           className="compareTrigger glass"
@@ -665,7 +657,7 @@ export function LeasingHUD({ view: v, patch }: { view: View; patch: Patch }) {
       {['site', 'plan', 'mett', 'shop', 'building'].includes(modal) && (
         <Dialog title="The Hallmark · Site data" close={close}>
           <Evidence
-            plan={modal === 'plan'}
+            sheet={modal === 'plan' ? 'plan' : 'site'}
             initial={
               modal === 'building'
                 ? object

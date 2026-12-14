@@ -226,6 +226,15 @@ void main(){
  col+=vec3(.8,.61,.31)*night*.14*pow(1.-f.y,4.)*step(.4,room);
  // Diffuse skylight scattered in the deeper panes below the skyline.
  col+=vec3(.013,.029,.042)*(1.-night)*(.76+.24*seed)*(1.-vertical*.85);
+ // The silver end wall reflects diffuse sky at grazing incidence. The
+ // reference facing Tran Bach Dang has darker fins and a clearer short face.
+ float incidence=abs(dot(eye,n));
+ float edgeSky=1.-smoothstep(.64,.985,incidence);
+ float clearSky=smoothstep(-.18,.12,ray.y);
+ float silver=(.24+.76*clearSky)*(.18+.82*edgeSky);
+ vec3 lift=mix(vec3(.184,.194,.204),vec3(.113,.12,.136),finned);
+ col+=lift*silver*(1.-low)*(.89+.19*seed)*(1.-second);
+ col=mix(col,col*vec3(.77,.65,.57)+vec3(.033,.029,.024)*clearSky,second);
  // The first tenanted floors are still brightly lit at dusk. Use one
  // occupancy pattern per tenancy, with detail moving behind each pane.
  float afterHours=smoothstep(.025,.39,night);
@@ -233,7 +242,7 @@ void main(){
  float floorHash=hash(vec2(id.y+34.+17.*second,secondary*29.+abs(face.x)*3.));
  float tenant=hash(vec2(floor((id.x+floorHash*8.)/8.),id.y+17.+11.*second));
  float lower=1.-smoothstep(51.,88.,world.y);
- float occupied=step(floorHash*.53+tenant*.47,.115+.55*lower+.25*low-.13*second+.06*night);
+ float occupied=step(floorHash*.53+tenant*.47,.115+.534*lower+.19*low-.254*second+.06*night);
  float bay=hash(id+vec2(14.,2.));
  float openness=1.-step(.86,bay)*.68;
  float ceilingBand=smoothstep(.58,.93,f.y);
@@ -252,7 +261,7 @@ void main(){
  lighting+=.37*pow(1.-abs(f.y-.758),25.)*step(.31,hash(id+11.));
  lighting+=fixture*1.44+.29*lamp;
  lighting*=.94-.56*pillar;
- vec3 offices=temp*lighting*occupied*openness*(1.-spandrel)*(1.22+.39*low);
+ vec3 offices=temp*lighting*occupied*openness*(1.-spandrel)*(1.21+.38*low-.22*second);
  vec3 evening=mix(vec3(.007,.016,.032),vec3(.045,.088,.143),vertical);
  float sunset=smoothstep(-.006,.3,ray.y);
  vec3 west=mix(vec3(.89,.302,.22),vec3(.22,.21,.52),sunset);
@@ -283,6 +292,9 @@ void main(){
  evening*=1.-.33*step(.72,seed)*step(.74,tenant);
  evening=mix(evening,evening*vec3(.84,1.04,.96),second);
  evening=mix(evening,skyline*vec3(.41,.56,.76)*(.48+.41*seed),.54*band*(1.-spandrel*.52));
+ evening*=mix(vec3(.679,.973,.998),vec3(1.),max(finned,low));
+ evening+=finned*band*twilight*mix(vec3(.238,.096,.086),vec3(.088,.127,.28),sunset)*(.73+.42*seed)*(1.-second);
+ evening+=second*vec3(.016,.009,.006)*(.35+seed)*(.32+.68*band);
  evening+=offices*mix(vec3(1.,.86,.69),vec3(.87,.975,1.06),tenant);
  evening*=1.-.28*seam;
  evening+=vec3(.14,.083,.038)*low*pow(f.y,5.)*(.13+occupied);

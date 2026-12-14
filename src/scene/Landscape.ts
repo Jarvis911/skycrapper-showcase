@@ -7,6 +7,7 @@ export const twilight = { value: 0 }
 // its own root pixel. At high viewing angles tip the crown towards the eye.
 export function grove() {
   return new T.ShaderMaterial({
+    side: T.DoubleSide,
     uniforms: { atlas: { value: maps.grove }, night: twilight },
     vertexShader: `
   varying vec2 coord; varying vec3 tint; varying float depth;
@@ -35,9 +36,10 @@ export function grove() {
    varying vec2 coord; varying vec3 tint; varying float depth;
    void main(){
     vec4 leaf=texture2D(atlas,coord);
-    if(leaf.a<.125)discard;
+    if(leaf.a<.105)discard;
     vec3 color=max(leaf.rgb,vec3(.037,.059,.021))*tint*vec3(.92,1.17,.75)*(1.25-night*.55);
-    color=mix(color,mix(vec3(.44,.55,.70),vec3(.14,.14,.21),night),1.-exp(-depth*depth*.00000027));
+    color*=1.-.34*smoothstep(.09,.67,night);
+    color=mix(color,mix(vec3(.26,.37,.48),vec3(.069,.066,.1),night),1.-exp(-depth*depth*.000000088));
     gl_FragColor=vec4(color,1.);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
@@ -58,9 +60,10 @@ export function siteMaterial(k: string) {
     #include <begin_vertex>
     sitePos=(modelMatrix*instanceMatrix*vec4(position,1.)).xyz;`,
       )
+    shader.uniforms.ambientNight = twilight
     shader.uniforms.soil = { value: maps.earth }
     shader.fragmentShader =
-      'varying vec3 sitePos; uniform sampler2D soil;\n' +
+      'varying vec3 sitePos; uniform sampler2D soil; uniform float ambientNight;\n' +
       shader.fragmentShader.replace(
         '#include <map_fragment>',
         field
@@ -75,11 +78,12 @@ export function siteMaterial(k: string) {
             ? `
      vec2 p=sitePos.xz;
      float variation=texture2D(soil,p*.025).r;
-     diffuseColor.rgb*=texture2D(map,p*.11).rgb*(1.13+variation*1.27);`
+     vec3 balance=mix(vec3(3.36,2.98,2.79),vec3(2.15,1.45,1.25),ambientNight);
+     diffuseColor.rgb*=texture2D(map,p*.11).rgb*(1.13+variation*1.27)*balance;`
             : `
      vec3 tile=texture2D(map,sitePos.xz*.29).rgb;
      float grey=dot(tile,vec3(.299,.587,.114));
-     diffuseColor.rgb*=mix(tile,vec3(grey),.91)*3.1;`,
+     diffuseColor.rgb*=mix(tile,vec3(grey),.91)*mix(6.4,4.1,ambientNight);`,
       )
   }
   m.userData.groundShader = m.onBeforeCompile

@@ -1,5 +1,5 @@
 import { pickBuilding } from './selection'
-import { frames, framing, frameFor } from './framing'
+import { frames, framing, frameFor, horizontalScale, lensShift } from './framing'
 import { shopFront, shopZ, shopPoint, hallTop, mettTop } from '../scene/Footprints'
 import { useEffect, useRef, useState } from 'react'
 import { useThree, useFrame } from '@react-three/fiber'
@@ -90,7 +90,7 @@ export function CameraRig({ view: v, patch }: { view: View; patch: Patch }) {
   useEffect(() => {
     camera.fov = walk ? lens.current : city ? 55 : 36
     camera.near = walk ? 0.035 : 0.55
-    camera.far = 3200
+    camera.far = city ? 5350 : 3200
     camera.clearViewOffset()
     const panelOffset = !walk && size.width > 800 && v.panel ? Math.min(186, size.width * 0.134) : 0
     if (photo && frame) {
@@ -102,11 +102,13 @@ export function CameraRig({ view: v, patch }: { view: View; patch: Patch }) {
       camera.setViewOffset(
         size.width,
         size.height,
-        offset + panelOffset,
+        offset + panelOffset - lensShift(frame) * scale,
         (photo.height / 2 - horizon) * scale,
         size.width,
         size.height,
       )
+      // Adjust for the independent horizontal scale of edited verticals.
+      camera.aspect /= horizontalScale(frame)
     } else if (panelOffset)
       camera.setViewOffset(size.width, size.height, panelOffset, 0, size.width, size.height)
     camera.updateProjectionMatrix()
@@ -303,7 +305,7 @@ export function CameraRig({ view: v, patch }: { view: View; patch: Patch }) {
       if (d === 'reset') patch({ serial: Date.now() })
       else if (d === 'interact') active.current()
       else if (typeof d === 'number' && orbit.current) {
-        goal.current = T.MathUtils.clamp(orbit.current.getDistance() * d, city ? 40 : 7, city ? 680 : 230)
+        goal.current = T.MathUtils.clamp(orbit.current.getDistance() * d, city ? 40 : 7, city ? 1120 : 230)
       } else if (Array.isArray(d)) touch.current = d
     }
     function wheel() {

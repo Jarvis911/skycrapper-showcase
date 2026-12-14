@@ -5,8 +5,8 @@ export function cityMaterial(k: string) {
   const n = Number(k.at(-1)),
     night = k.includes('night')
   const r = random(312 + n * 937)
-  const rows = [8, 19, 4, 19, 5][n],
-    cols = [12, 16, 20, 14, 4][n]
+  const rows = [8, 23, 4, 22, 5][n],
+    cols = [12, 21, 20, 9, 4][n]
   const retail = n === 2 || n === 4
   const map = paint(1024, 1024, (ctx) => {
     const w = 1024 / cols,

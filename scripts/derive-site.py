@@ -7,6 +7,7 @@ https://www.openstreetmap.org/copyright
 """
 
 from pathlib import Path
+import sys
 from math import atan, degrees, hypot, pi, sinh
 import json
 from urllib.request import urlopen
@@ -34,7 +35,7 @@ def fetch(folder):
 
 
 def tiles(folder):
-    for fn in sorted(folder.glob("*.pbf")):
+    for fn in sorted(folder.glob("1304[789]-769[789].pbf")):
         i, j = map(int, fn.stem.split("-"))
 
         def pos(x, y):
@@ -71,8 +72,9 @@ def flat(s):
 
 
 with TemporaryDirectory() as directory:
-    folder = Path(directory)
-    fetch(folder)
+    folder = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(directory)
+    if len(sys.argv) == 1:
+        fetch(folder)
     data = list(tiles(folder))
 
 region = g.box(-2250, -2250, 2250, 2250)
@@ -136,7 +138,12 @@ for k, t, s in data:
         for q in flat(s.buffer(0)):
             x, z = q.centroid.coords[0]
             d = hypot(x, z)
-            if (abs(x) < 165 and -205 < z < 200) or d > 2170 or t.get("hide_3d") or (abs(x-82)<42 and abs(z+305)<42):
+            if (
+                (abs(x) < 165 and -205 < z < 200)
+                or d > 2170
+                or t.get("hide_3d")
+                or (abs(x - 82) < 42 and abs(z + 305) < 42)
+            ):
                 continue
             h = int(t.get("render_height", 0))
             if h > 145 and (
@@ -173,37 +180,70 @@ for h in sorted(set(h for h, p in sites)):
             buildings.append([h, *outline])
 # Architectural heights from the CTBUH Ho Chi Minh City register.
 # Match by containment, never by list position or the nearest tower.
-shapes=[g.Polygon(list(zip(row[1::2], row[2::2]))) for row in buildings]
-towers=json.loads(OUTPUT.with_name("tower-heights.json").read_text())
-flat_shapes = [g.Polygon(list(zip(row[::2],row[1::2]))) for row in footprints]
+shapes = [g.Polygon(list(zip(row[1::2], row[2::2]))) for row in buildings]
+towers = json.loads(OUTPUT.with_name("tower-heights.json").read_text())
+flat_shapes = [g.Polygon(list(zip(row[::2], row[1::2]))) for row in footprints]
 adopted = set()
-registered=[]
+registered = []
 for tower in towers:
-    point=g.Point(xyz(tower["lon"],tower["lat"]))
-    candidates=[i for i,q in enumerate(shapes) if buildings[i][0]>50 and q.contains(point)]
+    point = g.Point(xyz(tower["lon"], tower["lat"]))
+    candidates = [
+        i for i, q in enumerate(shapes) if buildings[i][0] > 50 and q.contains(point)
+    ]
     if tower.get("direct"):
         # No usable tile height. Exclude merged complexes and locations with
         # competing outlines. Only use documented, completed towers.
-        matches = [i for i,q in enumerate(flat_shapes) if q.contains(point)]
-        if len(matches)!=1 or any(q.contains(point) for q in shapes):
+        matches = [i for i, q in enumerate(flat_shapes) if q.contains(point)]
+        if len(matches) != 1 or any(q.contains(point) for q in shapes):
             raise ValueError(tower["name"])
-        i=matches[0]
-        if i in adopted or flat_shapes[i].area>2500 or point.distance(flat_shapes[i].centroid)>=20:
+        i = matches[0]
+        if (
+            i in adopted
+            or flat_shapes[i].area > 2500
+            or point.distance(flat_shapes[i].centroid) >= 20
+        ):
             raise ValueError(tower["name"])
         adopted.add(i)
-        registered.append([tower["id"],len(buildings)])
-        buildings.append([tower["height"],*footprints[i]])
+        registered.append([tower["id"], len(buildings)])
+        buildings.append([tower["height"], *footprints[i]])
         continue
-    if len(candidates)!=1:
+    if len(candidates) != 1:
         continue
-    i=candidates[0]
-    if point.distance(shapes[i].centroid)>=24 or abs(buildings[i][0]/tower["height"]-1)>=0.25:
+    i = candidates[0]
+    if (
+        point.distance(shapes[i].centroid) >= 24
+        or abs(buildings[i][0] / tower["height"] - 1) >= 0.25
+    ):
         continue
-    buildings[i][0]=tower["height"]
-    registered.append([tower["id"],i])
+    buildings[i][0] = tower["height"]
+    registered.append([tower["id"], i])
+# Three District 4 ways use a decimal comma in building:levels. A tile
+# elevation of 275 m on a 7,5-level bank is a parsing artefact. Address
+# the geometries by containment and retain source and display values.
+adjustments = []
+for wid, x, z, levels, old in (
+    (682692496, 47, -1614, "5,5", 202),
+    (683697190, -10, -1610, "7,5", 275),
+    (683697158, 19, -1569, "2,5", 33),
+):
+    match = [
+        i
+        for i, s in enumerate(shapes)
+        if s.contains(g.Point(x, z)) and buildings[i][0] == old
+    ]
+    if len(match) != 1:
+        raise ValueError("Recheck source way " + str(wid))
+    i = match[0]
+    assert not any(k == i for _, k in registered)
+    projected = round(float(levels.replace(",", ".")) * 3.66, 2)
+    buildings[i][0] = projected
+    adjustments.append(
+        dict(way=wid, index=i, levels=levels, tile=old, estimate=projected)
+    )
 doc = {
+    "adjustments": adjustments,
     "registered": registered,
-    "footprints": [p for i,p in enumerate(footprints) if i not in adopted],
+    "footprints": [p for i, p in enumerate(footprints) if i not in adopted],
     "land": land,
     "green": green,
     "roads": roads,

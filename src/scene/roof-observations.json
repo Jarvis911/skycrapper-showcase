@@ -1,0 +1,89 @@
+{
+  "1347034687": {
+    "vertex": 2,
+    "observations": [
+      {
+        "camera": "diagonal",
+        "u": 405,
+        "v": 389,
+        "du": 8.83,
+        "height": 93.62
+      },
+      {
+        "camera": "front",
+        "u": 69,
+        "v": 379,
+        "du": 13.76,
+        "height": 99.64
+      }
+    ],
+    "height": 97
+  },
+  "1347034688": {
+    "vertex": 3,
+    "observations": [
+      {
+        "camera": "tower",
+        "u": 49,
+        "v": 294,
+        "du": 1.8,
+        "height": 95.72
+      },
+      {
+        "camera": "front",
+        "u": 282,
+        "v": 361,
+        "du": 29.49,
+        "height": 98.33
+      }
+    ],
+    "height": 97
+  },
+  "1518796656": {
+    "vertex": 10,
+    "observations": [
+      {
+        "camera": "tower",
+        "u": 954,
+        "v": 412,
+        "du": -6.71,
+        "height": 94.77
+      },
+      {
+        "camera": "corner",
+        "u": 1183,
+        "v": 140,
+        "du": 0.64,
+        "height": 93.09
+      }
+    ],
+    "height": 94
+  },
+  "1159237480": {
+    "vertex": 31,
+    "observations": [
+      {
+        "camera": "tower",
+        "u": 449,
+        "v": 548,
+        "du": -0.74,
+        "height": 46.63
+      },
+      {
+        "camera": "corner",
+        "u": 475,
+        "v": 365,
+        "du": 4.81,
+        "height": 49.32
+      },
+      {
+        "camera": "elevation",
+        "u": 161,
+        "v": 2,
+        "du": -4.66,
+        "height": 48.96
+      }
+    ],
+    "height": 49
+  }
+}

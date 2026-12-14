@@ -1,3 +1,4 @@
+import { gantry, signalHeads } from './RoadSigns'
 import { type Draw } from './kit'
 import calibration from './photography.json'
 import observation from './frontage.json'
@@ -82,48 +83,24 @@ export function frontage(b: Draw) {
   }
   // Sight lines along the crossing show three raised divider islands.
   for (const x of [-55, -66.4, -78.8]) {
-    b.box(x, 0.084, -13.2, 1.64, 0.168, 16.7, '#968e83', 'pavers')
-    b.cyl(x, 0.086, -21.55, 0.82, 0.17, '#968e83')
-    b.box(x, 0.18, -13.2, 1.38, 0.16, 16.7, '#474e30', 'leaf')
-    b.cyl(x, 1.52, -20.8, 0.057, 3.0, '#909396', 'metal')
-    b.shape('tube', [x, 2.8, -20.8], [0.65, 0.083, 0.65], '#224c89', 'matte', [Math.PI / 2, 0, 0])
+    b.box(x, 0.084, -11.2, 1.64, 0.168, 15.77, '#968e83', 'pavers')
+    b.cyl(x, 0.086, -19.08, 0.82, 0.17, '#968e83')
+    b.box(x, 0.18, -11.2, 1.38, 0.16, 15.77, '#474e30', 'leaf')
+    if (x !== -55) b.cyl(x, 1.52, -18.7, 0.057, 3, '#909396', 'metal')
   }
-  // Narrow sign gantry and direction boards visible from the tower corner.
-  for (const z of [-56.8, -29.2]) b.cyl(-33.4, 3.68, z, 0.113, 7.36, '#969c9e', 'metal')
-  for (const dy of [6.93, 7.36]) b.beam([-33.4, dy, -56.8], [-33.4, dy, -29.2], 0.073, '#a3a5a1')
-  for (let j = 0; j < 27; j++)
-    b.beam([-33.4, 6.93, -56.75 + j], [-33.4, 7.36, -55.75 + j], 0.036, '#a1a19a')
-  for (const z of [-51.5, -47.8, -41.9, -38.4, -34.95]) {
-    b.box(-33.4, 7.13, z, 0.15, 1.08, 2.9, '#e3e5d8')
-    b.box(-33.4, 7.13, z, 0.19, 0.98, 2.8, '#166494')
-  }
-  // The two direction arrows on the pavement repeat across the lanes.
-  for (const x of [-60.2, -63.52, -72.6, -75.9]) {
-    const z = x < -70 ? -74 : -12
-    const dir = x < -70 ? 1 : -1
-    b.box(x, 0.046, z, 0.21, 0.015, 3.24, '#d7d5cc')
-    for (const sign of [-1, 1])
-      b.box(
-        x + 0.36 * sign,
-        0.046,
-        z + dir * 1.06,
-        0.22,
-        0.015,
-        1.44,
-        '#d7d5cc',
-        'matte',
-        false,
-        -dir * sign * 0.56,
-      )
-  }
+  gantry(b)
   // Stop lines, paired pedestrian crossings and median signal masts.
   b.box(-66.81, 0.016, -42.7, 43, 0.024, 34, '#e2e3e4', 'asphalt')
-  for (const z of [-61, -24]) {
-    for (let i = 0; i < 32; i++) b.box(-86.1 + 1.26 * i, 0.055, z, 0.56, 0.016, 3.8, '#e4e0d5')
-  }
-  for (const x of [-90, -41]) {
-    for (let i = 0; i < 20; i++) b.box(x, 0.064, -54.7 + i * 1.25, 3.65, 0.016, 0.55, '#e4e0d5')
-  }
+  // West, north and south crossings use the OSM lines in Waterfront.
+  // The fourth crossing appears in the dusk photograph just beyond the gantry.
+  for (let i = 0; i < 20; i++) b.box(-41, 0.075, -54.7 + i * 1.25, 3.65, 0.016, 0.55, '#dedacd')
+  for (const [x, z, w] of [
+    [-60.3, -18.74, 9.6],
+    [-72.7, -66.04, 9.5],
+    [-84.5, -65.8, 6.32],
+    [-50, -18.6, 6.4],
+  ])
+    b.box(x, 0.088, z, w, 0.015, 0.32, '#e0ddd0')
   for (const [x, z, s] of [
     [-55, -22, -1],
     [-79, -64, 1],
@@ -131,9 +108,10 @@ export function frontage(b: Draw) {
     b.cyl(x, 3.56, z, 0.14, 7.12, '#8e9691', 'metal')
     b.beam([x, 6.8, z], [x + 13.6 * s, 6.8, z], 0.088, '#999a8d')
     for (const j of [1.1, 5.6, 10.1, 13.3]) {
-      b.box(x + j * s, 6.41, z, 0.38, 1.09, 0.39, '#202626')
+      signalHeads(b, x + j * s, z, s)
     }
   }
+  shades(b)
   // Planter parapets visible on the level-five terrace.
   for (const [x, z, u, v] of [
     [-38.84, -18.92, -39.68, 16.59],
@@ -146,8 +124,9 @@ export function frontage(b: Draw) {
   }
   for (const [x, z] of [
     [-36, -17],
-    [-36, -7],
+    [-36, -4],
     [-36, 1],
+    [-36, 7],
     [-12, -22],
     [-4, -22],
     [9, -22],
@@ -155,4 +134,69 @@ export function frontage(b: Draw) {
     [-41, 60],
   ])
     tree(b, x, 19.5, z, 3.43, false)
+}
+
+// Folded white shades over the two podiums. Visible in both Maison Office
+// facade images and in the 2024 view from the intersection. Dimensions
+// are scaled to the corresponding podium edge, not to a drawing.
+function shades(b: Draw) {
+  for (const [x, z, w, d, a] of [
+    [-35.95, -11.29, 9.15, 4.26, -1.548],
+    [-40.98, 74.43, 10.32, 5.41, -1.451],
+  ]) {
+    b.at(x, 19, z, a, () => {
+      const cloth = '#eee9dc',
+        frame = '#c8c5bf'
+      for (const s of [-1, 1]) {
+        b.shape(
+          'box',
+          [s * w * 0.25, 2.922, 0],
+          [Math.hypot(w * 0.5, 0.246) + 0.02, 0.115, d],
+          cloth,
+          'matte',
+          [0, 0, s * 0.052],
+        )
+        for (const t of [-1, 1]) {
+          b.beam(
+            [s * (0.5 * w - 0.57), 0.02, t * (d / 2 - 0.16)],
+            [s * (0.5 * w - 0.12), 2.99, t * (d / 2 - 0.11)],
+            0.055,
+            frame,
+          )
+          b.beam(
+            [s * (0.5 * w - 0.57), 0.02, t * (d / 2 - 0.16)],
+            [s * w * 0.28, 2.88, t * (d / 2 - 0.11)],
+            0.044,
+            frame,
+          )
+        }
+        b.box(s * (w / 2 - 0.1), 3.016, 0, 0.137, 0.157, d + 0.07, frame)
+        b.box(0, 2.769, s * d * 0.46, 0.117, 0.11, 0.25, frame)
+      }
+      b.box(0, 2.741, 0, 0.118, 0.103, d, frame)
+    })
+  }
+  // Small white enclosure at the opposite end of the Hallmark terrace.
+  b.box(-35.87, 20.52, 12.96, 3.64, 3.04, 3.73, '#dbd9ce')
+  b.box(-35.87, 22.09, 12.96, 3.83, 0.19, 3.96, '#e7e6de')
+  b.box(-37.73, 20.34, 13.15, 0.093, 2.46, 1.28, '#343b3f')
+  // Narrow vertical blades on two sections of the deck balustrade.
+  for (const [x, z, u, v] of [
+    [-26.5, -24.73, 7.3, -24.64],
+    [-45.61, 67.9, -43.79, 52.9],
+  ]) {
+    const n = Math.round(Math.hypot(x - u, z - v) / 0.56)
+    for (let i = 0; i <= n; i++)
+      b.box(x + ((u - x) * i) / n, 20.21, z + ((v - z) * i) / n, 0.129, 2.36, 0.192, '#afada2')
+  }
+  // The coffee-shop name on the Galleria ground floor is readable on R12.
+  // OSM node 10780370911 lies inside the podium at [68.98, -12.83].
+  b.at(71.48, 0, -16.46, Math.PI - 0.008, () => {
+    b.box(0, 3.521, 0.842, 10.68, 0.462, 1.426, '#442d26')
+    b.sign('HIGHLANDS COFFEE', 0, 3.77, 1.57, 7.66, 0.743, 'transparent', '#fff5da')
+    for (let i = 0; i <= 7; i++) b.box(-5 + i * 1.426, 1.81, 0.535, 0.093, 3.57, 0.133, '#313333', 'metal')
+    b.box(0, 1.762, 0.422, 10.083, 3.24, 0.041, '#233133', 'shiny')
+    b.box(0, 0.362, 1.15, 10.2, 0.675, 0.998, '#6b5d52')
+    b.box(0, 0.778, 1.15, 10.1, 0.356, 0.858, '#455c2c', 'leaf')
+  })
 }

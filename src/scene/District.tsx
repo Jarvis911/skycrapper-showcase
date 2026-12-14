@@ -1,3 +1,10 @@
+import secondary from './district-plan.json'
+import { district } from './Skyline'
+import skyline from './skyline.json'
+import coverData from './cover.json'
+import samples from './facade-samples.json'
+import { skies, atmosphere } from './Atmosphere'
+import shore from './waterfront.json'
 import { useMemo } from 'react'
 import * as T from 'three'
 import { maps } from './Atmosphere'
@@ -24,29 +31,29 @@ function ground() {
         c.closePath()
       }
     }
-    // Cut the river, canals and lake out of the ground. All water is shaded by
-    // one animated surface below it, including the two bends of the Sài Gòn.
-    c.beginPath()
-    for (const area of site.land)
-      for (const ring of area) {
-        path(ring)
-        c.closePath()
-      }
-    c.strokeStyle = '#a9a287'
-    c.lineWidth = 4
-    c.stroke()
-    c.clip('evenodd')
-    c.fillStyle = '#656d40'
+    c.fillStyle = '#636646'
     c.fillRect(-2250, -2250, 4500, 4500)
-    c.fillStyle = '#78756e'
-    c.beginPath()
-    path([480, -1700, 2100, -2000, 2200, 1600, 740, 1200, 415, 280])
-    c.fill()
+    const cover = (rings: number[][], color: string) => {
+      for (const poly of rings) {
+        parcel([poly])
+        c.fillStyle = color
+        c.fill()
+      }
+    }
+    cover(skyline.cover.urban, '#77746b')
     for (const zone of site.green) {
       parcel(zone)
       c.fillStyle = r() < 0.37 ? '#677d42' : '#648052'
       c.fill('evenodd')
     }
+    cover(skyline.cover.forest, '#304a2c')
+    cover(skyline.cover.scrub, '#405734')
+    cover(skyline.cover.shrubbery, '#405734')
+    cover(skyline.cover.wetland, '#344c33')
+    cover(skyline.cover.flowerbed, '#6e8041')
+    cover(skyline.cover.pond, '#304751')
+    cover(skyline.cover.lake, '#274751')
+    cover(skyline.cover.swimming_pool, '#448b8c')
     const surface: Record<string, string> = {
       grass: '#506939',
       garden: '#62733f',
@@ -56,8 +63,55 @@ function ground() {
       recreation_ground: '#566737',
       fairground: '#a3937d',
       construction: '#79725e',
+      greenfield: '#596a43',
+      heath: '#455139',
+      forest: '#283d26',
       reedbed: '#294935',
       pond: '#142535',
+    }
+    const plots: Record<string, string> = {
+      residential: '#8e877e',
+      commercial: '#84817c',
+      industrial: '#7a7972',
+      school: '#a09279',
+      sports_centre: '#847a64',
+      garden: '#476339',
+      park: '#385432',
+      grass: '#597446',
+      pitch: '#518050',
+      playground: '#ab8666',
+      swimming_pool: '#59b1b5',
+      parking: '#62605b',
+      flowerbed: '#527042',
+      scrub: '#364f34',
+      fountain: '#567f9d',
+      construction: '#918271',
+      square: '#b6b1a1',
+      brownfield: '#716855',
+    }
+    const areas = Object.values(secondary.surfaces)
+    for (const large of [true, false])
+      for (const { kind, ring } of areas) {
+        if (
+          large !==
+          ['residential', 'commercial', 'industrial', 'school', 'sports_centre', 'park'].includes(kind)
+        )
+          continue
+        parcel([ring])
+        c.fillStyle = plots[kind]
+        c.fill()
+        if (kind === 'pitch' || kind === 'swimming_pool') {
+          c.strokeStyle = '#dfdfcd'
+          c.lineWidth = kind === 'pitch' ? 0.52 : 1.4
+          c.stroke()
+        }
+      }
+    for (const area of Object.values(shore.vegetation)) {
+      c.beginPath()
+      path(area.ring.flat())
+      c.closePath()
+      c.fillStyle = surface[area.kind]
+      c.fill()
     }
     for (const wet of [false, true])
       for (const area of local.areas) {
@@ -67,20 +121,59 @@ function ground() {
         c.closePath()
         c.fillStyle = surface[area.kind]
         c.fill()
-        if (wet) {
-          c.strokeStyle = '#394a29'
-          c.lineWidth = 2.45
-          c.stroke()
-        }
       }
-    for (let i = 0; i < 34500; i++) {
-      c.fillStyle = ['#31492316', '#d0c48917', '#41473d15', '#b3a4761a'][i % 4]
-      c.beginPath()
-      c.arc(r() * 3300 - 1650, r() * 3300 - 1650, r() * 15, 0, 2 * pi)
+    // Tile-scale tonal variation. Batch each pigment into short paths so
+    // software canvas implementations don't rasterise a city mask 34,500 times.
+    for (const pigment of ['#31492316', '#d0c48917', '#41473d15', '#b3a4761a']) {
+      c.fillStyle = pigment
+      for (let n = 0; n < 8625; n += 192) {
+        c.beginPath()
+        for (let i = n; i < Math.min(n + 192, 8625); i++) {
+          const x = r() * 3300 - 1650,
+            z = r() * 3300 - 1650,
+            radius = r() * 15
+          c.moveTo(x + radius, z)
+          c.arc(x, z, radius, 0, 2 * pi)
+        }
+        c.fill()
+      }
+    }
+    // One reusable soft contact patch for all canopy observations.
+    const stamp = document.createElement('canvas')
+    stamp.width = stamp.height = 48
+    const ctx = stamp.getContext('2d')!
+    const shade = ctx.createRadialGradient(24, 24, 0, 24, 24, 24)
+    shade.addColorStop(0, '#101d0cec')
+    shade.addColorStop(0.56, '#182b13a3')
+    shade.addColorStop(1, '#182b1300')
+    ctx.fillStyle = shade
+    ctx.fillRect(0, 0, 48, 48)
+    for (const [x, z, d] of coverData.patches) {
+      const w = Math.abs(d) * 0.86
+      c.drawImage(stamp, x - w, z - w, 2 * w, 2 * w)
+    }
+    for (const basin of coverData.basins) {
+      parcel([basin.flat()])
+      c.lineWidth = 2.94
+      c.strokeStyle = '#193526'
+      c.stroke()
+      c.fillStyle = '#19353f'
       c.fill()
     }
+    // Google Open Buildings v3. Keep the detections at grade, visually
+    // distinct from OSM, with confidence retained in the first field.
+    for (const row of Object.values(secondary.detected)) {
+      c.beginPath()
+      path(row, 1)
+      c.closePath()
+      c.fillStyle = '#858e8d'
+      c.fill()
+      c.lineWidth = 0.94
+      c.strokeStyle = '#535e62'
+      c.stroke()
+    }
     // Unqualified footprints have no vertical extrusion.
-    for (const outline of site.footprints) {
+    for (const outline of [...site.footprints, ...Object.values(secondary.flat)]) {
       c.beginPath()
       path(outline)
       c.closePath()
@@ -101,14 +194,17 @@ function ground() {
       c.stroke()
     }
     for (const curb of [true, false])
-      for (const row of site.roads) {
+      for (const row of [...site.roads, ...Object.values(secondary.paths)]) {
         c.beginPath()
         path(row, 1)
-        c.lineWidth = row[0] + (curb ? 4 : 0)
-        c.strokeStyle = curb ? '#bbb7ab' : row[0] < 4 ? '#c8bdab' : '#505457'
+        c.lineWidth = row[0] + (curb ? (row[0] < 4 ? 0.6 : 2.05) : 0)
+        c.strokeStyle = curb ? '#918e80' : row[0] < 4 ? '#aba699' : '#4c5051'
         c.stroke()
       }
-    for (const row of site.buildings) {
+    for (const row of [
+      ...site.buildings,
+      ...Object.values(secondary.extra).map((w) => [0, ...w.outline]),
+    ]) {
       c.beginPath()
       path(row, 1)
       c.closePath()
@@ -118,184 +214,209 @@ function ground() {
       c.lineWidth = 6
       c.stroke()
     }
+    // Punch out all river/canal/lake voids once, after rasterising the
+    // streets. Inner rings in the land polygons are islands or water.
+    c.beginPath()
+    for (const area of site.land)
+      for (const ring of area) {
+        path(ring)
+        c.closePath()
+      }
+    c.strokeStyle = '#786e58'
+    c.lineWidth = 1.4
+    c.stroke()
+    c.globalCompositeOperation = 'destination-in'
+    c.fillStyle = '#fff'
+    c.fill('evenodd')
+    c.globalCompositeOperation = 'source-over'
   })
 }
 
-type Point = [number, number]
-const circle = (x: number, z: number, w: number, d: number, angle: number, count = 32): Point[] =>
-  Array.from({ length: count }, (_, i) => {
-    const u = Math.cos((i * pi * 2) / count) * w,
-      v = Math.sin((i * pi * 2) / count) * d
-    return [x + u * Math.cos(angle) - v * Math.sin(angle), z + v * Math.cos(angle) + u * Math.sin(angle)]
-  })
-const block = (x: number, z: number, w: number, d: number, angle = 0, bevel = 0): Point[] => {
-  const a = w / 2,
-    b = d / 2,
-    l = bevel
-  const corners = l
-    ? [
-        [a - l, b],
-        [-a + l, b],
-        [-a, b - l],
-        [-a, -b + l],
-        [-a + l, -b],
-        [a - l, -b],
-        [a, -b + l],
-        [a, b - l],
-      ]
-    : [
-        [a, b],
-        [-a, b],
-        [-a, -b],
-        [a, -b],
-      ]
-  return corners.map(([u, v]) => [
-    x + u * Math.cos(angle) - v * Math.sin(angle),
-    z + v * Math.cos(angle) + u * Math.sin(angle),
-  ])
-}
-// One mesh for the whole distant district. The UV axis measures actual
-// facade length, so no window is stretched to fill the bounding rectangle.
-function district() {
-  const pos: number[] = [],
-    uv: number[] = [],
-    style: number[] = [],
-    index: number[] = []
-  function rise(base: Point[], y: number, top: number, kind: number, seed: number, end = base) {
-    let run = 0
-    for (let i = 0; i < base.length; i++) {
-      const j = (i + 1) % base.length
-      const [x, z] = base[i],
-        [a, b] = base[j],
-        [u, v] = end[i],
-        [s, t] = end[j]
-      const len = Math.hypot(x - a, z - b)
-      if (len < 0.01) continue
-      const start = pos.length / 3
-      pos.push(x, y, z, a, y, b, s, top, t, u, top, v)
-      uv.push(run, y, run + len, y, run + len, top, run, top)
-      run += len
-      for (let k = 0; k < 4; k++) style.push(kind, seed, top)
-      index.push(start, start + 1, start + 2, start, start + 2, start + 3)
-    }
-    const start = pos.length / 3
-    for (const [x, z] of end) {
-      pos.push(x, top, z)
-      uv.push(x, z)
-      style.push(-1, seed, top)
-    }
-    for (const [a, b, c] of T.ShapeUtils.triangulateShape(
-      end.map(([x, z]) => new T.Vector2(x, z)),
-      [],
-    ))
-      index.push(start + a, start + b, start + c)
-  }
-  const r = random(78)
-  for (const [h, ...xy] of site.buildings) {
-    const footprint: Point[] = []
-    for (let i = 0; i < xy.length; i += 2) footprint.push([xy[i], xy[i + 1]])
-    const seed = r()
-    const kind = h < 26 ? 0 : h > 100 && seed > 0.4 ? 2 : 1
-    rise(footprint, -0.22, h, kind, seed)
-  }
-  // Bitexco. A narrow lotus bud with an offset, projecting circular helipad.
-  const bud = (t: number) =>
-    circle(
-      580 + 9 * t,
-      -1106,
-      13 + 10 * Math.sin(pi * t) - 6 * t ** 6,
-      19 + 11 * Math.sin(pi * t) - 10 * t ** 6,
-      0.59,
-    )
-  for (let i = 0; i < 20; i++) rise(bud(i / 20), i * 13.125, (i + 1) * 13.125, 3, 0.72, bud((i + 1) / 20))
-  rise(circle(566, -1096, 11, 11, 0), 182, 190.38, 4, 0.7, circle(561, -1094, 19, 19, 0))
-  rise(circle(561, -1094, 20, 20, 0), 190.38, 191.38, 4, 0.7)
-  // The Marina IFC tower has two tall glazed planes continuing past the roof.
-  rise(block(797, 85, 39, 53, 0.25, 5), 0, 226, 2, 0.35)
-  for (const side of [-1, 1]) rise(block(797 + side * 15, 85 + side * 4, 8, 55, 0.25, 1), 0, 240, 5, 0.37)
-  rise(block(797, 85, 25, 40, 0.25, 4), 226, 235, 3, 0.22)
-  // Landmark 81. Sky terraces step down from the central spire.
-  for (let i = -1; i <= 1; i++)
-    for (let j = -1; j <= 1; j++) {
-      const h = [
-        [214, 315, 251],
-        [357, 396.8, 330],
-        [174, 270, 202],
-      ][i + 1][j + 1]
-      rise(block(168 + i * 19, 2050 + j * 19, 19.2, 19.2, 0, 1), 0, h, 5, 0.81 + 0.02 * i + 0.03 * j)
-    }
-  rise(block(168, 2050, 12, 12), 396.8, 430, 5, 0.82)
-  rise(block(168, 2050, 6, 6), 430, 461.2, 5, 0.9)
-  const geo = new T.BufferGeometry()
-  geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3))
-  geo.setAttribute('uv', new T.Float32BufferAttribute(uv, 2))
-  geo.setAttribute('style', new T.Float32BufferAttribute(style, 3))
-  geo.setIndex(index)
-  geo.computeVertexNormals()
-  return geo
-}
 const vertex = `
-attribute vec3 style; varying vec3 spec; varying vec2 p; varying vec3 n; varying vec3 world;
-void main(){spec=style;p=uv;n=normal;world=position;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}`
+attribute vec2 edgeDistance; varying vec2 ends; attribute vec4 facade; varying vec4 finish; attribute vec3 style; varying vec3 spec; varying vec2 p; varying vec3 n; varying vec3 world;
+void main(){ends=edgeDistance;finish=facade;spec=style;p=uv;n=normal;world=position;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}`
 const fragment = `
+${atmosphere}
+varying vec4 finish; varying vec2 ends;
 varying vec3 spec; varying vec2 p; varying vec3 n; varying vec3 world;
-uniform float night; uniform vec3 airColor;
+uniform float night,blue; uniform vec3 airColor;
+uniform vec3 twilightPearl,twilightMarina,twilightLandmark;
 float hash(vec2 x){vec3 q=fract(vec3(x.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
+float band(float u,float a,float b,float w){
+ float t=max(.0001,w);
+ float v=clamp((u-a)/t+.5,0.,1.)-clamp((u-b)/t+.5,0.,1.);
+ return mix(v,b-a,smoothstep(.35,1.,w));
+}
 void main(){
+ float end=min(ends.x,ends.y);
+ float span=ends.x+ends.y;
  float seed=spec.y;
- float kind=spec.x;
+ float kind=floor(spec.x+.5);
  vec3 normal=normalize(n);
  vec3 dir=normalize(cameraPosition-world);
  normal*=dot(dir,normal)<0.?-1.:1.;
- vec2 tile=p/vec2(kind>1.5?2.33:3.8,kind>1.5?4.1:3.35);
- vec2 f=fract(tile);vec2 aa=smoothstep(vec2(.18),vec2(.86),fwidth(tile));
+ bool aqua=kind==9.,river=kind==10.,sunwah=kind==11.;
+ bool homes=kind==6.||aqua||sunwah||river;
+ bool landmark=kind==5.||kind==8.;
+ vec2 tile=p/vec2(homes?(aqua?3.02:3.48):(kind>1.5?1.68:3.67),finish.w);
+ vec2 f=fract(tile), footprint=abs(fwidth(tile));
+ float fade=smoothstep(.40,1.13,max(footprint.x,footprint.y));
  float pick=hash(floor(tile)+seed*124.);
  float row=hash(vec2(floor(tile.y),seed*97.));
- float sun=.32+.68*max(0.,dot(normal,normalize(vec3(-.71,.54,.31))));
- vec3 stone=mix(vec3(.34,.315,.261),vec3(.68,.68,.65),seed)*sun;
- vec3 glass=mix(vec3(.012,.049,.083),vec3(.24,.35,.45),.11+.64*abs(normal.z)+.16*row+.09*pick);
- glass*=mix(vec3(.85,1.,1.),vec3(1.34,1.12,.88),seed);
- float glazing=step(.13,f.x)*step(.27,f.y)*step(f.y,.89);
- if(kind>1.5)glazing=step(.038,f.x)*step(.06,f.y);
- glazing=mix(glazing,kind>1.5?.91:.54,max(aa.x,aa.y));
+ float suite=hash(vec2(floor(tile.x*.33),floor(tile.y)+seed*187.));
+ float sun=.34+.66*max(0.,dot(normal,normalize(vec3(-.71,.54,.31))));
+ vec3 stone=mix(vec3(.24,.22,.199),vec3(.65,.64,.59),seed)*sun;
  vec3 ray=reflect(-dir,normal);
- float glow=smoothstep(-.1,.33,ray.y+seed*.14);
- glass*=.38+.49*glow;
- glass+=vec3(.142,.072,.02)*glow*pow(abs(ray.x),8.);
- float slit=smoothstep(.39,.46,abs(f.x-.5));
- float slab=smoothstep(.295,.46,abs(f.y-.5));
- slit=mix(slit,.15,aa.x);slab=mix(slab,.25,aa.y);
- vec3 col=mix(stone,glass,glazing);
- if(kind>1.5)col=glass*(1.-slit*.43-slab*.28)+.036*step(.93,f.x);
- if(kind==5.)col*=.70+.29*smoothstep(.42,.58,fract(p.x*.127));
- if(kind==2.||kind==5.){
-   float rib=abs(fract(tile.x*.5)-.5);
-   col*=.74+.33*smoothstep(.02,.09,rib);
-   col+=vec3(.048,.059,.074)*smoothstep(.46,.5,rib);
-   col*=.87+.34*world.y/max(1.,spec.z);
+ vec3 reflected=skyLight(ray,night*.63,night*.82);
+ float glow=smoothstep(-.21,.34,ray.y+seed*.16);
+ float mullion=1.-band(f.x,.041,.96,footprint.x);
+ float spandrel=1.-band(f.y,.18,.94,footprint.y);
+ float opening=band(f.y,.238,.936,footprint.y)*band(f.x,.075,.947,footprint.x);
+ float louvre=band(f.y,.872,.965,footprint.y);
+ float crown=smoothstep(spec.z-1.25,spec.z-.26,world.y);
+ float height=smoothstep(0.,max(1.,abs(spec.z)),world.y);
+ float facing=abs(dot(normal,dir));
+ float side=.29+.51*abs(normal.z)+.20*sun;
+ float edgeSize=clamp(fwidth(ends.x)*.52,.07,1.27);
+ float wallEdge=1.-smoothstep(.68-edgeSize,.87+edgeSize,end);
+ float returnWall=1.-smoothstep(1.38,2.63,span);
+ float wing=smoothstep(1.41,4.9,span);
+ float axis=mod(ends.x,13.7);
+ float pier=1.-smoothstep(.65-edgeSize,.93+edgeSize,abs(axis-6.85));
+ float modulation=mix(.65+.21*pick+.26*row,.886,fade);
+ vec3 glass=(finish.rgb*(.134+.48*side)+.12*reflected*finish.rgb)*modulation;
+ glass*=.67+.29*glow+.24*(1.-facing);
+ glass+=vec3(.035,.014,.005)*glow*pow(abs(ray.x),9.);
+ vec3 col=mix(stone,glass,opening);
+ vec3 dark=vec3(.010,.018,.029);
+ vec3 light=vec3(0.);
+ float skylineLight=smoothstep(0.,45.,world.y);
+ if(kind<=1.){
+   col=mix(stone*.63,glass,opening)*(.8+.2*row);
+   if(kind==1.)col+=vec3(.16,.125,.086)*louvre;
+   dark=col*.134+vec3(.006,.005,.008);
+   light=vec3(.32,.21,.092)*step(.916,pick)*opening;
+ } else {
+   col=glass*(1.-mullion*.48-spandrel*.42);
+   col+=vec3(.056,.060,.074)*mullion;
+   col*=.81+.23*height;
+   light=mix(vec3(.85,.44,.18),vec3(.6,.75,.89),row)*step(.831,suite*.61+row*.28+pick*.11)*opening;
+   dark=vec3(.003,.009,.011)+col*.138+.016*reflected;
  }
- if(kind==0.||kind==1.)col*=.58+.49*row+.25*pick;
- if(kind==1.)col+=vec3(.16,.125,.086)*step(.85,f.y);
- if(kind==3.)col+=vec3(.12,.16,.19)*step(.89,f.y);
- if(kind==4.||kind<0.)col=stone;
- float group=hash(vec2(floor(tile.x*.125),floor(tile.y)+seed*187.));
- float on=step(.78,group*.51+row*.19+pick*.30)*glazing;
- if(kind<1.5)on=step(.86,pick)*glazing;
- vec3 light=mix(vec3(.99,.41,.094),vec3(.42,.65,.83),row)*on*(.23+.88*smoothstep(.41,.88,f.y));
- if(kind>1.5)light+=vec3(.015,.026,.038)*(.4+glow)*(1.-slab*.55);
- if(kind<0.||kind==4.)light=vec3(0.);
- if(kind==5.)light+=vec3(1.,.54,.25)*step(.943,fract(p.x/9.5))*.49;
- if(kind>1.5&&abs(spec.z-world.y)<.78)light+=vec3(.88,.74,.53);
- light*=1.-max(aa.x,aa.y)*.42;col*=.54+.46*smoothstep(0.,55.,world.y);
- col=mix(col,col*.164+light*.74,night);
+ if(kind==3.){
+   col=glass*1.36*(1.-mullion*.23-spandrel*.36);
+   col+=vec3(.10,.11,.12)*louvre;
+   dark=mix(vec3(.004,.015,.015),col*.22,.65)+vec3(.017,.015,.011)*louvre;
+   light+=vec3(.84,.48,.19)*opening*step(.915,row)*(.19+.54*suite);
+ }
+ if(kind==7.){
+   col=glass*(1.-.26*spandrel-.39*mullion)*.84+.048*mullion;
+   float storey=band(fract(tile.y/3.),.089,.857,footprint.y/3.);
+   col*=.64+.36*storey;
+   dark=twilightMarina*(.68+.20*side+.32*storey+.28*mullion);
+   light*=.62;
+   light+=vec3(.22,.48,.66)*band(fract(p.x/12.),.91,.95,footprint.x/7.);
+ }
+ if(homes){
+   float pair=fract(tile.x*.5);
+   float column=1.-band(pair,.068,.939,footprint.x*.5);
+   float post=1.-band(f.x,.064,.927,footprint.x);
+   float rail=band(f.y,.105,.388,footprint.y);
+   float strip=band(f.y,.33,.386,footprint.y);
+   float unit=hash(vec2(floor(tile.x*.18),seed*91.7));
+   float recess=band(fract(tile.x*.25),.08,.65,footprint.x*.25);
+   float sill=band(f.y,.015,.124,footprint.y);
+   float lightEdge=min(1.,louvre+.48*sill+.8*strip);
+   vec3 finishColor=finish.rgb;
+   vec3 wall=vec3(.7,.69,.636);
+   if(aqua)wall=vec3(.152,.22,.244);
+   if(sunwah)wall=vec3(.504,.56,.58);
+   if(river)wall=vec3(.37,.27,.208);
+   wall*=sun*.63+.32;
+   float frame=clamp(column*.71+post*.21+sill*.75,0.,1.);
+   float variation=mix(.57+.35*pick+.34*unit+.13*row,.95,fade);
+   vec3 view=finishColor*(.4+.47*side+.33*(1.-facing))*variation;
+   view*=.75+.39*height;
+   view*=.77+.45*abs(normal.z)+.13*sun;
+   float shade=.46*returnWall+.18*(1.-wing)+.13*(1.-height);
+   float jamb=clamp(wing*(wallEdge*.66+pier*.63),0.,1.);
+   frame=mix(frame,max(jamb,frame),.91);
+   view*=1.-shade;
+   view*=mix(.39+1.15*pick,.85,fade);
+   view+=vec3(.116,.136,.147)*step(.78,unit)*smoothstep(.55,.93,side)*(.34+.66*opening);
+   view+=finishColor*reflected*.08;
+   if(!aqua&&!sunwah&&!river)view*=.72;
+   col=mix(view,view*.45+vec3(.021,.035,.042),rail);
+   col*=1.-recess*.34;
+   col=mix(col,wall,frame*(aqua?.41:.84));
+   col+=wall*lightEdge*(aqua?.22:.57);
+   if(sunwah)col=col*vec3(.24,.58,.88)+vec3(.27)*column;
+   col+=wall*wallEdge*wing*(aqua?.074:.32);
+   col*=1.-.63*returnWall;
+   col*=1.-.26*step(.72,mod(floor(tile.x),2.))*(1.-frame);
+   if(aqua)col+=wall*(post*.22+.47*jamb*step(.53,unit));
+   if(!aqua&&!sunwah&&!river)col*=vec3(.55,.82,.87);
+   if(river)col+=vec3(.056,.087,.12)*opening;
+   dark=twilightPearl*(.4+.2*unit+.22*side+.19*row+.19*pick+.35*frame+.088*rail);
+   dark*=1.21+.31*unit+.26*side;
+   dark*=.66+.24*jamb+.48*side+.25*row;
+   dark*=1.-.67*returnWall;
+   dark+=twilightPearl*(.41+.27*row)*wing*wallEdge;
+   if(aqua)dark*=vec3(.49,.64,.72);
+   if(river)dark=finishColor*(.42+.6*frame+.36*row+.11*unit+.21*pick);
+   // Relative luminance and occupied pixel fractions from the dusk view.
+   // The observation does not identify individual apartments.
+   float on=step(.79,pick*.77+suite*.23);
+   float warmth=hash(vec2(seed*987.,floor(tile.y/4.)));
+   light=mix(vec3(.78,.47,.221),vec3(.513,.595,.679),warmth)*opening*on*(.42+.61*row);
+   light+=vec3(.073,.055,.034)*jamb*wing*step(.83,unit);
+   light*=1.-.84*returnWall;
+   light+=vec3(.063,.033,.014)*band(f.y,.47,.89,footprint.y)*step(.844,suite);
+   if(river)light+=vec3(.264,.118,.047)*mullion*step(.958,unit);
+ }
+ if(landmark){
+   float spine=band(f.x,.012,.126,footprint.x);
+   float spire=step(7.5,kind);
+   col=finish.rgb*modulation*(.47+.27*side+.21*glow);
+   col*=.59+.54*abs(normal.z)+.23*height;
+   col*=1.-.48*wallEdge-.155*pier;
+   col*=1.-.32*mullion-.28*spandrel;
+   col+=vec3(.03,.049,.057)*spine;
+   vec3 hue=mix(vec3(.82,.41,.128),twilightLandmark*vec3(1.35,.49,1.1),smoothstep(100.,413.,world.y));
+   float foot=1.-smoothstep(140.,284.,world.y);
+   float led=mix(band(f.x,.414,.63,footprint.x)*band(f.y,.36,.57,footprint.y),spine,foot);
+   float trim=band(f.y,.018,.135,footprint.y);
+   dark=col*.14+vec3(.022,.01,.019);
+   light=hue*(.132+.26*spire+led*1.13+spire*trim*.98);
+   light+=vec3(1.,.53,.18)*wallEdge*foot*.64;
+   light+=vec3(.7,.58,.55)*step(.79,pick)*opening*.19;
+   if(kind==8.)col*=.73+.54*trim;
+ }
+ if(kind==4.||kind<0.||kind==12.){
+   col=kind==-1.?stone*.6:finish.rgb*(.59+.54*sun);
+   if(kind==-3.)col=finish.rgb;
+   dark=col*.126;
+   light=vec3(0.);
+ }
+ if(kind>1.5&&kind<12.&&kind!=4.)light+=vec3(.17,.101,.054)*crown;
+ light=mix(light,landmark?light:light*.56+vec3(.009,.007,.006),fade);
+ col*=.47+.53*skylineLight;
+ col=mix(col,dark*(.61+.39*blue)+light,night);
  float dist=length(cameraPosition-world);
- // Gently retain contrast in the distant Landmark 81 cluster.
- if(world.z>1850.)dist*=.71;
- col=mix(col,airColor,1.-exp(-dist*dist*mix(.000000158,.00000012,night)));
+ float haze=smoothstep(1100.,4750.,dist);
+ vec3 hazeColor=airColor*mix(.69,.5,night);
+ float fog=mix(.078,.029,night)*pow(min(1.,dist/2550.),2.);
+ if(aqua)fog*=.21;
+ if(sunwah)haze*=.45;
+ if(homes)haze*=.69;
+ if(landmark)haze*=.35;
+ fog+=haze*mix(.62,.31,night);
+ col=mix(col,hazeColor,fog);
  gl_FragColor=vec4(col,1.);
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
-}`
+}
+`
 let terrainMap: T.CanvasTexture | undefined
 export function District({ night, fog }: { night: number; fog: T.Color }) {
   const map = useMemo(() => (terrainMap ??= ground()), [])
@@ -336,7 +457,8 @@ export function District({ night, fog }: { night: number; fog: T.Color }) {
      vec3 soil=texture2D(dirt,meters*.0058).rgb;
      diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.52,.81,.72)+(meadow*vec3(.32,.35,.47)+soil*.29)*(.27+modulation*.49),grass);
      float cleared=smoothstep(.46,.72,modulation+.08*soil.r);
-     diffuseColor.rgb=mix(diffuseColor.rgb,soil*.74+vec3(.041,.04,.022),grass*cleared*.32);
+     diffuseColor.rgb=mix(diffuseColor.rgb,soil*.74+vec3(.041,.04,.022),grass*cleared*.25);
+     diffuseColor.rgb*=1.-grass*.17;
     `,
         )
       s.fragmentShader = s.fragmentShader.replace(
@@ -345,7 +467,7 @@ export function District({ night, fog }: { night: number; fog: T.Color }) {
         #include <fog_fragment>
         #ifdef USE_FOG
         float fadeEdge = max(abs(vMapUv.x-.5),abs(vMapUv.y-.5));
-        gl_FragColor.rgb = mix(gl_FragColor.rgb,fogColor,smoothstep(.368,.487,fadeEdge));
+        gl_FragColor.rgb = mix(gl_FragColor.rgb,fogColor,smoothstep(.4,.5,fadeEdge)*.19);
         #endif
       `,
       )
@@ -354,9 +476,21 @@ export function District({ night, fog }: { night: number; fog: T.Color }) {
     return m
   }, [map, detail])
   const mesh = useMemo(district, [])
-  const uniforms = useMemo(() => ({ night: { value: 0 }, airColor: { value: new T.Color() } }), [])
+  const uniforms = useMemo(
+    () => ({
+      ...skies,
+      night: { value: 0 },
+      airColor: { value: new T.Color() },
+      twilightPearl: { value: new T.Color(samples.dusk.pearl.mid) },
+      twilightMarina: { value: new T.Color(samples.dusk.marina.mid) },
+      twilightLandmark: { value: new T.Color(samples.dusk.landmark.mid) },
+      blue: { value: 1 },
+    }),
+    [],
+  )
   uniforms.night.value = night
   uniforms.airColor.value.copy(fog)
+  uniforms.blue.value = Math.min(1, fog.r * 4.7)
   return (
     <>
       <mesh rotation-x={-pi / 2} position-y={-0.095} receiveShadow>

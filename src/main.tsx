@@ -1,4 +1,4 @@
-import { RecordsPage } from './ui/Evidence'
+import { RecordsPage, sheets } from './ui/Evidence'
 import { ready } from './scene/Atmosphere'
 import { FramePacing } from './controls/FramePacing'
 import { Interior } from './scene/Interior'
@@ -29,7 +29,10 @@ if (initial.floor < 0 && initial.mode === 'City Orbit') initial.mode = 'Cutaway'
 if (params.get('layout') === 'bare') initial.layout = 'Bare Shell'
 if (params.get('layout') === 'cowork') initial.layout = 'Co-working'
 startRoom(params.get('room'), initial)
-if (initial.mode !== 'City Orbit' || ['corner', 'elevation'].includes(initial.viewpoint))
+if (
+  initial.mode !== 'City Orbit' ||
+  ['corner', 'elevation', 'profile', 'front', 'diagonal'].includes(initial.viewpoint)
+)
   initial.time = 11.25
 const queryHour = Number(params.get('hour'))
 if (queryHour >= 6 && queryHour <= 22) initial.time = queryHour
@@ -46,7 +49,9 @@ function App() {
         time: userHour.current
           ? (changes.time ?? v.time)
           : mode === 'City Orbit'
-            ? ['corner', 'elevation'].includes(changes.viewpoint ?? v.viewpoint)
+            ? ['corner', 'elevation', 'profile', 'front', 'diagonal'].includes(
+                changes.viewpoint ?? v.viewpoint,
+              )
               ? 11.25
               : defaultView.time
             : 11.25,
@@ -92,7 +97,7 @@ function App() {
 }
 const root = createRoot(document.getElementById('root')!)
 const sheet = params.get('data')
-if (sheet === 'site' || sheet === 'plan') {
+if (sheet && sheets.includes(sheet)) {
   document.getElementById('arrival')?.remove()
-  root.render(<RecordsPage plan={sheet === 'plan'} />)
+  root.render(<RecordsPage sheet={sheet} />)
 } else ready.then(() => root.render(<App />))

@@ -1,3 +1,4 @@
+import { body, cabin, fairing } from './VehicleProfiles'
 import { grove, twilight, siteMaterial } from './Landscape'
 import { shopGlass } from './CurtainGlass'
 import { arcSeat, floorCushion } from './LoungeGeometry'
@@ -49,6 +50,9 @@ const basin = new T.LatheGeometry(
   48,
 )
 const geo = {
+  body,
+  cabin,
+  fairing,
   arcSeat: arcSeat(false),
   arcBack: arcSeat(true),
   beanbag: floorCushion(),

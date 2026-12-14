@@ -1,6 +1,20 @@
+import neighbourhoodFile from '../scene/district-plan.json?url'
+import roofFile from '../scene/roof-plan.json?url'
+import roofPlan from '../scene/roof-plan.json'
+import { RiverMap, PhotoRecords } from './ReferenceMaps'
+import shoreData from '../scene/waterfront.json?url'
+import roofObservations from '../scene/roof-observations.json'
 import { frames } from '../controls/framing'
+import skyline from '../scene/skyline.json'
+import coverData from '../scene/cover.json?url'
+import skylineData from '../scene/skyline.json?url'
 import heights from '../scene/tower-heights.json'
 import observations from '../scene/frontage.json'
+import approaches from '../scene/photography.json'
+import facadeSamples from '../scene/facade-samples.json'
+import skylineRoofs from '../scene/skyline-roofs.json'
+import metropoleProfiles from '../scene/metropole-profiles.json'
+import streetObservations from '../scene/street-observations.json'
 import { ArrowUpRight } from 'lucide-react'
 import { useState } from 'react'
 import data from '../scene/mapped.json'
@@ -11,6 +25,8 @@ import { base, hall, mett, shopPoint, type Way } from '../scene/Footprints'
 const brochure = 'https://thehallmark.vn/wp-content/uploads/2025/08/The-Hallmark-E-Brochure-Full_VN1.pdf'
 function Site({ initial }: { initial: Way | 'shop' }) {
   const [selected, select] = useState<Way | 'shop'>(initial)
+  const [showPlan, toggle] = useState(true)
+  const pool = selected === '1082491359' || selected === '1159237478' ? roofPlan.pools[selected] : null
   const shop = selected === 'shop'
   const shape = shop ? null : data.shapes[selected]
   const link = 'https://www.openstreetmap.org/' + (shop ? 'node/' + shopPoint[0] : 'way/' + selected)
@@ -20,6 +36,10 @@ function Site({ initial }: { initial: Way | 'shop' }) {
     [mett]: 'The METT',
     shop: 'GS25',
     '1518796656': 'The Crest',
+    '1082491359': 'Opera podium',
+    '1347034687': 'The Opera · south',
+    '1347034688': 'The Opera · north',
+    '1159237478': 'Galleria podium',
     '1518796655': 'Crest podium',
     '1518796657': 'The METT podium',
   }
@@ -86,6 +106,48 @@ function Site({ initial }: { initial: Way | 'shop' }) {
               strokeWidth="1.2"
             />
           ))}
+        {showPlan && (
+          <>
+            <g pointerEvents="none">
+              {Object.entries(roofPlan.features).map(([id, q]) => (
+                <g key={id}>
+                  {q.light.map((p, i) => (
+                    <polygon key={i} points={path(p)} fill="#f6f4d8" opacity=".56" />
+                  ))}
+                  {q.blue.map((p, i) => (
+                    <polygon key={i} points={path(p)} fill="#587c79" opacity=".8" />
+                  ))}
+                </g>
+              ))}
+              {Object.entries(roofPlan.gardens).map(([id, zones]) => (
+                <g key={id}>
+                  {zones.map((p, i) => (
+                    <polygon key={i} points={path(p)} fill="#b1d59b" />
+                  ))}
+                </g>
+              ))}
+            </g>
+            {Object.entries(roofPlan.pools).map(([id, [x, z, w, d, a]]) => (
+              <g
+                key={id}
+                transform={`translate(${x} ${z}) rotate(${(-a * 180) / Math.PI})`}
+                className="rooftopPool"
+                aria-label={'Pool ' + id}
+                onClick={() => select(id as Way)}
+              >
+                <rect
+                  x={-w / 2}
+                  y={-d / 2}
+                  width={w}
+                  height={d}
+                  stroke="#dbede8"
+                  strokeWidth="1.35"
+                  fill="#43c7e3"
+                />
+              </g>
+            ))}
+          </>
+        )}
         <g
           fill="white"
           fontSize="13"
@@ -143,17 +205,37 @@ function Site({ initial }: { initial: Way | 'shop' }) {
         </a>
       </div>
       <p>
-        {shop
-          ? 'The GS25 point lies inside Galleria’s mapped podium. Its entrance, size and shelving are unverified.'
-          : selected === mett
-            ? 'The leasing listing reports 23 levels. The conflicting OSM count of 30 is excluded from the 3D view.'
-            : selected === hall
-              ? 'The leasing selector covers levels 1–29. The brochure counts 30 above ground.'
-              : shape?.levels
-                ? shape.levels + ' levels recorded on this map outline.'
-                : 'Only the footprint is recorded.'}
+        {pool
+          ? 'The turquoise return measures about ' +
+            Math.round(pool[3]) +
+            ' × ' +
+            Math.round(pool[2]) +
+            ' m in the overhead view. It is an estimate of visible water, not a certified lap length.'
+          : shop
+            ? 'The GS25 point lies inside Galleria’s mapped podium. Its entrance, size and shelving are unverified.'
+            : selected === mett
+              ? 'The leasing listing reports 23 levels. The conflicting OSM count of 30 is excluded from the 3D view.'
+              : selected === hall
+                ? 'The leasing selector covers levels 1–29. The brochure counts 30 above ground.'
+                : Object.hasOwn(roofObservations, selected)
+                  ? shape?.levels +
+                    ' recorded levels. Roof estimate from the photos is ' +
+                    roofObservations[selected as keyof typeof roofObservations].height +
+                    ' m.'
+                  : shape?.levels
+                    ? shape.levels + ' levels recorded on this map outline.'
+                    : 'Only the footprint is recorded.'}
       </p>
-      <small>Select an outline or GS25 to inspect its source. © OpenStreetMap contributors</small>
+      <label className="roofSwitch">
+        <input type="checkbox" checked={showPlan} onChange={() => toggle(!showPlan)} /> Roof observations
+      </label>
+      {showPlan && (
+        <small>
+          Blue marks pool water, green marks planted areas, and cream marks bright roof surfaces. The source
+          frame is undated.
+        </small>
+      )}
+      <small>Select an outline, pool or GS25 for details. © OpenStreetMap contributors</small>
     </>
   )
 }
@@ -226,24 +308,54 @@ function Plate() {
     </>
   )
 }
+const towerList = [...heights, ...skyline.records].sort((a, b) => a.name.localeCompare(b.name, 'en'))
+const withHeight = towerList.filter((v) => v.height).length
+function recordNote(id: number) {
+  const data = skyline.records.find((r) => r.id === id)
+  if (data?.way)
+    return 'These are design-stage floor counts for The River. The model uses about 3.66 m per floor. A surveyed height is unavailable.'
+  if (data?.roof)
+    return (
+      'Roof at ' +
+      data.roof +
+      ' m and tip at ' +
+      data.tip +
+      ' m. The architectural height excludes non-architectural attachments. The stepped profile is estimated from photographs and separate map outlines.'
+    )
+  if (data?.index !== undefined)
+    return (
+      'Matched to a single mapped outline over 90 m within 33 m of its centre. Distance from the published point to the outline area is ' +
+      data.offset +
+      ' m.'
+    )
+  if (data?.outer !== undefined)
+    return 'A published point inside the mapped footprint anchors this building beyond the original 2.17 km extent.'
+  if (data?.id === 45226)
+    return 'The mapped building parts step up from the podium to 236 and 240 m. The 2024 image shows construction.'
+  if (id === heights.find((t) => t.name === 'Vietcombank Tower')?.id)
+    return 'The published height and floor count take precedence over the conflicting 186 m and 35 levels on the map. Six mapped outlines define the stepped crown.'
+  return heights.find((t) => t.id === id)?.direct
+    ? 'The map supplied a footprint with a default height. One published point lies inside it, within 20 m of the centre. The footprint is under 2,500 m².'
+    : 'The point lies in one mapped envelope over 50 m, within 24 m of its centre. The original map height differs from the published height by less than 25%.'
+}
 function Towers() {
   const [current, choose] = useState(0)
-  const record = heights[current]
+  const record = towerList[current]
   return (
     <>
       <p>
-        Published architectural heights matched to {heights.length} individual footprints. Choose a tower to
-        see its coordinates and record.
+        {towerList.length} building records include {withHeight} published architectural heights. Choose a
+        tower to see its source and how it was matched.
       </p>
       <select aria-label="Tower" value={current} onChange={(e) => choose(Number(e.target.value))}>
-        {heights.map((r, i) => (
+        {towerList.map((r, i) => (
           <option value={i} key={r.id}>
             {r.name}
           </option>
         ))}
       </select>
       <div className="facts">
-        <strong>{record.height} m</strong>
+        <strong>{record.height ? record.height + ' m' : 'Height unconfirmed'}</strong>
         <a
           target="_blank"
           rel="noreferrer"
@@ -262,16 +374,23 @@ function Towers() {
         </a>
       </div>
       <p>
+        {record.floors
+          ? record.floors +
+            ('estimatedFloors' in record && record.estimatedFloors ? ' floors (estimated)' : ' floors')
+          : 'Floor count unconfirmed'}{' '}
+        · {record.use}
+        <br />
         {record.lat}° N &nbsp; {record.lon}° E
       </p>
       <a target="_blank" rel="noreferrer" href="https://www.skyscrapercenter.com/city/ho-chi-minh-city">
         Skyscraper Center · ID {record.id} <ArrowUpRight size={14} />
       </a>
-      <p>
-        {record.direct
-          ? 'The map supplied a footprint with a default height. One published point lies inside it, within 20 m of the centre. The footprint is under 2,500 m².'
-          : 'The point lies in one mapped envelope over 50 m, within 24 m of its centre. The original map height differs from the published height by less than 25%.'}
-      </p>
+      <p>{recordNote(record.id)}</p>
+      {'way' in record && record.way && (
+        <a href={'https://www.openstreetmap.org/way/' + record.way} target="_blank" rel="noreferrer">
+          OSM {record.way} <ArrowUpRight size={14} />
+        </a>
+      )}
     </>
   )
 }
@@ -279,12 +398,32 @@ const sources = [
   [
     'Dusk photo · The Hallmark',
     frames.tower.image,
-    '16 control points align the dusk camera. This image also supplies 22 streetside planting positions.',
+    'Seventeen control points align the off-centre dusk camera, including the podium junction on The Opera. This image also supplies 22 streetside planting positions.',
+  ],
+  [
+    'Ba Son Bridge from the river · April 2022',
+    frames.profile.source,
+    'Ten points align the pylon, the buildings on the north bank and Landmark 81. The camera is fitted to a historic view. Shoreline, piers and buildings reflect later map records.',
+  ],
+  [
+    'Trần Bạch Đằng · January 2024',
+    frames.corner.image,
+    'Eleven reference points on the frontage, The METT and the bridge.',
   ],
   [
     'R12 panorama · January 2024',
     frames.elevation.image,
     'Nine control points align the street view. Seven visible tree bases supersede five earlier estimates in the overlapping section.',
+  ],
+  [
+    'Boulevard elevation · Maison Office',
+    frames.front.image,
+    'The exposed ends of the two Opera towers show the painted bands and projecting fins. The sign visible on The METT records the undated photograph only.',
+  ],
+  [
+    'Diagonal frontage · Maison Office',
+    frames.diagonal.image,
+    'This second angle helps check the two Opera rooflines and shows how The Hallmark façade steps back from the edge of its podium. The date is unknown.',
   ],
 
   [
@@ -330,7 +469,52 @@ const sources = [
   [
     'The Skyscraper Center',
     'https://www.skyscrapercenter.com/city/ho-chi-minh-city',
-    'Landmark 81, Bitexco Financial Tower and Marina Central Tower heights.',
+    '59 architectural heights and three additional records with floor counts for The River. The CTBUH record for Vietcombank takes priority over the conflicting map height.',
+  ],
+  [
+    'Landmark 81 · 2019 panorama',
+    'https://commons.wikimedia.org/wiki/File:Ho_Chi_Minh_City_panorama_2019_(cropped).jpg',
+    'The camera GPS position and six visible strips constrain the tiered silhouette. Module depths remain approximate.',
+  ],
+  [
+    'Bitexco · 2019 panorama',
+    'https://commons.wikimedia.org/wiki/File:DJI_0550-HDR-Pano_Bitexco_Financial_Tower.jpg',
+    'The upper profile, offset crown and projection of the helipad use the visible edges and the map outlines.',
+  ],
+  [
+    'Vegetation · map frames',
+    'https://github.com/aiswavietnam-lab/hcmc-3d-digital-twin/tree/main/assets/gis',
+    'The three undated satellite frames E01_S00, E00_S00 and E01_N01 identify vegetation patches. These observations do not identify individual trees or plant heights. Visible water edges also use the Hallmark dusk photograph.',
+  ],
+  [
+    'Roof observations · E01_S00',
+    'https://github.com/aiswavietnam-lab/hcmc-3d-digital-twin/blob/main/assets/gis/T_E01_S00_satellite.jpg',
+    'Eight roof outlines are aligned independently. Colour changes locate two visible pools and patches on the decks. The image cannot identify equipment or give vertical dimensions.',
+  ],
+  [
+    'Galleria · office view',
+    'https://maisonoffice.vn/en/wp-content/uploads/2023/01/dien-tich-cho-thue-the-hallmark-6.jpg',
+    'Green roof finish, white parapets and central screens are visible from the Hallmark offices. Details on the hidden side are approximate.',
+  ],
+  [
+    'Sài Gòn · OpenStreetMap',
+    'https://www.openstreetmap.org/relation/3850169',
+    'Both banks, pier footprints and terminal positions. Ferry lines are mapped routes. Timetables and live vessel positions are unavailable.',
+  ],
+  [
+    'Street network · Geofabrik',
+    'https://download.geofabrik.de/asia/vietnam.html',
+    'The regional and District 1 extracts together add 37 buildings. Eleven have mapped heights. The rest use 3.66 m per recorded level. The tower register takes priority when heights conflict.',
+  ],
+  [
+    'District 1 · Overpass, October 2026',
+    'https://github.com/0xabys/saigon-rush-hour/tree/main/data/osm',
+    'Overpass snapshots from 6 and 7 October supply 122 matched building outlines or attributes and additional surface observations. Heights and levels are stored separately in the street network download.',
+  ],
+  [
+    'Google Open Buildings · v3',
+    'https://sites.research.google/gr/open-buildings/',
+    'Google LLC, tile 317, via the District 1 extract. Blue-grey roof outlines at ground level indicate 462 detections with confidence at least 0.80 outside mapped structures. Capture dates and elevations are unknown. Adapted under ODbL 1.0.',
   ],
   [
     'OpenStreetMap · ODbL 1.0',
@@ -338,12 +522,38 @@ const sources = [
     'Local outlines and points via the OSM API and a partial Geofabrik extract. District geometry via OpenFreeMap. Map heights may be inferred. Point coverage is incomplete.',
   ],
 ]
-export function Evidence({ plan, initial = hall }: { plan: boolean; initial?: Way | 'shop' }) {
-  const [tab, set] = useState(plan ? 1 : 0)
+export const sheets = ['site', 'plan', 'towers', 'river', 'photos', 'sources']
+function DownloadObservations() {
+  const [file] = useState(
+    () =>
+      'data:application/json;charset=utf-8,' +
+      encodeURIComponent(
+        JSON.stringify({
+          frames,
+          frontage: observations,
+          verge: approaches.verge,
+          frontageRevision: approaches.frontage,
+          roofObservations,
+          skylineRoofs,
+          metropoleProfiles,
+          streetObservations,
+          facadeSamples,
+          towerHeights: heights,
+        }),
+      ),
+  )
+  return (
+    <a href={file} download="observations.json">
+      Measurements ↓
+    </a>
+  )
+}
+export function Evidence({ sheet = 'site', initial = hall }: { sheet?: string; initial?: Way | 'shop' }) {
+  const [tab, set] = useState(sheets.indexOf(sheet))
   return (
     <section className="evidence">
       <div className="tabs">
-        {['Site map', 'Floor plan', 'Towers', 'Sources'].map((label, i) => (
+        {['Site map', 'Floor plan', 'Towers', 'River', 'Photos', 'Sources'].map((label, i) => (
           <button key={label} aria-pressed={tab === i} onClick={() => set(i)}>
             {label}
           </button>
@@ -355,6 +565,10 @@ export function Evidence({ plan, initial = hall }: { plan: boolean; initial?: Wa
         <Plate />
       ) : tab === 2 ? (
         <Towers />
+      ) : tab === 3 ? (
+        <RiverMap />
+      ) : tab === 4 ? (
+        <PhotoRecords />
       ) : (
         <>
           <div className="refs">
@@ -374,6 +588,22 @@ export function Evidence({ plan, initial = hall }: { plan: boolean; initial?: Wa
             <a href={district} download="saigon.json">
               District data ↓
             </a>
+            <a href={skylineData} download="skyline.json">
+              Skyline data ↓
+            </a>
+            <a href={coverData} download="cover.json">
+              Land cover ↓
+            </a>
+            <a href={neighbourhoodFile} download="district-plan.json">
+              Street network ↓
+            </a>
+            <a href={roofFile} download="roof-plan.json">
+              Roofs ↓
+            </a>
+            <a href={shoreData} download="waterfront.json">
+              River data ↓
+            </a>
+            <DownloadObservations />
           </div>
         </>
       )}
@@ -381,7 +611,7 @@ export function Evidence({ plan, initial = hall }: { plan: boolean; initial?: Wa
   )
 }
 
-export function RecordsPage({ plan }: { plan: boolean }) {
+export function RecordsPage({ sheet }: { sheet: string }) {
   return (
     <div className="recordsPage">
       <article>
@@ -391,7 +621,7 @@ export function RecordsPage({ plan }: { plan: boolean }) {
             3D view <ArrowUpRight size={16} />
           </a>
         </header>
-        <Evidence plan={plan} />
+        <Evidence sheet={sheet} />
       </article>
     </div>
   )

@@ -1,4 +1,7 @@
-import { Marsh, boundaries } from './Marsh'
+import { StreetTraffic } from './StreetTraffic'
+import { Launch } from './Launch'
+import { Waterfront } from './Waterfront'
+import { Marsh, boundaries, patchCanopy } from './Marsh'
 import { frontage } from './Frontage'
 import { atmosphere, skies } from './Atmosphere'
 import { riverFS, riverMirror } from './River'
@@ -6,8 +9,9 @@ import { District } from './District'
 import { streets } from './Boulevard'
 import { roomProbe } from './RoomProbe'
 import { CityLights } from './CityLights'
-import { riverfront, volumes } from './ThuThiem'
-import { cap, mapHeight, shopFront, shopZ } from './Footprints'
+import { Roofs } from './Roofs'
+import { riverfront } from './ThuThiem'
+import { shopFront, shopZ } from './Footprints'
 import { updateField, addIndoorLighting } from './LightField'
 import { sunVector } from './CurtainGlass'
 import * as T from 'three'
@@ -37,11 +41,12 @@ gl_FragColor=vec4(col,1.);
 function skyTexture() {
   const r = random(403)
   return paint(256, 256, (c) => {
-    for (let i = 0; i < 65536; i++) {
-      const k = r() * 255
-      c.fillStyle = 'rgb(' + k + ',' + k + ',' + k + ')'
-      c.fillRect(i % 256, Math.floor(i / 256), 1, 1)
+    const pixels = c.createImageData(256, 256)
+    for (let i = 0; i < pixels.data.length; i += 4) {
+      pixels.data[i] = pixels.data[i + 1] = pixels.data[i + 2] = r() * 255
+      pixels.data[i + 3] = 255
     }
+    c.putImageData(pixels, 0, 0)
   })
 }
 function Sun({ hour, walk, variant }: { hour: number; walk: boolean; variant: string }) {
@@ -147,7 +152,7 @@ export function Environment({ view: v, quality }: { view: View; quality: boolean
     horizon = mix('#c0d5e5', '#ffca98', '#27395a')
   const dusk = T.MathUtils.smoothstep(night, 0.025, 0.39) * (1 - T.MathUtils.smoothstep(night, 0.51, 0.99))
   const switches = T.MathUtils.smoothstep(night, 0.025, 0.36)
-  horizon.lerp(new T.Color('#937e88'), dusk)
+  horizon.lerp(new T.Color('#696a7e'), dusk)
   air.lerp(new T.Color('#4f6b96'), dusk)
   const interior = useRef<T.Object3D | undefined>(undefined)
   useEffect(() => {
@@ -155,7 +160,6 @@ export function Environment({ view: v, quality }: { view: View; quality: boolean
   }, [scene, v.mode, v.floor])
   const exterior = useRef<T.Group>(null!)
 
-  const roofs = useMemo(() => volumes.map(([id]) => ({ id, shape: cap(id), top: mapHeight(id) })), [])
   const look = useMemo(() => new T.Vector3(), [])
   const sky = useRef<T.ShaderMaterial>(null),
     river = useRef<T.ShaderMaterial>(null)
@@ -326,7 +330,7 @@ export function Environment({ view: v, quality }: { view: View; quality: boolean
         <>
           <group ref={exterior}>
             <mesh renderOrder={2} position={[0, -1.85, 0]} rotation-x={-pi / 2}>
-              <planeGeometry args={[4500, 4500]} />
+              <planeGeometry args={[10300, 10300]} />
               <shaderMaterial
                 ref={river}
                 uniforms={uniform}
@@ -337,8 +341,12 @@ export function Environment({ view: v, quality }: { view: View; quality: boolean
               />
             </mesh>
             <District night={switches} fog={horizon} />
+            <Waterfront />
+            {v.viewpoint === 'profile' && v.mode === 'City Orbit' && <Launch />}
             <Model make={streets} />
+            <StreetTraffic evening={switches > 0.45} />
             <Marsh night={night} />
+            <Model make={patchCanopy} reflect />
             <Model make={boundaries} />
             <Model make={frontage} />
             <Model
@@ -346,12 +354,7 @@ export function Environment({ view: v, quality }: { view: View; quality: boolean
               make={(b) => riverfront(b, switches > 0.4, walk && v.floor === 1)}
               deps={[switches > 0.4, walk && v.floor === 1]}
             />
-            {roofs.map(({ id, shape, top }) => (
-              <mesh key={id} rotation-x={-pi / 2} position-y={top} receiveShadow>
-                <shapeGeometry args={[shape]} />
-                <meshLambertMaterial color="#888581" />
-              </mesh>
-            ))}
+            <Roofs orbit={!walk} night={night} />
             <BaSonBridge night={switches > 0.4} />
           </group>
         </>

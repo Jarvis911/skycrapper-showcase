@@ -1,4 +1,4 @@
-import { car } from './BaSonBridge'
+import { parkedCar } from './StreetTraffic'
 import { Model, pi } from './kit'
 import { level } from '../model'
 export function BasementParking({ floor, cut }: { floor: number; cut: boolean }) {
@@ -15,12 +15,12 @@ export function BasementParking({ floor, cut }: { floor: number; cut: boolean })
               const x = j * 2.9
               b.box(x - 1.44, 0.011, -22.76, 0.061, 0.02, 5.86, '#f4f1d9')
               b.box(x, 0.011, -19.87, 2.84, 0.02, 0.062, 'white')
-              if (j % 3 !== 0) car(b, x, 0.035, -22.6, 0, j + 11)
+              if (j % 3 !== 0) parkedCar(b, x, 0.035, -22.6, 0, j + 11)
               if (j < -4) {
                 for (const t of [-1, 1])
                   b.wall(x + t * 1.3, 1.72, -22.6, 0.11, 3.44, 0.38, '#455864', 'metal')
                 b.box(x, 1.78, -22.6, 2.79, 0.132, 4.94, '#7c9199', 'metal')
-                if (j % 2 === 0) car(b, x, 1.86, -22.57, 0, j + 13)
+                if (j % 2 === 0) parkedCar(b, x, 1.86, -22.57, 0, j + 13)
               }
             }
             for (let x = -28; x <= 28; x += 8) {
@@ -39,7 +39,7 @@ export function BasementParking({ floor, cut }: { floor: number; cut: boolean })
               )
               if (!cut) b.box(x, 3.43, -13, 4, 0.072, 0.24, 'white', 'lit#c9edff')
             }
-            for (let x = -10; x <= 10; x += 2.95) car(b, x, 0, -10.25, pi, Math.abs(Math.round(x)))
+            for (let x = -10; x <= 10; x += 2.95) parkedCar(b, x, 0, -10.25, pi, Math.abs(Math.round(x)))
             for (let i = -4; i <= 4; i++) {
               b.at(-24.2, 0, i * 3.43, pi / 2, () => {
                 b.wall(0, 0.71, 0, 0.51, 1.42, 0.46, '#e2e3e3')
@@ -49,7 +49,7 @@ export function BasementParking({ floor, cut }: { floor: number; cut: boolean })
                 for (let j = 0; j < 4; j++)
                   b.shape('ring', [0.23, 0.69, 0.27 + j * 0.036], [0.42, 0.85, 0.44], '#252834')
                 b.box(0, 0.016, 3.25, 2.66, 0.027, 5, '#40846f')
-                if (i % 3 === 0) car(b, 0, 0.032, 3.25, 0, i + 9)
+                if (i % 3 === 0) parkedCar(b, 0, 0.032, 3.25, 0, i + 9)
               })
             }
             if (!cut) {

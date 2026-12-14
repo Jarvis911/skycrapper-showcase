@@ -1,6 +1,7 @@
+import { MapCredit } from './MapCredit'
 import { useEffect, useRef, useState } from 'react'
 import { ArrowUpRight, Camera, X, ScanLine } from 'lucide-react'
-import { frames, framing, type Frame } from '../controls/framing'
+import { frames, framing, photoPublisher, projectPoint, type Frame } from '../controls/framing'
 import { viewpoints, type Patch } from '../model'
 
 export function Compare({ frame, patch, close }: { frame: Frame; patch: Patch; close: () => void }) {
@@ -11,7 +12,6 @@ export function Compare({ frame, patch, close }: { frame: Frame; patch: Patch; c
   const [state, load] = useState<'loading' | 'ready' | 'error'>('loading')
   const [width, height] = size
   const { scale, left, top } = framing(frame, width, height)
-  const [x, y, z, t, f, h] = photo.camera
   const done = useRef<HTMLButtonElement>(null)
   useEffect(() => {
     done.current?.focus({ preventScroll: true })
@@ -39,7 +39,7 @@ export function Compare({ frame, patch, close }: { frame: Frame; patch: Patch; c
             visibility: original ? 'visible' : 'hidden',
           }}
           src={photo.image}
-          alt="Original photograph from The Hallmark gallery"
+          alt={viewpoints[frame] + ' · ' + photoPublisher(frame)}
           referrerPolicy="no-referrer"
           draggable={false}
           onLoad={() => load('ready')}
@@ -54,9 +54,9 @@ export function Compare({ frame, patch, close }: { frame: Frame; patch: Patch; c
           aria-label="Photo points and projected positions"
         >
           {photo.controls.map(([a, b, c, u, v], i) => {
-            const depth = (a - x) * Math.cos(t) + (c - z) * Math.sin(t)
-            const px = left + scale * (750 + (f * ((c - z) * Math.cos(t) - (a - x) * Math.sin(t))) / depth)
-            const py = top + scale * (h + (f * (y - b)) / depth)
+            const [mx, my] = projectPoint(frame, [a, b, c])
+            const px = left + scale * mx,
+              py = top + scale * my
             const ax = left + scale * u,
               ay = top + scale * v
             return (
@@ -88,8 +88,8 @@ export function Compare({ frame, patch, close }: { frame: Frame; patch: Patch; c
       <header>
         <div className="glass">
           <Camera size={18} />
-          <a href={photo.image} target="_blank" rel="noreferrer">
-            The Hallmark · Photo <ArrowUpRight size={14} />
+          <a href={'source' in photo ? photo.source : photo.image} target="_blank" rel="noreferrer">
+            {'Photo · ' + photoPublisher(frame)} <ArrowUpRight size={14} />
           </a>
         </div>
         <button className="glass" onClick={close} ref={done} aria-label="Exit comparison">
@@ -106,7 +106,7 @@ export function Compare({ frame, patch, close }: { frame: Frame; patch: Patch; c
                 patch({ viewpoint: k, serial: Date.now(), time: k === 'tower' ? 18.58 : 11.25 })
               }
             >
-              {viewpoints[k]}
+              {k === 'profile' ? 'Ba Son' : viewpoints[k]}
             </button>
           ))}
           {original && (
@@ -116,7 +116,11 @@ export function Compare({ frame, patch, close }: { frame: Frame; patch: Patch; c
           )}
         </div>
         {original && !marks ? (
-          <p>Drag to compare the photograph with the 3D view</p>
+          <p>
+            {frame === 'profile'
+              ? 'Drag to compare · April 2022 · Launch position estimated'
+              : 'Drag to compare the photograph with the 3D view'}
+          </p>
         ) : (
           <>
             <p>
@@ -133,14 +137,7 @@ export function Compare({ frame, patch, close }: { frame: Frame; patch: Patch; c
           </>
         )}
       </div>
-      <a
-        className="mapCredit"
-        href="https://www.openstreetmap.org/copyright"
-        target="_blank"
-        rel="noreferrer"
-      >
-        © OpenStreetMap contributors
-      </a>
+      <MapCredit />
     </section>
   )
 }

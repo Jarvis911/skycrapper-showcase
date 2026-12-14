@@ -26,6 +26,16 @@ https://openfreemap.org/
 https://openmaptiles.org/
 https://opendatacommons.org/licenses/odbl/1-0/
 
+District 1. Overpass extracts dated 6–7 October 2026, © OpenStreetMap contributors.
+Google Open Buildings v3 © Google LLC. Tile 317. Adapted under ODbL 1.0.
+https://sites.research.google/gr/open-buildings/
+https://github.com/0xabys/saigon-rush-hour/tree/main/data/osm
+https://opendatacommons.org/licenses/odbl/1-0/
+The adapted map data can be downloaded from Site data → Sources.
+Numerical observations of undated aerial frames E01_S00, E00_S00 and E01_N01
+https://github.com/aiswavietnam-lab/hcmc-3d-digital-twin/tree/main/assets/gis
+Photographs used for alignment remain with the respective publishers. See Site data → Photos.
+
 @babel/runtime 7.29.19
 MIT
 MIT License

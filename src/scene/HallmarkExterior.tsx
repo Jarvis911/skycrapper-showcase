@@ -1,3 +1,4 @@
+import { roofLevel } from './Roofs'
 import { hall, base, mett as mettId, cap, perimeter, hallTop, mettTop, type Way } from './Footprints'
 import { useMemo } from 'react'
 import { identity } from './Identity'
@@ -107,7 +108,7 @@ function Envelope({
           secondary={id === base ? 2 : id === mettId ? 1 : 0}
         />
       ))}
-      <mesh rotation-x={-pi / 2} position-y={top} receiveShadow>
+      <mesh rotation-x={-pi / 2} position-y={roofLevel(id, top)} receiveShadow>
         <shapeGeometry args={[shape]} />
         <meshStandardMaterial color="#7e8586" />
       </mesh>
@@ -140,6 +141,22 @@ function Envelope({
               if (id === hall && w.fins && w.z < 0 && w.span > 25) {
                 for (const s of [-1, 1])
                   b.box(s * (w.span / 2 - 0.08), bottom + h / 2, 0.29, 0.14, h, 0.6, '#858789', 'steel')
+              }
+              // White tenant lettering photographed between columns on
+              // the boulevard side. No claim is made about current tenancy.
+              if (id === mettId && w.x < -33 && w.span > 30) {
+                b.sign('Shinhan Bank', -3.26, top - 2.67, 0.55, 17.58, 3.55, 'transparent', '#f5f5f5')
+                b.shape('tube', [-13.25, top - 2.7, 0.519], [2.53, 0.148, 2.53], '#eeeeea', 'matte', [
+                  Math.PI / 2,
+                  0,
+                  0,
+                ])
+                b.sign('S', -13.25, top - 2.7, 0.61, 2.76, 2.74, 'transparent', '#1c3752')
+                b.box(5.93, bottom + h * 0.5, 0.097, 0.173, h, 0.264, '#19292c')
+              }
+              if ((id === hall || id === mettId) && w.span > 6) {
+                for (const dy of [1.44, 2.64])
+                  b.box(0, top - dy, 0.126, w.span, 0.104, 0.145, '#555f66', 'metal')
               }
               if (id === base || id === mettId) {
                 for (const i of [0, w.n]) {

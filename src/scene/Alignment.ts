@@ -23,6 +23,18 @@ for (let i = sections.indexOf(start) + 1; i < sections.length; i++) {
 }
 export const end = 773 + remaining / Math.hypot(1, (bridgeLine(1100) - bridgeLine(773)) / 327)
 sections.push(end)
-// Vertical clearance and transitions are schematic.
+// Deck profile estimated from the side photograph. Blend the approaches
+// into the level deck. Published length is measured in plan, not on grade.
+export function grade(t: number) {
+  const x = Math.max(0, Math.min(1, t))
+  const e = 0.18
+  if (x < e) return (x * x) / (2 * e * (1 - e))
+  if (x > 1 - e) return 1 - (1 - x) ** 2 / (2 * e * (1 - e))
+  return (x - e / 2) / (1 - e)
+}
 export const riseAt = (x: number) =>
-  Math.min(1, Math.max(0, Math.min((x - start) / (299 - start), (end - x) / (end - 715)))) * 12.35
+  grade(Math.min((x - start) / (331 - start), (end - x) / (end - 715))) * 12.35
+export const mainPier = 351
+export const westPier = mainPier + 200
+export const merge = 638.11
+export const widthAt = (x: number) => 26.3 - 8.8 * Math.max(0, Math.min(1, (x - merge + 22) / 60))

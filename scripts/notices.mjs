@@ -24,6 +24,17 @@ const content = [
     'https://polyhaven.com/a/black_oak_veneer',
   ].join('\n'),
   'Map data © OpenStreetMap contributors, via the OSM API, Geofabrik, OpenFreeMap and OpenMapTiles. Adapted database under ODbL 1.0.\nhttps://www.openstreetmap.org/copyright\nhttps://download.geofabrik.de/asia/vietnam.html\nhttps://openfreemap.org/\nhttps://openmaptiles.org/\nhttps://opendatacommons.org/licenses/odbl/1-0/',
+  [
+    'District 1. Overpass extracts dated 6–7 October 2026, © OpenStreetMap contributors.',
+    'Google Open Buildings v3 © Google LLC. Tile 317. Adapted under ODbL 1.0.',
+    'https://sites.research.google/gr/open-buildings/',
+    'https://github.com/0xabys/saigon-rush-hour/tree/main/data/osm',
+    'https://opendatacommons.org/licenses/odbl/1-0/',
+    'The adapted map data can be downloaded from Site data → Sources.',
+    'Numerical observations of undated aerial frames E01_S00, E00_S00 and E01_N01',
+    'https://github.com/aiswavietnam-lab/hcmc-3d-digital-twin/tree/main/assets/gis',
+    'Photographs used for alignment remain with the respective publishers. See Site data → Photos.',
+  ].join('\n'),
 ]
 for (const [folder, meta] of Object.entries(packages)) {
   if (!folder || meta.dev || !fs.existsSync(folder)) continue

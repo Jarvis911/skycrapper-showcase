@@ -47,6 +47,10 @@ vec3 skyLight(vec3 d,float gold,float night){
  float h=clamp(d.y,0.,1.);
  vec2 st=vec2(atan(d.z,d.x)/6.283185+.601,clamp(asin(h)*.63662,.003,.997));
  vec3 day=textureLod(daySky,st,0.).rgb*vec3(.90,1.04,1.17);
+ // Bright diffuse haze over the Saigon River, constrained by the daylight
+ // sky and horizon in the bridge and street references.
+ vec3 scatter=mix(vec3(.99,1.04,1.08),vec3(.161,.465,1.013),smoothstep(.019,.215,h));
+ day=mix(scatter,day*vec3(1.,1.41,1.9),.225+.51*smoothstep(.14,.42,h));
  vec3 clouds=textureLod(duskSky,st,0.).rgb;
  float rim=exp(-h*7.);
  float west=pow(max(0.,dot(d,vec3(.996,0.,-.089))),5.);
@@ -57,8 +61,10 @@ vec3 skyLight(vec3 d,float gold,float night){
  vec3 col=mix(day,sunset,smoothstep(.06,1.,gold+night));
  vec3 midnight=vec3(.003,.007,.022)+vec3(.047,.059,.10)*rim+clouds*.021;
  // Evening exposure referenced to the blue upper sky in 0323.jpg.
- vec3 blue=mix(vec3(.49,.285,.215),vec3(.055,.128,.284),smoothstep(-.025,.41,h));
- blue+=clouds*.093;
- col=mix(col,blue,.88*blueHour);
- return mix(col,midnight,smoothstep(.41,1.,night));
+ vec3 blue=mix(vec3(.126,.127,.168),vec3(.07,.121,.259),smoothstep(.02,.66,h));
+ vec3 glow=mix(vec3(.305,.300,.352),vec3(.101,.201,.417),smoothstep(.18,.61,h));
+ glow.b+=.079*exp(-62.*(h-.38)*(h-.38));
+ blue=mix(blue,glow,smoothstep(.39,.979,d.x))+clouds*.036;
+ col=mix(col,blue,.984*blueHour);
+ return mix(col,midnight,smoothstep(.55,1.,night));
 }`

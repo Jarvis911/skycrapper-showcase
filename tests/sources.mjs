@@ -39,8 +39,14 @@ const point = site.GS25.find(([id]) => id === 10780370874).slice(1)
 assert.ok(inside(point, site.shapes[1159237477].ring))
 assert.ok(!inside(point, site.shapes[1518796654].ring))
 assert.equal(Object.keys(site.shapes).length, 17)
-for (const type of ['tree', 'street_lamp', 'traffic_signals', 'GS25']) {
+for (const [type, count] of Object.entries({
+  tree: 610,
+  street_lamp: 208,
+  traffic_signals: 238,
+  GS25: 12,
+})) {
   const rows = site[type]
+  assert.equal(rows.length, count, type)
   assert.equal(new Set(rows.map((r) => r[0])).size, rows.length)
   for (const [id, x, z] of rows) assert.ok(id > 0 && Math.hypot(x, z) <= 2180)
 }
@@ -85,7 +91,7 @@ for (const key of ['tower', 'corner', 'elevation']) {
       const depth = (a - x) * Math.cos(theta) + (c - z) * Math.sin(theta)
       assert.ok(depth > 0)
       return Math.hypot(
-        750 + (f * ((c - z) * Math.cos(theta) - (a - x) * Math.sin(theta))) / depth - u,
+        750 + shots[key].shift + (f * ((c - z) * Math.cos(theta) - (a - x) * Math.sin(theta))) / depth - u,
         h + (f * (y - b)) / depth - v,
       )
     })

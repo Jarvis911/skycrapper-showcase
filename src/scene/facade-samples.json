@@ -1,0 +1,139 @@
+{
+  "day": {
+    "aqua": {
+      "dark": "#012838",
+      "mid": "#1d4051",
+      "light": "#577a88",
+      "peak": "#9eb2b9",
+      "brightPercent": 2.14
+    },
+    "aqua4": {
+      "dark": "#093040",
+      "mid": "#2d5162",
+      "light": "#79949e",
+      "peak": "#fcfefd",
+      "brightPercent": 8.73
+    },
+    "sunwah": {
+      "dark": "#174862",
+      "mid": "#34647e",
+      "light": "#acc2c9",
+      "peak": "#d5e0e4",
+      "brightPercent": 17.34
+    },
+    "pearl": {
+      "dark": "#395966",
+      "mid": "#7b989d",
+      "light": "#d1dad5",
+      "peak": "#f6faf9",
+      "brightPercent": 43.76
+    },
+    "landmark": {
+      "dark": "#265b7a",
+      "mid": "#6a9cb4",
+      "light": "#87b1c5",
+      "peak": "#9bbfd1",
+      "brightPercent": 40.23
+    },
+    "pylon": {
+      "dark": "#b4beb6",
+      "mid": "#bdc5be",
+      "light": "#d0d4cb",
+      "peak": "#d7dad3",
+      "brightPercent": 99.85
+    },
+    "water": {
+      "dark": "#8eaab0",
+      "mid": "#a2bac0",
+      "light": "#abc1c6",
+      "peak": "#b5c8cd",
+      "brightPercent": 90.5
+    },
+    "sky": {
+      "dark": "#accdde",
+      "mid": "#b4d1e0",
+      "light": "#bbd5e2",
+      "peak": "#c1d8e4",
+      "brightPercent": 99.9
+    }
+  },
+  "dusk": {
+    "sky": {
+      "dark": "#3d5b8a",
+      "mid": "#435f8e",
+      "light": "#476392",
+      "peak": "#496693",
+      "brightPercent": 0.0
+    },
+    "horizon": {
+      "dark": "#666475",
+      "mid": "#686a7e",
+      "light": "#6b6d87",
+      "peak": "#6e6d8a",
+      "brightPercent": 0.0
+    },
+    "river": {
+      "dark": "#1d1114",
+      "mid": "#413435",
+      "light": "#796967",
+      "peak": "#e8d7cd",
+      "brightPercent": 3.5
+    },
+    "marina": {
+      "dark": "#262629",
+      "mid": "#2e2e3b",
+      "light": "#595d54",
+      "peak": "#bac6b3",
+      "brightPercent": 1.86
+    },
+    "landmark": {
+      "dark": "#a0385f",
+      "mid": "#bf647c",
+      "light": "#da899c",
+      "peak": "#f3c5c0",
+      "brightPercent": 24.32
+    },
+    "pearl": {
+      "dark": "#222026",
+      "mid": "#433f46",
+      "light": "#6f6a6d",
+      "peak": "#a8a2a4",
+      "brightPercent": 1.77
+    },
+    "crest": {
+      "dark": "#211713",
+      "mid": "#4b3d39",
+      "light": "#8f7f7a",
+      "peak": "#ebccba",
+      "brightPercent": 3.99
+    },
+    "galleria": {
+      "dark": "#3b2b21",
+      "mid": "#675146",
+      "light": "#817166",
+      "peak": "#dbbda3",
+      "brightPercent": 2.19
+    },
+    "marsh": {
+      "dark": "#040803",
+      "mid": "#0b1309",
+      "light": "#1c2713",
+      "peak": "#2f3a1f",
+      "brightPercent": 0.0
+    },
+    "reeds": {
+      "dark": "#040705",
+      "mid": "#0d160b",
+      "light": "#1b2815",
+      "peak": "#2c3a20",
+      "brightPercent": 0.0
+    },
+    "asphalt": {
+      "dark": "#332a27",
+      "mid": "#39312d",
+      "light": "#817267",
+      "peak": "#aa958a",
+      "brightPercent": 0.59
+    }
+  }
+}
