@@ -1,3 +1,4 @@
+import { vehicles } from './Traffic'
 import { useFrame } from '@react-three/fiber'
 import { useMemo, useEffect } from 'react'
 import * as T from 'three'
@@ -86,28 +87,15 @@ function makeLights() {
       light(x, y + 7.34, -85 + s * 9.36, '#ffcf91', 2.43, 12)
       light(x, y + 0.093, -85 + s * 6.41, amber, 2.16, 39, 17, 0, 1)
     }
-  for (const [x, z, a, len] of [
-    [65, -85, 0, 547],
-    [-51, 0, pi / 2, 431],
-    [47, 0, pi / 2, 431],
-    [0, -60, 0, 103],
-  ]) {
-    for (let j = 0; j < Math.floor(len * 0.166); j++) {
-      const s = j % 2 === 0 ? 1 : -1,
-        d = s * (j % 3 ? 3 : 6.57),
-        speed = s * (8 + r() * 6),
-        off = r() * len
-      const color = s === -1 ? '#fff0bb' : '#ff4018'
-      const px = x - Math.sin(a) * d,
-        pz = z + Math.cos(a) * d
-      for (const side of [-0.64, 0.64]) {
-        const X = px - side * Math.sin(a),
-          Z = pz + side * Math.cos(a)
-        light(X, 0.764, Z, color, 2.03, 5.2, 5.2, a, 0, speed, len, off)
-        light(X, 0.739, Z, color, 1.45, 9 + r() * 12, 0.54, a, 2, speed, len, off)
-      }
-      light(px, 0.122, pz, color, 0.89, 26, 5, a, 1, speed, len, off)
+  for (const { x: px, z: pz, a, len, speed, offset: off, bike } of vehicles) {
+    const color = speed < 0 ? '#fff0bb' : '#ff4018'
+    for (const side of bike ? [0] : [-0.59, 0.59]) {
+      const X = px - side * Math.sin(a),
+        Z = pz + side * Math.cos(a)
+      light(X, 0.764, Z, color, 2.03, 5.2, 5.2, a, 0, speed, len, off)
+      light(X, 0.739, Z, color, 1.45, 9 + r() * 9, 0.54, a, 2, speed, len, off)
     }
+    light(px, 0.122, pz, color, 0.89, 26, 5, a, 1, speed, len, off)
   }
   for (let j = -30; j < 33; j += 3)
     for (const s of [-1, 1]) {

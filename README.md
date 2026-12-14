@@ -4,6 +4,8 @@ Interactive architectural concept for 15 Tran Bach Dang, Thu Thiem, Ho Chi Minh 
 
 [City orbit](https://the-hallmark-3d.vercel.app/) · [Reception](https://the-hallmark-3d.vercel.app/?mode=walk&room=Reception) · [Bare floor](https://the-hallmark-3d.vercel.app/?mode=walk&floor=18&layout=bare) · [Fitted concept](https://the-hallmark-3d.vercel.app/?mode=walk&floor=18) · [Boardroom](https://the-hallmark-3d.vercel.app/?mode=walk&room=Boardroom)
 
+[Window lounge](https://the-hallmark-3d.vercel.app/?mode=walk&room=Window%20lounge) · [Workstations](https://the-hallmark-3d.vercel.app/?mode=walk&room=Workstations) · [GS25 entrance](https://the-hallmark-3d.vercel.app/?mode=walk&room=GS25) · [Aisles](https://the-hallmark-3d.vercel.app/?mode=walk&room=GS25%20aisles) · [Hot food counter](https://the-hallmark-3d.vercel.app/?mode=walk&room=Hot%20food%20counter)
+
 ## Architectural references
 
 The public photographs guided the proportions, finishes and viewpoints. The app draws its own geometry and textures without loading or redistributing the reference images.
@@ -14,6 +16,8 @@ The public photographs guided the proportions, finishes and viewpoints. The app 
 | Reception and arrival | [Official lobby view](https://thehallmark.vn/wp-content/themes/thehallmark/assets/images/lobby.jpg), [Maison Office gallery](https://maisonoffice.vn/en/ho-chi-minh/district-2/the-hallmark/) | Glazed canopy, backlit bronze fins, cream stone desk, warm veined floor, black lighting slots and two banks of gates. |
 | Handover condition | [Unfurnished office](https://thehallmark.vn/wp-content/uploads/2025/09/52918809714_97c69621d3_b.jpg), [second view](https://thehallmark.vn/wp-content/uploads/2025/09/52918809869_1c1573a66b_b.jpg) | Exposed concrete, insulated ductwork, sprinkler branches, suspended lighting, grey modular floor and perimeter piers. Choose Bare Shell in Walkthrough to see the ceiling. |
 | Lift lobby and bathrooms | [Official lift hall](https://thehallmark.vn/wp-content/uploads/2025/09/52919040715_11f1b9bff1_b.jpg), [building facilities](https://thehallmark.vn/facilities/) | Bronze surrounds, illuminated vertical reveals, warm stone walls, dark cabinets and taller mirrors. |
+| Tenant lounge and workstations | [The Hallmark’s tenant lounge photo](https://thehallmark.vn/wp-content/uploads/2025/10/danone4.jpg), [facilities](https://thehallmark.vn/facilities/) | Window counter, curved seating, acoustic discs, exposed building services and a lime rug. The desk layout and furniture dimensions are illustrative. |
+| GS25 | [GS25 Vietnam store gallery](https://gs25.com.vn/vi/store), [OPERA storefront](https://cms-web.gs25.com.vn/media/ho2hmlpa/vn0400.jpg), [service counter](https://cms-web.gs25.com.vn/media/cbuecubb/le-vang-luong.jpg), [The METT](https://maisonoffice.vn/en/ho-chi-minh/district-2/the-mett/) | Dark fascia with blue returns, seating and planters, a slatted blue kitchen wall, heated display, chilled cabinets and front counter shelving. The shop uses references from other branches. Its layout, product labels, offers and prices are illustrative. |
 
 The [published floor plate](https://thehallmark.vn/floor-plate/) labels the low zone 1–16 and high zone 17–29. The interactive model keeps the 30 above-ground levels, three basements and lift service ranges specified in the original brief. Its exterior envelope, interior footprints and city distances are independently approximated. The fitted and co-working options are design proposals. The café, retail fit-out and GS25 are illustrative.
 
@@ -41,11 +45,13 @@ Run `npm run standalone` to build `The-Hallmark.html` with the scripts, fonts an
 
 ## Rendering
 
-The glass shader combines a generated skyline panorama with view-dependent reflection, interior parallax and animated sunlight. At dusk it simulates individual tenancies, desks and lights behind the glazing. The street lighting and moving light trails are instanced. Interior finishes use procedural textures and a shared lighting shader for light pools, window shadows and bounced color. A generated HDR room environment supplies reflections of windows and ceiling lights on metal fixtures and foil insulation. The lobby floor, lift hall and vanity mirrors use planar render targets near the viewer. Small objects are instanced and culled by batch. The quality override also applies to direct room links.
+The glass shader combines a generated skyline panorama with view-dependent reflection, interior parallax and animated sunlight. At dusk it simulates individual tenancies, desks and lights behind the glazing. The 28 moving vehicles share instanced geometry. Their light trails follow the same paths. The renderer reuses shadow maps when the orbit camera and lighting are still and skips outdoor scenery when the shop blocks the view. Interior finishes use procedural textures and a shared lighting shader for light pools, window shadows and bounced color. A generated HDR room environment supplies reflections of windows and ceiling lights on metal fixtures and foil insulation. The lobby floor, lift hall and vanity mirrors use planar render targets near the viewer. Small objects are instanced and culled by batch. The quality override also applies to direct room links.
 
 ## Testing
 
 Start the server and run `npm test` in a second terminal. Playwright uses /usr/bin/chromium when present, or a Playwright Chromium install. Override with CHROME_PATH or set BASE to the server URL including the trailing slash. The test exercises the floor and layout selectors, viewing draft, measurement, lift trip, quick travel, café and lighting. For screenshots run `node tests/capture.mjs city cut walk`.
+
+Run `node tests/profile.mjs` against the same server to sample WebGL draw calls and triangle counts for City Orbit, Floor 18, the shopfront and the aisles. Set `SCENES=Orbit,Office` to select views. The default viewport is 920 × 580. Compare runs using the same browser, renderer and viewport. Software WebGL timing is sensitive to other workloads.
 
 ## Scope and data
 

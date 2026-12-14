@@ -1,3 +1,6 @@
+import { shopGlass } from './CurtainGlass'
+import { arcSeat, floorCushion } from './LoungeGeometry'
+import { retailGraphics } from './RetailGraphics'
 import { addIndoorLighting } from './LightField'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { fabric, surface, wrapper } from './Finishes'
@@ -45,6 +48,9 @@ const basin = new T.LatheGeometry(
   48,
 )
 const geo = {
+  arcSeat: arcSeat(false),
+  arcBack: arcSeat(true),
+  beanbag: floorCushion(),
   vanityTop,
   basin,
   blade,
@@ -54,6 +60,8 @@ const geo = {
   orb: new T.SphereGeometry(0.5, 12, 8),
   leaf: new T.IcosahedronGeometry(0.5, 0),
   polishedPost: new T.CylinderGeometry(0.5, 0.5, 1, 32),
+  pin: new T.CylinderGeometry(0.5, 0.5, 1, 7),
+  bead: new T.SphereGeometry(0.5, 7, 4),
   tube: new T.CylinderGeometry(0.5, 0.5, 1, 12),
   cone: new T.CylinderGeometry(0.26, 0.5, 1, 16),
   ring: new T.TorusGeometry(0.45, 0.05, 5, 24),
@@ -163,9 +171,34 @@ function material(k: string) {
   } else if (k === 'streets') m = streetMap()
   else if (k.startsWith('skyline')) m = cityMaterial(k)
   else if (k === 'canopy' || k === 'frond') m = leaves(k)
+  else if (k.startsWith('retail:')) m = retailGraphics(k)
   else if (k.startsWith('snack')) m = wrapper(Number(k.slice(5)))
   else if (k === 'shade') m = shadowMaterial()
-  else if (k === 'monitor') {
+  else if (k === 'welcome') {
+    const map = paint(1024, 576, (c) => {
+      const gradient = c.createLinearGradient(0, 0, 1024, 0)
+      gradient.addColorStop(0, '#09284d')
+      gradient.addColorStop(1, '#057fba')
+      c.fillStyle = gradient
+      c.fillRect(0, 0, 1024, 576)
+      for (let i = 0; i < 26; i++) {
+        c.strokeStyle = '#70eaff60'
+        c.lineWidth = 2
+        c.beginPath()
+        c.ellipse(956, 545, 334 + i * 12, 110 + i * 8, -0.61, 0, pi * 2)
+        c.stroke()
+      }
+      c.fillStyle = 'white'
+      c.font = 'bold 29px Arial'
+      c.fillText('T H E   H A L L M A R K', 63, 90)
+      c.font = 'bold 82px Arial'
+      c.fillText('Welcome to', 63, 256)
+      c.fillText('Thủ Thiêm', 63, 350)
+      c.font = '31px Arial'
+      c.fillText('Ho Chi Minh City     /     Vietnam', 63, 493)
+    })
+    m = new T.MeshBasicMaterial({ map })
+  } else if (k === 'monitor') {
     const tex = paint(512, 288, (c) => {
       c.fillStyle = '#203b53'
       c.fillRect(0, 0, 512, 288)
@@ -256,6 +289,7 @@ function material(k: string) {
     m = l
   } else if (k === 'chrome')
     m = new T.MeshStandardMaterial({ metalness: 0.965, roughness: 0.166, envMapIntensity: 1.51 })
+  else if (k === 'shopGlass') m = shopGlass()
   else if (k === 'glass' || k === 'frost')
     m = new T.MeshStandardMaterial({
       color: k === 'glass' ? 0xdbf0ee : 0xdff6ff,
@@ -349,6 +383,8 @@ export class Draw {
   }
   shape(shape: Shape, pos: V, size: V, col: string, kind = 'matte', rot: V = [0, 0, 0], solid = false) {
     const tiny = Math.max(...size) < 0.24
+    if (shape === 'tube' && Math.max(size[0], size[2]) < 0.086) shape = 'pin'
+    if (shape === 'orb' && tiny) shape = 'bead'
     const key =
       kind + shape + (tiny ? 'detail' : Math.abs(pos[0]) > 100 || Math.abs(pos[2]) > 100 ? 'far' : '')
     if (!this.batches.has(key)) this.batches.set(key, { shape, key: kind, matrices: [], colors: [] })

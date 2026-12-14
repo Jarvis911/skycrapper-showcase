@@ -216,3 +216,32 @@ export function sunVector(hour: number) {
   const y = Math.max(0.05, Math.sin(theta) * 0.78 - 0.196)
   return new T.Vector3(Math.cos(theta), y, -0.57).normalize()
 }
+
+// The sheltered shopfront reflects the opposite skyline at grazing angles.
+// Reduce its strength on the inside, where the street is the brighter side.
+export function shopGlass() {
+  return new T.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    uniforms: { panorama: { value: cityReflection() } },
+    vertexShader: `
+ varying vec3 w;
+ void main(){
+ vec4 ws=modelMatrix*instanceMatrix*vec4(position,1.);
+ w=ws.xyz;
+ gl_Position=projectionMatrix*viewMatrix*ws;
+ }`,
+    fragmentShader: `
+ varying vec3 w;
+ uniform sampler2D panorama;
+ void main(){
+ vec3 ray=reflect(normalize(w-cameraPosition),vec3(0.,0.,1.));
+ vec2 uv=vec2(atan(ray.z,ray.x)/6.283185+.5,clamp(.48+ray.y*.48,.09,.91));
+ vec3 col=texture2D(panorama,uv).rgb;
+ float alpha=cameraPosition.z<59.5 ? .32+.29*pow(1.-abs(ray.z),2.) : .08;
+ gl_FragColor=vec4(col*vec3(.24,.36,.43),alpha);
+ #include <tonemapping_fragment>
+ #include <colorspace_fragment>
+ }`,
+  })
+}

@@ -1,7 +1,7 @@
 import { useFrame } from '@react-three/fiber'
 import { useRef } from 'react'
 import * as T from 'three'
-import { Draw, Model, pi, random } from './kit'
+import { Draw, Model, pi } from './kit'
 export function lamp(b: Draw, x: number, z: number, y = 0) {
   b.cyl(x, y + 3.45, z, 0.084, 6.9, '#545e63', 'metal')
   b.beam([x, y + 6.9, z], [x + 1.5, y + 7.3, z], 0.055, '#879399')
@@ -37,17 +37,10 @@ const bridgeZ = -85
 const deck = (x: number) =>
   0.04 + 9.36 * T.MathUtils.clamp(Math.min((x + 120) / 120, (550 - x) / 120), 0, 1)
 export function BaSonBridge({ night }: { night: boolean }) {
-  const flow = useRef<T.Group>(null!),
-    boats = useRef<T.Group>(null!),
+  const boats = useRef<T.Group>(null!),
     lights = useRef<T.Mesh>(null!)
   useFrame(({ clock }) => {
     const t = clock.elapsedTime
-    flow.current.children.forEach((o, i) => {
-      o.position.x = (((t * (i % 2 ? 11 : 14) + i * 93) % 540) - 270) * (i % 2 ? -1 : 1) + 155
-      const theta = o.position.x < 0 ? Math.atan2(9.36, 120) : 0
-      o.position.y = deck(o.position.x) - 9.42 * Math.cos(theta)
-      o.rotation.z = theta
-    })
     boats.current.children.forEach((o, i) => {
       o.position.z = (((t * 5 + 190 * i + 176) % 560) - 280) * (i % 2 ? -1 : 1)
       o.position.y = Math.sin(t + i) * 0.12
@@ -152,24 +145,6 @@ export function BaSonBridge({ night }: { night: boolean }) {
         <boxGeometry args={[430, 0.12, 0.08]} />
         <meshBasicMaterial />
       </mesh>
-      <group ref={flow} name="traffic">
-        {Array.from({ length: 22 }, (_, i) => (
-          <Model
-            key={i}
-            make={(b) =>
-              car(
-                b,
-                0,
-                9.48,
-                (i % 2 ? -1 : 1) * (2.45 + (i % 3 === 0 ? 4 : 0)),
-                i % 2 ? -pi / 2 : pi / 2,
-                i,
-                i % 5 === 0,
-              )
-            }
-          />
-        ))}
-      </group>
       <group ref={boats}>
         {[133, 196, 258].map((x, i) => (
           <Model
@@ -187,37 +162,6 @@ export function BaSonBridge({ night }: { night: boolean }) {
           />
         ))}
       </group>
-    </group>
-  )
-}
-export function StreetTraffic() {
-  const groups = useRef<T.Group>(null!)
-  useFrame(({ clock }) =>
-    groups.current.children.forEach(
-      (o, i) =>
-        (o.position.z = (((clock.elapsedTime * (7 + (i % 3)) + i * 71) % 345) - 172) * (i % 2 ? 1 : -1)),
-    ),
-  )
-  return (
-    <group ref={groups} name="traffic">
-      {Array.from({ length: 10 }, (_, i) => (
-        <Model
-          key={i}
-          make={(b) => {
-            const r = random(i + 67)
-            for (let j = 0; j < 4; j++)
-              car(
-                b,
-                47 + (i % 2 ? -1 : 1) * (2.9 + 4 * Number(i % 3 === 0)),
-                0.035,
-                j * 8 + r() * 2,
-                i % 2 ? 0 : pi,
-                i + j,
-                j === 3,
-              )
-          }}
-        />
-      ))}
     </group>
   )
 }

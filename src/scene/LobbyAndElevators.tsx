@@ -163,7 +163,17 @@ export function glazing(b: Draw, w: number, d: number, h: number) {
         b.box(x - 1, h / 2, 0, 0.072, h, 0.12, dark, 'metal')
       }
       b.box(0, 0.12, 0, span, 0.24, 0.2, metal, 'metal')
-      b.box(0, h - 0.09, 0, span, 0.18, 0.16, dark, 'metal')
+      const tallBay = h === 2.75 && i < 2
+      b.box(
+        tallBay ? (i === 0 ? -5 : 5) : 0,
+        h - 0.09,
+        0,
+        tallBay ? span - 10 : span,
+        0.18,
+        0.16,
+        dark,
+        'metal',
+      )
     },
     b,
   )

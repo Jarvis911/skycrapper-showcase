@@ -84,6 +84,10 @@ export function riverfront(b: Draw, night: boolean) {
     if (j !== 0) tree(b, j * 7, 0.01, 51, 5.98 + rand() * 1.82, false)
     if (Math.abs(j) > 2) tree(b, j * 7, 0.02, 31.3, 6 + rand() * 3, false)
   }
+}
+
+export function mettPodium(b: Draw, night: boolean) {
+  const rand = random(218)
   b.box(-0.1, 3.21, 86, 51, 6.42, 19.78, '#3c5059', 'shiny')
   b.box(0, 13.14, 77, 52, 13.63, 39, night ? '#d3cdc1' : '#648793', night ? 'skylinenight0' : 'skyline1')
   for (let i = 0; i < 4; i++)

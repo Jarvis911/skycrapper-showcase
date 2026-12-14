@@ -1,6 +1,6 @@
 import { roomProbe } from './RoomProbe'
 import { CityLights } from './CityLights'
-import { riverfront } from './ThuThiem'
+import { riverfront, mettPodium } from './ThuThiem'
 import { updateField, addIndoorLighting } from './LightField'
 import { sunVector } from './CurtainGlass'
 import * as T from 'three'
@@ -11,7 +11,8 @@ import { Bloom, EffectComposer, N8AO, ToneMapping } from '@react-three/postproce
 import { ToneMappingMode, Effect } from 'postprocessing'
 import { Draw, Model, nightLights, paint, pi, random } from './kit'
 import { tree } from './FurnitureLibrary'
-import { lamp, BaSonBridge, StreetTraffic } from './BaSonBridge'
+import { Traffic } from './Traffic'
+import { lamp, BaSonBridge } from './BaSonBridge'
 import { height, type View } from '../model'
 const skyVS = `varying vec3 dir;
 void main(){dir=position;vec4 p=projectionMatrix*viewMatrix*vec4(position+cameraPosition,1.);gl_Position=p.xyww;}`
@@ -243,6 +244,7 @@ function Sun({ hour, walk, variant }: { hour: number; walk: boolean; variant: st
   )
   useEffect(() => {
     csm.updateFrustums()
+    previous.identity()
   }, [size, csm])
   useEffect(() => {
     const used = new Set<T.Material>()
@@ -264,7 +266,14 @@ function Sun({ hour, walk, variant }: { hour: number; walk: boolean; variant: st
       csm.lights.forEach((l) => l.dispose())
     }
   }, [csm, scene, variant])
-  useFrame(() => {
+  // Road traffic has no shadow casters. Reuse the two cascades while
+  // orbit is parked, and follow animated doors and lifts in walk mode.
+  const previous = useMemo(() => new T.Matrix4(), [csm])
+  useFrame(({ gl }) => {
+    camera.updateMatrixWorld()
+    if (!walk && !gl.shadowMap.needsUpdate && previous.equals(camera.matrixWorld)) return
+    previous.copy(camera.matrixWorld)
+    gl.shadowMap.needsUpdate = true
     csm.lightDirection
       .set(-Math.cos((hour / 24) * pi), -Math.max(0.22, Math.sin(((hour - 5) / 14) * pi)), -0.48)
       .normalize()
@@ -308,6 +317,9 @@ export function Environment({ view: v, quality }: { view: View; quality: boolean
   const switches = T.MathUtils.smoothstep(night, 0.025, 0.36)
   horizon.lerp(new T.Color('#937e88'), dusk)
   air.lerp(new T.Color('#4f6b96'), dusk)
+  const exterior = useRef<T.Group>(null!)
+  const podium = useRef<T.Group>(null!)
+  const look = useMemo(() => new T.Vector3(), [])
   const sky = useRef<T.ShaderMaterial>(null),
     river = useRef<T.ShaderMaterial>(null)
   const uniform = useMemo(() => {
@@ -329,6 +341,39 @@ export function Environment({ view: v, quality }: { view: View; quality: boolean
   uniform.night.value = night
   uniform.sun.value.copy(sunVector(hour))
   useFrame(({ clock }) => {
+    // The back and side walls of the store are opaque. Skip city batches
+    // while the entire view cone faces away from the street.
+    if (exterior.current) {
+      const pos = camera.position
+      const inside = walk && v.floor === 1 && Math.abs(pos.x) < 13.97 && pos.z > 59.82 && pos.z < 81
+      camera.getWorldDirection(look)
+      const half = Math.tan(T.MathUtils.degToRad((camera as T.PerspectiveCamera).fov * 0.5))
+      const cone = half * Math.hypot(1, (camera as T.PerspectiveCamera).aspect)
+      const enclosed = inside && look.z >= cone / Math.hypot(1, cone)
+      // Project each corner to the shop plane. Keep street and river visible
+      // when even a sliver of the view can extend past the building.
+      let covered = walk && v.floor === 1 && pos.z >= 48.3 && pos.z <= 59.82 && Math.abs(pos.x) < 13.7
+      if (covered)
+        for (let i = 0; i < 4; i++) {
+          look
+            .set(
+              (i & 1 ? 1 : -1) * half * (camera as T.PerspectiveCamera).aspect,
+              (i & 2 ? 1 : -1) * half,
+              -1,
+            )
+            .applyQuaternion(camera.quaternion)
+          if (
+            look.z < 0.12 ||
+            Math.abs(pos.x + (look.x * (59.82 - pos.z)) / look.z) > 13.8 ||
+            pos.y + (look.y * (59.82 - pos.z)) / look.z > 18
+          ) {
+            covered = false
+            break
+          }
+        }
+      if (podium.current) podium.current.visible = !enclosed
+      exterior.current.visible = !enclosed && !covered
+    }
     // Compensate for daylight lost in the occlusion and HDR passes.
     gl.toneMappingExposure = quality && v.mode === 'City Orbit' ? 1.62 - night * 0.46 : 1
     updateField(v)
@@ -372,7 +417,7 @@ export function Environment({ view: v, quality }: { view: View; quality: boolean
     }
   }, [hour, gl, walk, v.floor])
   useEffect(() => {
-    gl.shadowMap.autoUpdate = quality
+    gl.shadowMap.autoUpdate = quality && walk
     gl.shadowMap.needsUpdate = true
   }, [quality, v.time, v.mode, v.floor, v.layout])
   const reflection = useMemo(
@@ -444,37 +489,39 @@ export function Environment({ view: v, quality }: { view: View; quality: boolean
       )}
       {v.mode !== 'Cutaway' && v.floor > 0 && (
         <>
-          <mesh position={[277, -1.85, 0]} rotation-x={-pi / 2}>
-            <planeGeometry args={[232, 2300]} />
-            <shaderMaterial
-              ref={river}
-              uniforms={uniform}
-              vertexShader={
-                'varying vec3 v;void main(){v=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(v,1.);}'
-              }
-              fragmentShader={riverFS}
-            />
-          </mesh>
-          {v.mode === 'City Orbit' || v.floor === 1 ? (
-            <Model key="street-level" make={streets} />
-          ) : (
-            <Model
-              make={(b) => {
-                b.box(-413, -2, 0, 1150, 3.8, 2000, '#e1e2dc', 'streets')
-                b.box(715, -2, 0, 650, 3.8, 2000, '#e1e2dc', 'streets')
-                b.box(-2, -0.12, 28, 80, 0.22, 161, '#c7bda9', 'stone')
-                b.box(47, 0, 0, 19, 0.03, 985, '#48505b')
-                b.box(-110, 0, 119, 292, 0.03, 19, '#48505b')
-                for (let i = -300; i < 350; i += 14) tree(b, 62, 0, i, 8, false)
-              }}
-            />
-          )}
-          <Model make={(b) => skyline(b, switches > 0.4)} deps={[switches > 0.4]} />
-          <Model make={(b) => riverfront(b, switches > 0.4)} deps={[switches > 0.4]} />
-          <BaSonBridge night={switches > 0.4} />
-          <StreetTraffic />
-          <group position-x={-98}>
-            <StreetTraffic />
+          <group ref={podium}>
+            <Model make={(b) => mettPodium(b, switches > 0.4)} deps={[switches > 0.4]} />
+          </group>
+          <group ref={exterior}>
+            <mesh position={[277, -1.85, 0]} rotation-x={-pi / 2}>
+              <planeGeometry args={[232, 2300]} />
+              <shaderMaterial
+                ref={river}
+                uniforms={uniform}
+                vertexShader={
+                  'varying vec3 v;void main(){v=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(v,1.);}'
+                }
+                fragmentShader={riverFS}
+              />
+            </mesh>
+            {v.mode === 'City Orbit' || v.floor === 1 ? (
+              <Model key="street-level" make={streets} />
+            ) : (
+              <Model
+                make={(b) => {
+                  b.box(-413, -2, 0, 1150, 3.8, 2000, '#e1e2dc', 'streets')
+                  b.box(715, -2, 0, 650, 3.8, 2000, '#e1e2dc', 'streets')
+                  b.box(-2, -0.12, 28, 80, 0.22, 161, '#c7bda9', 'stone')
+                  b.box(47, 0, 0, 19, 0.03, 985, '#48505b')
+                  b.box(-110, 0, 119, 292, 0.03, 19, '#48505b')
+                  for (let i = -300; i < 350; i += 14) tree(b, 62, 0, i, 8, false)
+                }}
+              />
+            )}
+            <Model make={(b) => skyline(b, switches > 0.4)} deps={[switches > 0.4]} />
+            <Model make={(b) => riverfront(b, switches > 0.4)} deps={[switches > 0.4]} />
+            <BaSonBridge night={switches > 0.4} />
+            <Traffic />
           </group>
         </>
       )}

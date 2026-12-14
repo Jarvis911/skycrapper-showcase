@@ -103,9 +103,11 @@ export function surface(type: string) {
             ty = Math.floor(y / 64)
           const vertical = (tx + ty) % 2 === 0
           light =
-            12 * noise(tx * 3, ty * 3) +
-            noise(vertical ? x : y, (vertical ? y : x) * 0.04) * 14 +
-            18 * (r() - 0.5)
+            24 * noise(tx * 3, ty * 3) +
+            17 * noise(x * 0.053, y * 0.061) +
+            12 * noise(x * 0.17, y * 0.034) +
+            noise(vertical ? x : y, (vertical ? y : x) * 0.04) * 24 +
+            26 * (r() - 0.5)
           if (x % 64 === 0 || y % 64 === 0) light -= 12
         } else if (type === 'steel') light = 12 * band + 7 * r() + 23 * Math.sin(x * 0.012 + 1) - 10
         else {
@@ -141,6 +143,7 @@ export function fabric(mesh: boolean) {
     }
     if (mesh) for (let x = 0; x < 256; x += 4) for (let y = 0; y < 256; y += 5) c.clearRect(x, y, 2, 3)
   })
+  if (!mesh) map.repeat.set(6, 6)
   return new T.MeshStandardMaterial({
     map,
     roughness: 0.89,

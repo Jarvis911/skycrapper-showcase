@@ -1,5 +1,5 @@
 import { Draw, pi, random, type V } from './kit'
-const black = '#394752',
+const black = '#242c32',
   steel = '#bbc2c2',
   tan = '#bd8960',
   cloth = '#67888b'
@@ -69,7 +69,7 @@ export function chair(b: Draw, x: number, z: number, a = 0, leather = false) {
     b.cyl(0, 0.216, 0, 0.066, 0.118, black)
     b.cyl(0, 0.29, 0, 0.045, 0.33, steel, 'metal')
     b.shape('bevel', [0, 0.435, 0], [0.49, 0.073, 0.45], black, 'matte', [0, 0, 0], true)
-    b.soft(0, 0.489, 0.018, 0.538, 0.105, 0.505, leather ? tan : '#778786', leather ? 'shiny' : 'fabric')
+    b.soft(0, 0.489, 0.018, 0.538, 0.105, 0.505, leather ? tan : '#536063', leather ? 'shiny' : 'fabric')
     if (leather) {
       b.soft(0, 0.81, -0.24, 0.516, 0.667, 0.123, tan, 'shiny', -0.115)
       for (let k = 0; k < 6; k++)
@@ -106,7 +106,9 @@ export function station(b: Draw, x: number, z: number, a = 0, reception = false)
         }
         b.box(side * 0.79, 0.054, 0, 0.064, 0.056, 0.685, '#4e595a', 'metal')
       }
-      b.soft(0, 0.94, -0.39, 1.69, 0.42, 0.042, '#97b4a6')
+      b.soft(0, 0.94, -0.39, 1.69, 0.42, 0.042, Math.abs(x) < 6 ? '#729992' : '#827866')
+      b.box(0, 0.711, 0.419, 1.709, 0.024, 0.027, '#976948', 'wood')
+      for (const q of [-1, 1]) b.box(q * 0.796, 0.69, 0, 0.089, 0.032, 0.732, '#292b2b', 'metal')
       b.box(0, 0.61, -0.23, 1.29, 0.07, 0.13, black)
       b.cyl(0.55, 0.776, -0.22, 0.045, 0.012, black)
       b.cyl(-0.73, 0.79, 0.13, 0.073, 0.03, black)
@@ -120,18 +122,24 @@ export function station(b: Draw, x: number, z: number, a = 0, reception = false)
     b.cyl(0, 0.94, -0.23, 0.023, 0.4, steel, 'metal')
     for (const s of [-1, 1]) {
       b.beam([0, 1, -0.23], [0.314 * s, 1.09, -0.16], 0.025, black)
-      b.at(0.312 * s, 1.106, -0.11, -s * 0.13, () => {
-        b.box(0, 0, 0, 0.597, 0.351, 0.04, black)
-        const mode = Math.abs(Math.round(x * 6 + z * 5 + s * 3)) % 7
-        b.shape(
-          'plane',
-          [0, 0, 0.022],
-          [0.572, 0.33, 1],
-          'white',
-          s > 0 ? (mode < 4 ? 'monitor' : mode < 6 ? 'design' : 'code') : mode < 3 ? 'code' : 'document',
-        )
-        b.box(0.242, -0.17, 0.022, 0.012, 0.002, 0.003, 'white', 'lit#75da91')
-      })
+      b.at(
+        0.312 * s,
+        1.113 + 0.018 * Math.cos(x * 2),
+        -0.11,
+        -s * (0.13 + 0.065 * Math.sin(x * 2 + z)),
+        () => {
+          b.box(0, 0, 0, 0.597, 0.351, 0.04, black)
+          const mode = Math.abs(Math.round(x * 6 + z * 5 + s * 3)) % 7
+          b.shape(
+            'plane',
+            [0, 0, 0.022],
+            [0.572, 0.33, 1],
+            'white',
+            s > 0 ? (mode < 4 ? 'monitor' : mode < 6 ? 'design' : 'code') : mode < 3 ? 'code' : 'document',
+          )
+          b.box(0.242, -0.17, 0.022, 0.012, 0.002, 0.003, 'white', 'lit#75da91')
+        },
+      )
     }
     b.shape('bevel', [0, 0.786, 0.206], [0.43, 0.022, 0.144], black)
     for (let j = 0; j < 5; j++)
@@ -180,7 +188,7 @@ export function station(b: Draw, x: number, z: number, a = 0, reception = false)
       }
       if (r() < 0.38) b.box(-0.45, 0.782, 0.197, 0.08, 0.016, 0.159, '#28292a', 'shiny', false, 0.21)
     }
-    chair(b, r() * 0.12 - 0.06, 0.84 + r() * 0.19, pi + (r() - 0.5) * 0.44)
+    chair(b, r() * 0.12 - 0.06, 0.793 + r() * 0.309, pi + (r() - 0.5) * 0.71)
   })
 }
 export function stool(b: Draw, x: number, z: number) {

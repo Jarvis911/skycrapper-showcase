@@ -9,7 +9,10 @@ const points: Record<string, V> = {
   'Main entrance': [0, 41, 0],
   Reception: [-1.84, 24.37, 0],
   Elevators: [1.33, 7.45, 0],
-  GS25: [0, 51, pi],
+  GS25: [1.37, 48.62, pi - 0.123],
+  'GS25 aisles': [0.11, 62.74, pi - 0.045],
+  'Hot food counter': [4.74, 60.584, -pi + 0.191],
+  'Window lounge': [18.417, 12.94, -2.415],
   'Ba Son Bridge': [141, -47, -0.655],
   'Sky Terrace Café': [1.5, 16.36, 0.288],
   Workstations: [0, 17.65, -1.11],
@@ -20,7 +23,14 @@ const points: Record<string, V> = {
   'EV charging': [16, 10, -pi / 2],
 }
 function destinationFloor(dest: string, floor: number) {
-  return ['Main entrance', 'Reception', 'GS25', 'Ba Son Bridge'].includes(dest)
+  return [
+    'Main entrance',
+    'Reception',
+    'GS25',
+    'GS25 aisles',
+    'Hot food counter',
+    'Ba Son Bridge',
+  ].includes(dest)
     ? 1
     : dest === 'Sky Terrace Café'
       ? 5
@@ -109,12 +119,37 @@ export function CameraRig({ view: v, patch }: { view: View; patch: Patch }) {
                   : v.layout === 'Bare Shell'
                     ? [-15.3, 12.47, -1.535]
                     : [0, 17.65, -1.11])
-      lens.current = pending === 'Reception' && size.width >= size.height ? 45 : 65
+      lens.current =
+        pending === 'Reception' && size.width >= size.height
+          ? 45
+          : pending === 'Window lounge' && size.width >= size.height
+            ? 57
+            : pending === 'GS25'
+              ? // Frame the whole entrance without including the street beyond
+                // the shop wall on a wide display.
+                T.MathUtils.clamp(
+                  T.MathUtils.radToDeg(2 * Math.atan((0.975 * size.height) / size.width)),
+                  48,
+                  65,
+                )
+              : 65
       camera.fov = lens.current
       camera.updateProjectionMatrix()
+      const destination = pending
       pending = ''
       yaw.current = a
-      pitch.current = v.floor === 1 ? 0.003 : v.layout === 'Bare Shell' ? 0.012 : -0.105
+      pitch.current =
+        destination === 'GS25'
+          ? 0.077
+          : destination === 'GS25 aisles'
+            ? -0.062
+            : destination === 'Window lounge'
+              ? -0.201
+              : v.floor === 1
+                ? 0.003
+                : v.layout === 'Bare Shell'
+                  ? 0.012
+                  : -0.105
       camera.position.set(x, base + 1.63, z)
       if (arriving !== -1) {
         const i = arriving

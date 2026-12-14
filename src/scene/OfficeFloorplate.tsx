@@ -1,3 +1,4 @@
+import { windowLounge, indoorPlant } from './WindowLounge'
 import { services } from './ShellServices'
 import type { Layout } from '../model'
 import { type Draw, Model, pi } from './kit'
@@ -100,9 +101,11 @@ function pantry(b: Draw) {
   })
 }
 function ceiling(b: Draw) {
-  b.box(0, 2.89, 0, 50, 0.06, 40, '#545351')
+  b.box(0, 2.89, -5, 50, 0.06, 30, '#545351')
+  b.box(-5, 2.89, 15, 40, 0.06, 10, '#545351')
   for (let x = -24; x < 25; x += 2)
     for (let z = -19; z < 20; z += 2) {
+      if (x > 15 && z > 10) continue
       b.box(x, 2.81, z, 1.986, 0.12, 1.986, '#f0efeb')
       if ((x % 4 === 0 && z % 4 === 1) || (x % 4 !== 0 && z % 4 === -1)) {
         b.box(x, 2.742, z, 1.32, 0.017, 0.48, '#968e85', 'metal')
@@ -174,11 +177,46 @@ export function OfficeFloorplate({ layout, cut }: { layout: Layout; cut: boolean
             }
           }
           for (let j = 0; j < 4; j++) phone(b, -23.8, 4 + j * 1.94)
+          windowLounge(b, cut)
+          // Fluted panels line the lift core. Leave the three openings clear.
           for (const s of [-1, 1]) {
-            lounge(b, s * 19.49, 15.4)
+            for (const j of [1, 2, 3]) {
+              const x = s * (1.33 + 2.66 * j)
+              for (let k = -8; k <= 8; k++) {
+                b.box(x + k * 0.155, 1.358, 8.267, 0.117, 2.676, 0.064, '#b1977f', 'wood')
+              }
+              b.box(x, 2.68, 8.307, 2.63, 0.022, 0.057, 'white', 'lit#ffe4c0')
+              b.box(x, 0.072, 8.304, 2.653, 0.139, 0.062, '#4c433c', 'metal')
+            }
+            for (const z of [9.8, ...(layout === 'Fitted Office' ? [15.1] : [])]) {
+              b.box(s * 1.052, 0.413, z, 0.311, 0.827, 1.698, '#d0cec1', 'stone', true)
+              b.box(s * 1.052, 0.842, z, 0.327, 0.032, 1.722, '#42382c', 'metal')
+              for (let i = -4; i <= 4; i++) {
+                for (let j = 0; j < 5; j++)
+                  b.at(s * 1.052, 0.847, z + i * 0.173, j * 2.4 + i * 0.62, () => {
+                    const h = 0.231 + 0.084 * Math.sin(i * 1.8 + j)
+                    b.shape(
+                      'blade',
+                      [0, h * 0.391, 0.082],
+                      [0.109, h, 0.086],
+                      ['#30482b', '#89a444', '#426b2e'][(i + j + 6) % 3],
+                      'botanical',
+                      [0.633, 0, 0.269],
+                    )
+                  })
+              }
+            }
+          }
+          if (!cut) {
+            for (let k = 0; k < 11; k++)
+              b.box(-0.224, 2.631, 11.734 + k * 0.155, 26.97, 0.213, 0.058, '#c39468', 'wood')
+            for (let k = 0; k < 10; k++)
+              b.box(k * 1.38 + 0.62, 2.721, 18.223, 0.024, 0.054, 2.946, '#7d7b71', 'metal')
+          }
+          for (const s of [-1, 1]) {
+            if (s < 0) lounge(b, s * 19.49, 15.4)
             for (const j of [7, 17]) {
-              b.cyl(s * 15, 0.37, j, 0.38, 0.75, '#d2d0c5', 'stone', true)
-              tree(b, s * 15, 0.75, j, 1.74)
+              indoorPlant(b, s * 15, j, 2.23)
             }
             planter(b, s * 14.8, 0, 11.93, 1.08, 4)
           }
