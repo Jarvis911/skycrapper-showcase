@@ -98,12 +98,13 @@ Paired or tripled roof observations retain each estimate before rounding. The tw
 Place the three [aerial frames](https://github.com/aiswavietnam-lab/hcmc-3d-digital-twin/tree/main/assets/gis) `T_E01_S00_satellite.jpg`, `T_E00_S00_satellite.jpg` and `T_E01_N01_satellite.jpg` in `aerial/` under their short names `E01_S00.jpg`, `E00_S00.jpg` and `E01_N01.jpg`. [site_frame.py](scripts/site_frame.py) checks the Git blob IDs and defines the transformation from each grid. These frames have no reliable capture date. Only numerical measurements are included.
 
 ```sh
-python scripts/derive-cover.py aerial
+python scripts/derive-cover.py aerial 0323.jpg
 python scripts/derive-roofs.py aerial
 python scripts/scan-skyline.py aerial
 ```
 
-- The three images supply 6,010 vegetation samples. The fallow lots also use 3,759 four-metre cells. These samples describe visible canopy texture. They cannot identify individual trees, their species or heights. Open water in the reedbeds follows the visible dusk image clipped to the mapped areas.
+- The three images supply 6,010 vegetation samples. The fallow lots also use 3,755 four-metre cells. These samples describe visible canopy texture. They cannot identify individual trees, their species or heights. Open water in the reedbeds follows the visible dusk image clipped to the mapped areas.
+- [Near-bank measurements](scripts/trace_wetland.py) on OSM way 1221967506 use the 23 January 2024 frame. Over the parcel, 14,437 pixels satisfy the blue-reflection thresholds. Two large connected components replace the earlier traced edge inside the frame. The intersection over union with the same mask goes from 0.5105 to 0.9472. This measures agreement with the input mask. Geographic accuracy remains uncertain. Trees, tides, dates and perspective can shift the apparent shoreline. The 88 warm samples constrain one reflected streak. An additional 1,178 ground-cover samples at 1.5 m pitch are kept outside the water. Twelve canopy patches and 142 ground cells have a fourth value. It limits their drawn width to the shortest distance to the traced bank.
 - Eight nearby roof outlines are shifted independently to account for the oblique angle. Colour boundaries indicate 22 planted areas and two pools. The blue patches span about 8 × 46.5 m and 9 × 56 m. The [Galleria description](https://batdongsan.com.vn/du-an-can-ho-chung-cu-quan-2/the-galleria-residence-pj6096) specifies a 50 m infinity pool. We use this length and the observed centre, width and bearing. See the [archived project record](https://github.com/cindicampa6281/landinvest2/blob/32fd0e14bf256801efb6d1deaa0d78b4814be882/detail_du_an/5263.json). The registered image scale is about 1.95 m per pixel, so the reported precision of the fit exceeds the resolution of the source.
 - The skyline check tests roof contrast on mapped outlines. Seventeen distant roofs have enough contrast for an additional upper outline. Lighter patches indicate changes in surface appearance. The image alone cannot establish their heights or functions.
 

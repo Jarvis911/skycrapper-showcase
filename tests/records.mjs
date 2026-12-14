@@ -82,6 +82,16 @@ try {
             assert.match(await page.locator('[data-marina]').innerText(), /46 clusters/)
             assert.equal(await page.locator('[data-marina] a[href*="marina=2024"]').count(), 2)
           }
+          assert.equal(await page.locator('[data-wetland]').count(), Number(key === 'tower'))
+          if (key === 'tower') {
+            const wetland = page.locator('[data-wetland]')
+            await wetland.locator('summary').click()
+            assert.equal(await wetland.locator('[data-aerial]').count(), 1)
+            assert.match(await wetland.innerText(), /51[.]05% to 94[.]72%/)
+            await wetland.getByRole('checkbox').uncheck()
+            assert.equal(await wetland.locator('[data-aerial]').count(), 0)
+            assert.equal(await wetland.locator('a[href*="1221967506"]').count(), 1)
+          }
           if (key === 'profile') {
             await page.locator('[data-bank] summary').click()
             assert.equal(await page.locator('[data-bank] tbody tr').count(), 3)

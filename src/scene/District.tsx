@@ -149,8 +149,8 @@ function ground() {
     shade.addColorStop(1, '#182b1300')
     ctx.fillStyle = shade
     ctx.fillRect(0, 0, 48, 48)
-    for (const [x, z, d] of coverData.patches) {
-      const w = Math.abs(d) * 0.86
+    for (const [x, z, d, cap] of coverData.patches) {
+      const w = Math.abs(d) * 0.86 * (cap ?? 1)
       c.drawImage(stamp, x - w, z - w, 2 * w, 2 * w)
     }
     for (const basin of coverData.basins) {

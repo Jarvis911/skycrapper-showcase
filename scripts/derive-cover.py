@@ -10,6 +10,7 @@ from pathlib import Path
 from math import cos, sin
 from site_frame import frames, ground, to_photo, pixels
 import json, sys
+from trace_wetland import observations
 import numpy as np
 from scipy.ndimage import gaussian_filter, maximum_filter
 from scipy.spatial import cKDTree
@@ -126,7 +127,8 @@ def basins():
         .buffer(-1.39)
         .intersection(sh.union_all(list(lots.values())))
     )
-    return [p.simplify(0.68) for p in sh.get_parts(joined) if p.area > 40]
+    coarse = [p.simplify(0.68) for p in sh.get_parts(joined) if p.area > 40]
+    return observations(sys.argv[2], lots, coarse, base, photo)
 
 
 def shape(row):
@@ -213,24 +215,45 @@ def plants(water):
 
 
 def outline(p):
-    return [[round(x, 1), round(z, 1)] for x, z in p.exterior.coords[:-1]]
+    return [[round(x, 3), round(z, 3)] for x, z in p.exterior.coords[:-1]]
 
 
 check()
-water = basins()
+water, shoots, bank = basins()
 patches, scrub = plants(water)
+
+# The cap's corner is the point with the largest horizontal radius.
+# Save a fourth scale only where the sample's full width could cover
+# open water. Round down, including a margin for coordinate precision.
+shore = sh.union_all([Polygon(outline(p)) for p in water])
+for cells, size in [(patches, 0), (scrub, 1), (shoots, 0.375)]:
+    x, z, d = np.asarray(cells).T
+    r = (
+        np.abs(d) * 0.635
+        if not size
+        else size * (0.56 * np.sqrt(2)) * (5 + 2.65 * d / 7)
+    )
+    gap = sh.distance(sh.points(np.stack([x, z], axis=1)), shore)
+    for i in np.where(gap < r)[0]:
+        cells[i].append(float(np.floor(1000 * gap[i] / r[i]) / 1000))
 print("Cells in fallow lots", len(scrub))
 print("Basins", len(water), [round(p.area) for p in water])
 print(
     "Vegetation samples",
     len(patches),
     "including",
-    sum(w < 0 for x, z, w in patches),
+    sum(row[2] < 0 for row in patches),
     "in undeveloped lots",
 )
 (dest / "cover.json").write_text(
     json.dumps(
-        dict(basins=[outline(p) for p in water], patches=patches, scrub=scrub),
+        dict(
+            basins=[outline(p) for p in water],
+            patches=patches,
+            scrub=scrub,
+            shoots=shoots,
+            bank=bank,
+        ),
         separators=(",", ":"),
     )
     + "\n"

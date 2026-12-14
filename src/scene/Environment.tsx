@@ -17,9 +17,10 @@ import { updateField, addIndoorLighting } from './LightField'
 import { nightAmount, siteSun, directLight, solarUniform } from './SunPosition'
 import * as T from 'three'
 import { useFrame, useThree } from '@react-three/fiber'
-import { useEffect, useMemo, useRef } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import { CSM } from 'three/addons/csm/CSM.js'
-import { Bloom, EffectComposer, N8AO, ToneMapping } from '@react-three/postprocessing'
+import { Bloom, EffectComposer, ToneMapping } from '@react-three/postprocessing'
+import { N8AOPostPass } from 'n8ao'
 import { ToneMappingMode, Effect } from 'postprocessing'
 import { Model, nightLights, paint, pi, random } from './kit'
 
@@ -49,6 +50,25 @@ function skyTexture() {
     }
     c.putImageData(pixels, 0, 0)
   })
+}
+// Mount a plain pass. The optional N8AO group wrapper in R3PP 3.2
+// appends an unencoded CopyPass after ACES. That writes linear values to
+// the display and crushes the shadows. Finish on the sRGB EffectPass.
+function Occlusion({ walk }: { walk: boolean }) {
+  const { scene, camera } = useThree()
+  const ao = useMemo(() => {
+    const pass = new N8AOPostPass(scene, camera)
+    pass.configuration.halfRes = true
+    pass.configuration.gammaCorrection = false
+    pass.setQualityMode('Low')
+    return pass
+  }, [scene, camera])
+  useLayoutEffect(() => {
+    ao.configuration.aoRadius = walk ? 0.43 : 1.7
+    ao.configuration.intensity = walk ? 1.06 : 1.35
+  }, [ao, walk])
+  useEffect(() => () => ao.dispose(), [ao])
+  return <primitive object={ao} />
 }
 function Sun({
   source,
@@ -228,8 +248,8 @@ export function Environment({ view: v, quality }: { view: View; quality: boolean
       river.current.uniforms.mirrorVP.value = mirror.uniforms.mirrorVP.value
       river.current.uniforms.skylineMap.value = mirror.uniforms.skylineMap.value
     }
-    // Compensate for daylight lost in the occlusion and HDR passes.
-    gl.toneMappingExposure = quality && v.mode === 'City Orbit' ? 1.62 - night * 0.46 : 1
+    // Both render paths apply the same exposure before the sRGB transfer.
+    gl.toneMappingExposure = 1
     solarUniform.value.copy(sun)
     updateField(v)
     for (const shader of [sky.current, river.current]) {
@@ -373,7 +393,7 @@ export function Environment({ view: v, quality }: { view: View; quality: boolean
             )}
             <Model make={streets} facingR12 />
             <StreetTraffic evening={switches > 0.45} />
-            <Marsh night={night} />
+            <Marsh night={night} mirror={mirror} noise={uniform.noiseMap.value} warmth={gold} />
             <Model make={patchCanopy} reflect facingR12 />
             <Model make={boundaries} facingR12 />
             <Model make={frontage} facingR12 />
@@ -390,7 +410,7 @@ export function Environment({ view: v, quality }: { view: View; quality: boolean
       )}
       {quality && (
         <EffectComposer multisampling={2}>
-          <N8AO aoRadius={walk ? 0.43 : 1.7} intensity={walk ? 1.06 : 1.35} quality="low" halfRes />
+          <Occlusion walk={walk} />
           <primitive object={reflection} />
           <Bloom mipmapBlur luminanceThreshold={1.13} intensity={0.57} radius={0.55} />
           <ToneMapping mode={ToneMappingMode.ACES_FILMIC} />

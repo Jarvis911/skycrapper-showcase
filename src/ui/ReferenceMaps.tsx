@@ -1,3 +1,4 @@
+import cover from '../scene/cover.json'
 import marina from '../scene/marina-stages.json'
 import riverFacades from '../scene/river-facades.json'
 import contours from '../scene/skyline.json'
@@ -501,6 +502,83 @@ function EastStudy() {
   )
 }
 
+function WetlandStudy() {
+  const [aerial, show] = useState(true)
+  const { bank: record, basins, shoots } = cover
+  const field = site.areas.find((p) => p.id === record.parcel)!
+  const [x, z] = record.bright.centroid
+  const pondRings = basins.map((q) => line(q))
+  return (
+    <details className="pointTable" data-wetland>
+      <summary>Thủ Thiêm · Water’s edge</summary>
+      <p>
+        The dusk photograph shows two stretches of open water. The lighter ground marks the part of the
+        parcel visible from this camera.
+      </p>
+      <svg
+        viewBox="-126 -212 159 129"
+        role="img"
+        aria-label="Water and vegetation in the January dusk view"
+        style={{ display: 'block', background: '#132631', borderRadius: 8 }}
+      >
+        <g transform="rotate(90)">
+          <polygon points={line(field.ring)} fill="#253e38" stroke="#a0b599" strokeWidth=".58" />
+          <polygon
+            points={line(record.visible)}
+            fill="#415443"
+            stroke="#cddec5"
+            strokeWidth=".45"
+            strokeDasharray="2 1"
+          />
+          <path
+            d={shoots.map(([a, b, n]) => 'M' + a + ' ' + b + 'h' + (0.2 + n * 0.091).toFixed(2)).join('')}
+            stroke="#b7d394"
+            strokeWidth=".61"
+            strokeLinecap="round"
+          />
+          {pondRings.map((ring, i) => (
+            <polygon key={i} points={ring} fill="#205979" stroke="#93e7f3" strokeWidth=".77" />
+          ))}
+          {aerial &&
+            record.overhead.map((ring, i) => (
+              <polygon
+                key={i}
+                data-aerial
+                points={line(ring)}
+                fill="none"
+                stroke="#f7c77e"
+                strokeDasharray="1.8 .92"
+                strokeWidth=".81"
+              />
+            ))}
+          <circle cx={x} cy={z} r="1.32" fill="#fffbe8" />
+        </g>
+        <path d="M-120 -96v4h20v-4" fill="none" stroke="#e0e7ea" strokeWidth=".75" />
+        <text x="-110" y="-86" fontSize="5" fill="#e0e7ea" textAnchor="middle">
+          20 m
+        </text>
+      </svg>
+      <label className="roofSwitch">
+        <input type="checkbox" checked={aerial} onChange={(e) => show(e.target.checked)} /> Aerial outline
+        in gold
+      </label>
+      <p>
+        Blue traces the water in 3D. Green marks {shoots.length.toLocaleString('en-US')} vegetation samples.
+        The white dot marks a warm reflection. No individual light fixture was identified.
+      </p>
+      <p>
+        The overlap with the blue areas in this image increases from {(record.before.iou * 100).toFixed(2)}%
+        to {(record.after.iou * 100).toFixed(2)}% after tracing. This is a check against the same image. The
+        water level can change and shrubs hide parts of the bank.
+      </p>
+      <div className="facts">
+        {osm('way', String(record.parcel))}
+        {source('?view=tower&compare=1', '23 Jan 2024')}
+      </div>
+    </details>
+  )
+}
+
 export function PhotoRecords() {
   const [current, choose] = useState<Frame>(
     () => frameFor(new URLSearchParams(location.search).get('view') || '') ?? 'tower',
@@ -586,6 +664,7 @@ export function PhotoRecords() {
       {(current === 'tower' || current === 'corner') && (
         <MarinaStudy key={'marina-' + current} frame={current} />
       )}
+      {current === 'tower' && <WetlandStudy />}
       {current === 'profile' && (
         <>
           <p>

@@ -123,7 +123,58 @@ for (const r of Object.values(measurements)) {
   assert.ok(Math.max(...r.observations.map((o) => Math.abs(o.height - r.height))) < 4)
 }
 for (const basin of cover.basins) checkRing(basin.flat())
-assert.ok(cover.patches.every((q) => q.length === 3 && q.every(Number.isFinite) && q[2] !== 0))
+const margin = cover.bank
+const marsh = require('../src/scene/mapped.json').areas.find((a) => a.id === margin.parcel).ring
+for (const row of [margin.before, margin.after]) {
+  close(row.intersection / (margin.blue + row.pixels - row.intersection), row.iou, 0.00006)
+}
+assert.ok(margin.after.iou > 0.9 && margin.after.iou - margin.before.iou > 0.35)
+assert.equal(margin.traces.length, 2)
+assert.equal(cover.shoots.length, margin.shoots)
+assert.ok(margin.shoots > 1000)
+for (const point of cover.shoots) {
+  assert(withinParcel(point, marsh))
+  assert.ok(point[2] > 0 && point[2] <= 7)
+  assert.ok(!cover.basins.some((q) => withinParcel(point, q)))
+}
+assert.ok(cover.basins.some((q) => withinParcel(margin.bright.centroid, q)))
+assert.ok(cover.patches.every((q) => q.every(Number.isFinite) && q[2] !== 0))
+// Include the top corners of crossed brush cells and the full rotating
+// radius of each patch in the nearest-edge check.
+function nearEdge(x, z, r, ring) {
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const [a, b] = ring[j],
+      [c, d] = ring[i],
+      u = c - a,
+      v = d - b
+    if (
+      x + r < Math.min(a, c) ||
+      x - r > Math.max(a, c) ||
+      z + r < Math.min(b, d) ||
+      z - r > Math.max(b, d)
+    )
+      continue
+    const t = Math.max(0, Math.min(1, ((x - a) * u + (z - b) * v) / (u * u + v * v)))
+    assert.ok(Math.hypot(a + t * u - x, b + t * v - z) >= r - 1e-5)
+  }
+}
+for (const [samples, step] of [
+  [cover.patches, 0],
+  [cover.scrub, 1],
+  [cover.shoots, 0.375],
+]) {
+  for (const p of samples) {
+    assert.ok(p.length === 3 || p.length === 4)
+    const [x, z, d, s = 1] = p
+    assert.ok(s > 0 && s <= 1)
+    const r = s * (step ? step * 0.56 * Math.SQRT2 * (5 + (2.65 * d) / 7) : 0.635 * Math.abs(d))
+    for (const q of cover.basins) {
+      assert.ok(!withinParcel(p, q))
+      nearEdge(x, z, r, q)
+    }
+  }
+}
+
 assert.equal(street.day.filter((v) => v.kind === 'car').length, 2)
 assert.equal(street.day.filter((v) => v.kind === 'bike').length, 20)
 assert.equal(street.night.length, 33)
