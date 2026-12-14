@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { atmosphere } from './Atmosphere'
 
-// Reflect only the single merged district mesh. No recursive scene render,
+// Reflect the district, the bridge and the near residential façades. No recursive scene render,
 // shadow-map pass, or postprocessing. Keep the result till the view changes.
 export function riverMirror() {
   const mirror = new T.PerspectiveCamera()
@@ -75,18 +75,12 @@ void main(){
  vec4 q=mirrorVP*vec4(v,1.);
  vec2 uv=q.xy/q.w*.5+.5+wave*vec2(.087,.32);
  vec4 city=texture2D(skylineMap,clamp(uv,.001,.999));
- reflection=reflection*(1.-city.a)+city.rgb;
+ float valid=step(0.,q.w)*step(.001,uv.x)*step(.001,uv.y)*step(uv.x,.999)*step(uv.y,.999);
+ reflection=mix(reflection,reflection*(1.-city.a)+city.rgb,valid);
  vec3 deep=mix(vec3(.049,.089,.077),vec3(.006,.013,.024),night);
  vec3 col=mix(deep*(1.+c*.39),reflection*vec3(.58,.69,.74),.20+fres*.48+.32*a+.24*b);
  float chop=n(p*vec2(.54,1.19)-t*.31);
  col+=vec3(.047,.069,.087)*(chop+.46*a)*(1.-.7*night);
- float bridge=(-43.9-.00575*v.x-v.z)/(ray.z+.00575*ray.x);
- float py=bridge*ray.y-1.85;
- float px=v.x+ray.x*bridge;
- if(bridge>0.&&px>200.&&px<780.){
-   if(abs(py-11.)<2.)col=col*.69+night*vec3(.05,.29,.46);
-   if(py>12.&&py<113.&&abs(px-(351.-29.*pow((py-12.35)/95.15,2.)))<4.) col+=vec3(.14,.17,.19);
- }
  col*=1.-.37*exp(-abs(v.z+43.9+.00575*v.x)*.073);
  col+=pow(max(0.,dot(ray,sun)),520.)*vec3(1.7,1.24,.72)*(1.-night);
  if(v.x>312.&&v.x<737.)col+=vec3(.057,.14,.24)*night*exp(-abs(v.z+43.9+.00575*v.x)*.086)*(.47+a);

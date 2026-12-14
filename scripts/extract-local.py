@@ -41,15 +41,21 @@ def local(paths):
 
 def package(nodes, ways):
     # Keep IDs for direct checks against the original map. No random filling.
+    areas=[]
     shapes={}
     lines=[]
     for i,(t,p) in sorted(ways.items()):
+        # Preserve distinct OSM land-cover classes and their way IDs.
+        category = t.get('wetland') or t.get('water') or t.get('leisure') or t.get('landuse')
+        if (category in ('reedbed','pond','park','garden','grass','brownfield','construction','pitch','fairground','recreation_ground')
+                and p[0]==p[-1] and min(hypot(x,z) for x,z in p)<450 and max(hypot(x,z) for x,z in p)<640):
+            areas.append(dict(id=i,kind=category,ring=p[:-1],fence=t.get("barrier")=="fence"))
         if i in (1082491359,1347034687,1347034688,732223036) or 1159237476<=i<=1159237481 or i in (1518796651,1518796652,1518796654,1518796655,1518796656,1518796657,1518796658):
             assert p[0]==p[-1]
             shapes[str(i)]={'levels':int(t.get('building:levels',0)), 'ring':p[:-1]}
         if t.get('natural')=='tree_row' or i in (321564421,321564423,1531738346,1271910144,1518796653,1042767841,1065495434,454227961,732220096,732223025,1055778745,1055778746,1055778747,1242125860,732231389,886167519,1221967487,1221967488,1221967489,1221967490,1288251425,1288251426,1288251427,1288251428,1314325948):
             lines.append({'id':i,'kind':t.get('natural') or t.get('highway'),'lanes':int(t.get('lanes',0)),'path':p})
-    output={'shapes':shapes,'lines':lines}
+    output={'shapes':shapes,'lines':lines,'areas':areas}
     for k in ('tree','street_lamp','traffic_signals','GS25'):
         output[k]=[[i,x,z] for i,x,z,tag,h in sorted(nodes) if tag==k]
     return output

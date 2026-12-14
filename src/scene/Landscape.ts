@@ -77,7 +77,9 @@ export function siteMaterial(k: string) {
      float variation=texture2D(soil,p*.025).r;
      diffuseColor.rgb*=texture2D(map,p*.11).rgb*(1.13+variation*1.27);`
             : `
-     diffuseColor.rgb*=texture2D(map,sitePos.xz*.29).rgb*2.57;`,
+     vec3 tile=texture2D(map,sitePos.xz*.29).rgb;
+     float grey=dot(tile,vec3(.299,.587,.114));
+     diffuseColor.rgb*=mix(tile,vec3(grey),.91)*3.1;`,
       )
   }
   m.userData.groundShader = m.onBeforeCompile

@@ -56,5 +56,9 @@ vec3 skyLight(vec3 d,float gold,float night){
  sunset+=vec3(.019,.05,.124)*(1.-rim);
  vec3 col=mix(day,sunset,smoothstep(.06,1.,gold+night));
  vec3 midnight=vec3(.003,.007,.022)+vec3(.047,.059,.10)*rim+clouds*.021;
+ // Evening exposure referenced to the blue upper sky in 0323.jpg.
+ vec3 blue=mix(vec3(.49,.285,.215),vec3(.055,.128,.284),smoothstep(-.025,.41,h));
+ blue+=clouds*.093;
+ col=mix(col,blue,.88*blueHour);
  return mix(col,midnight,smoothstep(.41,1.,night));
 }`

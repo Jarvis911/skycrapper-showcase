@@ -29,7 +29,8 @@ if (initial.floor < 0 && initial.mode === 'City Orbit') initial.mode = 'Cutaway'
 if (params.get('layout') === 'bare') initial.layout = 'Bare Shell'
 if (params.get('layout') === 'cowork') initial.layout = 'Co-working'
 startRoom(params.get('room'), initial)
-if (initial.mode !== 'City Orbit') initial.time = 11.25
+if (initial.mode !== 'City Orbit' || ['corner', 'elevation'].includes(initial.viewpoint))
+  initial.time = 11.25
 const queryHour = Number(params.get('hour'))
 if (queryHour >= 6 && queryHour <= 22) initial.time = queryHour
 function App() {
@@ -45,7 +46,9 @@ function App() {
         time: userHour.current
           ? (changes.time ?? v.time)
           : mode === 'City Orbit'
-            ? defaultView.time
+            ? ['corner', 'elevation'].includes(changes.viewpoint ?? v.viewpoint)
+              ? 11.25
+              : defaultView.time
             : 11.25,
       }
     })

@@ -34,6 +34,7 @@ export function car(b: Draw, x: number, y: number, z: number, a: number, i: numb
 export function BaSonBridge({ night }: { night: boolean }) {
   return (
     <Model
+      reflect
       deps={[night]}
       make={(b) => {
         const pearl = '#e7e4d9'
@@ -52,6 +53,11 @@ export function BaSonBridge({ night }: { night: boolean }) {
                 0,
                 slope,
               ])
+            // Carry the level intersection through without raised sidewalks.
+            if (lo === -101) {
+              slab(0, -0.178, 26.3, 0.35, '#ebeae7', 'asphalt')
+              return
+            }
             slab(0, -1.39, 23.6, 2.44, '#93989a')
             slab(0, -0.178, 26.3, 0.35, '#ebeae7', 'asphalt')
             slab(0, 0.204, 0.86, 0.41, pearl)

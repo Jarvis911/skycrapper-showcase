@@ -968,3 +968,134 @@ dialog.glass:has(.evidence) {
     padding: 16px;
   }
 }
+.compareTrigger {
+  position: absolute;
+  top: calc(var(--margin) + 61px);
+  left: var(--margin);
+  padding: 8px 13px;
+  font-size: 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border-radius: 22px;
+  color: #ffdeb0;
+}
+.compareTrigger:hover {
+  background: #182732;
+}
+.compare,
+.compare .marks,
+.photoWindow,
+.compare .swipe {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+.compare {
+  z-index: 8;
+  isolation: isolate;
+}
+.compare .marks,
+.photoWindow {
+  pointer-events: none;
+}
+.photoWindow img {
+  position: absolute;
+  max-width: none;
+}
+.compare .swipe {
+  cursor: ew-resize;
+  opacity: 0.001;
+  margin: 0;
+  touch-action: none;
+}
+.compareLine {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: #fff;
+  box-shadow: 0 0 6px #000;
+  pointer-events: none;
+}
+.compareLine span {
+  position: absolute;
+  top: 47%;
+  left: 1px;
+  transform: translate(-50%, -50%);
+  background: #fff;
+  color: #223944;
+  border-radius: 50%;
+  font-size: 24px;
+  width: 42px;
+  text-align: center;
+  line-height: 42px;
+}
+.compare header,
+.compare header > *,
+.compare header a,
+.frames {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.compare header {
+  position: absolute;
+  inset: var(--margin) var(--margin) auto;
+  justify-content: space-between;
+}
+.compare header > * {
+  padding: 10px 14px;
+  font-size: 13px;
+  border-radius: 25px;
+}
+.compareControls {
+  position: absolute;
+  bottom: calc(var(--margin) + 8px);
+  left: 50%;
+  transform: translateX(-50%);
+  text-align: center;
+  padding: 6px;
+  max-width: 95vw;
+  width: max-content;
+  background: #10212ee8;
+}
+.frames {
+  gap: 3px;
+}
+.frames button {
+  flex: auto;
+  padding: 10px 14px;
+  border-radius: 12px;
+  font-size: 13px;
+}
+.frames [aria-pressed='true'] {
+  background: #fff1d4;
+  color: #152737;
+}
+.compareControls p {
+  font-size: 12px;
+  padding: 4px 8px;
+  color: #d8dfec;
+}
+.compareControls b {
+  color: #ffd276;
+}
+.compareControls strong {
+  color: #7ff6ff;
+}
+@media (max-width: 560px) {
+  .frames button {
+    font-size: 11px;
+    padding: 8px 7px;
+  }
+  .compareTrigger {
+    top: calc(var(--margin) + 48px);
+    font-size: 11px;
+  }
+  .compareControls p {
+    font-size: 11px;
+  }
+}

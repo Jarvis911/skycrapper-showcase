@@ -1,4 +1,5 @@
 import { type Draw } from './kit'
+import calibration from './photography.json'
 import observation from './frontage.json'
 import site from './mapped.json'
 import { tree } from './FurnitureLibrary'
@@ -30,6 +31,9 @@ export function frontage(b: Draw) {
   strip([-35.3, -26.6], [-43, -19.1], 6.4, 0.025, 0.05, '#d9ccba')
   strip([-41.7, 19], [-46.8, 80.5], 9.4, 0.019, 0.038, '#cdc1ad')
   strip([-47.7, 81], [-57.4, 129], 9.3, 0.02, 0.04, grey)
+  // The R12 apron runs out to the curved corner in the oblique photograph.
+  strip([-37.4, -26.4], [-43.7, -19.8], 8, 0.018, 0.034, '#c6c3bb')
+  strip([-41.8, -20.7], [-43, 16], 7.62, 0.019, 0.035, '#cbc6bf')
   // Roadside planted strips, with breaks at the driveway and the crossing.
   const service = site.lines.find((l) => l.id === 1242125860)!.path
   for (let i = 1; i < service.length; i++) {
@@ -52,11 +56,66 @@ export function frontage(b: Draw) {
     }
   }
   observation.rows.forEach((row, i) => {
-    for (const [x, z] of row) {
+    // Prefer the seven canopy bases visible in the perpendicular panorama
+    // where the first five oblique measurements refer to the same trees.
+    const bases = i === 0 ? [...calibration.frontage, ...row.slice(5)] : row
+    for (const [x, z] of bases) {
+      if (i !== 4) {
+        b.cyl(x, 1.61, z, 0.103, 3.04, '#806b4d')
+        b.shade(x, 0.482, z, 3.62, 2.91)
+      }
       if (i === 4) b.box(x, 0.39, z, 2.4, 0.78, 2.3, '#746c5a', 'stone')
       tree(b, x, i === 4 ? 0.7 : 0.15, z, i === 4 ? 3.4 : 6.1, false)
     }
   })
+  // In the second photo the far verge and the outer median are visible.
+  for (const [x, z] of calibration.verge) tree(b, x, 0.1, z, 6.45, false)
+  const outer = site.lines.find((l) => l.id === 732223025)!.path
+  for (let i = 1; i < outer.length; i++) {
+    const [x, z] = outer[i - 1],
+      [u, v] = outer[i]
+    if (z > 136) break
+    for (const delta of [5.5, -4.6]) {
+      strip([x + delta, z], [u + delta, v], delta < 0 ? 2.65 : 3, 0.098, 0.18, '#99958a')
+      strip([x + delta, z], [u + delta, v], delta < 0 ? 2.1 : 2.45, 0.237, 0.24, '#344528', 'leaf')
+    }
+  }
+  // Sight lines along the crossing show three raised divider islands.
+  for (const x of [-55, -66.4, -78.8]) {
+    b.box(x, 0.084, -13.2, 1.64, 0.168, 16.7, '#968e83', 'pavers')
+    b.cyl(x, 0.086, -21.55, 0.82, 0.17, '#968e83')
+    b.box(x, 0.18, -13.2, 1.38, 0.16, 16.7, '#474e30', 'leaf')
+    b.cyl(x, 1.52, -20.8, 0.057, 3.0, '#909396', 'metal')
+    b.shape('tube', [x, 2.8, -20.8], [0.65, 0.083, 0.65], '#224c89', 'matte', [Math.PI / 2, 0, 0])
+  }
+  // Narrow sign gantry and direction boards visible from the tower corner.
+  for (const z of [-56.8, -29.2]) b.cyl(-33.4, 3.68, z, 0.113, 7.36, '#969c9e', 'metal')
+  for (const dy of [6.93, 7.36]) b.beam([-33.4, dy, -56.8], [-33.4, dy, -29.2], 0.073, '#a3a5a1')
+  for (let j = 0; j < 27; j++)
+    b.beam([-33.4, 6.93, -56.75 + j], [-33.4, 7.36, -55.75 + j], 0.036, '#a1a19a')
+  for (const z of [-51.5, -47.8, -41.9, -38.4, -34.95]) {
+    b.box(-33.4, 7.13, z, 0.15, 1.08, 2.9, '#e3e5d8')
+    b.box(-33.4, 7.13, z, 0.19, 0.98, 2.8, '#166494')
+  }
+  // The two direction arrows on the pavement repeat across the lanes.
+  for (const x of [-60.2, -63.52, -72.6, -75.9]) {
+    const z = x < -70 ? -74 : -12
+    const dir = x < -70 ? 1 : -1
+    b.box(x, 0.046, z, 0.21, 0.015, 3.24, '#d7d5cc')
+    for (const sign of [-1, 1])
+      b.box(
+        x + 0.36 * sign,
+        0.046,
+        z + dir * 1.06,
+        0.22,
+        0.015,
+        1.44,
+        '#d7d5cc',
+        'matte',
+        false,
+        -dir * sign * 0.56,
+      )
+  }
   // Stop lines, paired pedestrian crossings and median signal masts.
   b.box(-66.81, 0.016, -42.7, 43, 0.024, 34, '#e2e3e4', 'asphalt')
   for (const z of [-61, -24]) {

@@ -26,6 +26,8 @@ export const act = (name: string, data?: unknown) =>
   actions.dispatchEvent(new CustomEvent(name, { detail: data }))
 export const viewpoints = {
   tower: 'The Hallmark',
+  corner: 'Trần Bạch Đằng',
+  elevation: 'R12 frontage',
   bridge: 'Bridge approach',
   aerial: 'Thủ Thiêm aerial',
   river: 'The Metropole',

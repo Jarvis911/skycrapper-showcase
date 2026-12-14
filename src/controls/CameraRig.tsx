@@ -1,3 +1,5 @@
+import { pickBuilding } from './selection'
+import { frames, framing, frameFor } from './framing'
 import { shopFront, shopZ, shopPoint, hallTop, mettTop } from '../scene/Footprints'
 import { useEffect, useRef, useState } from 'react'
 import { useThree, useFrame } from '@react-three/fiber'
@@ -83,22 +85,32 @@ export function CameraRig({ view: v, patch }: { view: View; patch: Patch }) {
     access = useRef(false)
   const goal = useRef(1)
   const lens = useRef(65)
+  const frame = city ? frameFor(v.viewpoint) : null
+  const photo = frame ? frames[frame] : null
   useEffect(() => {
     camera.fov = walk ? lens.current : city ? 55 : 36
     camera.near = walk ? 0.035 : 0.55
     camera.far = 3200
     camera.clearViewOffset()
-    if (!walk && size.width > 800 && v.panel)
+    const panelOffset = !walk && size.width > 800 && v.panel ? Math.min(186, size.width * 0.134) : 0
+    if (photo && frame) {
+      // The source photos have upright verticals. Shift the optical centre
+      // instead of pitching the camera. Reframe a portrait crop on the tower.
+      const [, , , , focal, horizon] = photo.camera
+      const { scale, offset } = framing(frame, size.width, size.height)
+      camera.fov = T.MathUtils.radToDeg(2 * Math.atan(size.height / (2 * focal * scale)))
       camera.setViewOffset(
         size.width,
         size.height,
-        Math.min(186, size.width * 0.134),
-        0,
+        offset + panelOffset,
+        (photo.height / 2 - horizon) * scale,
         size.width,
         size.height,
       )
+    } else if (panelOffset)
+      camera.setViewOffset(size.width, size.height, panelOffset, 0, size.width, size.height)
     camera.updateProjectionMatrix()
-  }, [walk, city, size, v.panel])
+  }, [walk, city, size, v.panel, photo])
   useEffect(() => {
     keys.current.clear()
     pitch.current = 0
@@ -193,14 +205,22 @@ export function CameraRig({ view: v, patch }: { view: View; patch: Patch }) {
       }
       const distance =
         pos.length() * Math.max(1, (city ? 0.7 : 1.25) / ratio) * (size.width <= 800 ? 1.17 : 1)
-      camera.position.copy(pos.setLength(distance)).add(target)
+      if (photo) {
+        const [x, y, z, t] = photo.camera
+        const radius = Math.hypot(x, z)
+        camera.position.set(x, y, z)
+        target.set(x + radius * Math.cos(t), y, z + radius * Math.sin(t))
+        goal.current = radius
+      } else {
+        camera.position.copy(pos.setLength(distance)).add(target)
+        goal.current = distance
+      }
       camera.lookAt(target)
-      goal.current = distance
       orbit.current.update()
     }
     act('prompt', '')
     prompt.current = ''
-  }, [v.mode, base, v.serial, size])
+  }, [v.mode, base, v.serial, size, photo])
   useEffect(() => {
     act(
       'distance',
@@ -245,19 +265,9 @@ export function CameraRig({ view: v, patch }: { view: View; patch: Patch }) {
         camera,
       )
       if (city && !v.measure) {
-        const hit = ray.ray.intersectBox(
-          new T.Box3(new T.Vector3(-32.56, 0, -18.72), new T.Vector3(33.59, hallTop, 16.59)),
-          new T.Vector3(),
-        )
-        if (hit) {
-          const f = Math.min(
-            29,
-            hit.y < 19
-              ? 1 + Math.floor((hit.y * 4) / 19)
-              : 5 + Math.floor(((hit.y - 19) * 26) / (hallTop - 19)),
-          )
-          patch({ floor: f, panel: true })
-        }
+        const hit = pickBuilding(ray.ray)
+        if (hit?.floor) patch({ floor: hit.floor, panel: true })
+        else if (hit) act('building', hit.id)
         return
       }
       const hit = ray

@@ -45,7 +45,7 @@ for (const type of ['tree', 'street_lamp', 'traffic_signals', 'GS25']) {
   for (const [id, x, z] of rows) assert.ok(id > 0 && Math.hypot(x, z) <= 2180)
 }
 assert.equal(photo.rows.flat().length, 35)
-assert.equal(heights.length, 32)
+assert.equal(heights.length, 37)
 assert.equal(new Set(district.registered.map(([, i]) => i)).size, heights.length)
 for (const { id, lat, lon, height } of heights) {
   const [, i] = district.registered.find(([key]) => key === id)
@@ -68,3 +68,31 @@ console.log('Source checks passed', {
   matched: heights.length,
   flat: district.footprints.length,
 })
+const shots = require('../src/scene/photography.json')
+assert.equal(shots.frontage.length, 7)
+assert.equal(shots.verge.length, 22)
+assert.equal(site.areas.filter((v) => v.kind === 'reedbed').length, 10)
+assert.equal(site.areas.filter((v) => v.kind === 'pond').length, 2)
+for (const key of ['tower', 'corner', 'elevation']) {
+  const {
+    camera: [x, y, z, theta, f, h],
+    controls,
+    median,
+    maximum,
+  } = shots[key]
+  const offsets = controls
+    .map(([a, b, c, u, v]) => {
+      const depth = (a - x) * Math.cos(theta) + (c - z) * Math.sin(theta)
+      assert.ok(depth > 0)
+      return Math.hypot(
+        750 + (f * ((c - z) * Math.cos(theta) - (a - x) * Math.sin(theta))) / depth - u,
+        h + (f * (y - b)) / depth - v,
+      )
+    })
+    .sort((a, b) => a - b)
+  const m = offsets.length / 2
+  assert.ok(Math.abs((offsets[Math.ceil(m) - 1] + offsets[Math.floor(m)]) / 2 - median) < 0.01)
+  assert.ok(Math.abs(offsets.at(-1) - maximum) < 0.01)
+  assert.ok(median <= 15 && maximum < 40)
+  console.log(key, 'photo check', controls.length, median, maximum)
+}

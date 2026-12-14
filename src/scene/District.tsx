@@ -2,6 +2,7 @@ import { useMemo } from 'react'
 import * as T from 'three'
 import { maps } from './Atmosphere'
 import site from './saigon.json'
+import local from './mapped.json'
 import { paint, random, pi } from './kit'
 
 // Derived from OpenStreetMap via OpenFreeMap. Coordinates are metres relative to
@@ -46,6 +47,32 @@ function ground() {
       c.fillStyle = r() < 0.37 ? '#677d42' : '#648052'
       c.fill('evenodd')
     }
+    const surface: Record<string, string> = {
+      grass: '#506939',
+      garden: '#62733f',
+      park: '#4b6438',
+      pitch: '#758651',
+      brownfield: '#414e32',
+      recreation_ground: '#566737',
+      fairground: '#a3937d',
+      construction: '#79725e',
+      reedbed: '#294935',
+      pond: '#142535',
+    }
+    for (const wet of [false, true])
+      for (const area of local.areas) {
+        if (wet !== ['pond', 'reedbed'].includes(area.kind)) continue
+        c.beginPath()
+        path(area.ring.flat())
+        c.closePath()
+        c.fillStyle = surface[area.kind]
+        c.fill()
+        if (wet) {
+          c.strokeStyle = '#394a29'
+          c.lineWidth = 2.45
+          c.stroke()
+        }
+      }
     for (let i = 0; i < 34500; i++) {
       c.fillStyle = ['#31492316', '#d0c48917', '#41473d15', '#b3a4761a'][i % 4]
       c.beginPath()
@@ -309,7 +336,7 @@ export function District({ night, fog }: { night: number; fog: T.Color }) {
      vec3 soil=texture2D(dirt,meters*.0058).rgb;
      diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.52,.81,.72)+(meadow*vec3(.32,.35,.47)+soil*.29)*(.27+modulation*.49),grass);
      float cleared=smoothstep(.46,.72,modulation+.08*soil.r);
-     diffuseColor.rgb=mix(diffuseColor.rgb,soil*.74+vec3(.041,.04,.022),grass*cleared*.85);
+     diffuseColor.rgb=mix(diffuseColor.rgb,soil*.74+vec3(.041,.04,.022),grass*cleared*.32);
     `,
         )
       s.fragmentShader = s.fragmentShader.replace(

@@ -3,7 +3,8 @@ import { type Draw } from './kit'
 import { lamp } from './BaSonBridge'
 import { riseAt, start, end, bridgeLine } from './Alignment'
 
-export const onBridge = (x: number, z: number) => x >= start && x <= end && Math.abs(z - bridgeLine(x)) < 10
+export const onBridge = (x: number, z: number) =>
+  x >= -39 && x <= end && Math.abs(z - bridgeLine(x)) < (x < start ? 3 : 10)
 export function streets(b: Draw) {
   for (const line of site.lines) {
     if ([321564421, 321564423, 1531738346, 732231389, 886167519].includes(line.id)) continue

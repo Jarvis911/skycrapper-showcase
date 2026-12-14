@@ -175,10 +175,25 @@ for h in sorted(set(h for h, p in sites)):
 # Match by containment, never by list position or the nearest tower.
 shapes=[g.Polygon(list(zip(row[1::2], row[2::2]))) for row in buildings]
 towers=json.loads(OUTPUT.with_name("tower-heights.json").read_text())
+flat_shapes = [g.Polygon(list(zip(row[::2],row[1::2]))) for row in footprints]
+adopted = set()
 registered=[]
 for tower in towers:
     point=g.Point(xyz(tower["lon"],tower["lat"]))
     candidates=[i for i,q in enumerate(shapes) if buildings[i][0]>50 and q.contains(point)]
+    if tower.get("direct"):
+        # No usable tile height. Exclude merged complexes and locations with
+        # competing outlines. Only use documented, completed towers.
+        matches = [i for i,q in enumerate(flat_shapes) if q.contains(point)]
+        if len(matches)!=1 or any(q.contains(point) for q in shapes):
+            raise ValueError(tower["name"])
+        i=matches[0]
+        if i in adopted or flat_shapes[i].area>2500 or point.distance(flat_shapes[i].centroid)>=20:
+            raise ValueError(tower["name"])
+        adopted.add(i)
+        registered.append([tower["id"],len(buildings)])
+        buildings.append([tower["height"],*footprints[i]])
+        continue
     if len(candidates)!=1:
         continue
     i=candidates[0]
@@ -188,7 +203,7 @@ for tower in towers:
     registered.append([tower["id"],i])
 doc = {
     "registered": registered,
-    "footprints": footprints,
+    "footprints": [p for i,p in enumerate(footprints) if i not in adopted],
     "land": land,
     "green": green,
     "roads": roads,

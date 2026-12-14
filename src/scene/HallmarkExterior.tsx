@@ -2,7 +2,7 @@ import { hall, base, mett as mettId, cap, perimeter, hallTop, mettTop, type Way 
 import { useMemo } from 'react'
 import { identity } from './Identity'
 import { skies } from './Atmosphere'
-import { cityReflection, glassVertex, glassFragment, sunVector } from './CurtainGlass'
+import { reflectedSite, cityReflection, glassVertex, glassFragment, sunVector } from './CurtainGlass'
 import * as T from 'three'
 import { height, type View } from '../model'
 import { Draw, Model, pi } from './kit'
@@ -60,6 +60,7 @@ function Glass({
         uniforms={{
           ...skies,
           panorama: { value: cityReflection() },
+          sitePlan: { value: reflectedSite() },
           sun: { value: sunVector(time) },
           secondary: { value: secondary },
           gold: { value: T.MathUtils.smoothstep(time, 14, 17.5) * (1 - night) },
@@ -88,7 +89,10 @@ function Envelope({
   highlight?: number
 }) {
   const shape = useMemo(() => cap(id), [id])
-  const walls = useMemo(() => perimeter(id).map((w) => ({ ...w, fins: id === base || w.fins })), [id])
+  const walls = useMemo(
+    () => perimeter(id).map((w) => ({ ...w, fins: id === base ? w.z > 0 || w.x < -37 : w.fins })),
+    [id],
+  )
   const h = top - bottom
   return (
     <>
@@ -116,8 +120,8 @@ function Envelope({
                 const u = w.span * (j / w.n - 0.5)
                 b.box(u, bottom + h / 2, 0.022, 0.054, h, 0.081, graphite, 'metal')
                 if (w.fins) {
-                  b.box(u, bottom + h / 2, 0.21, 0.136, h, 0.39, graphite, 'metal')
-                  b.box(u, bottom + h / 2, 0.43, 0.114, h, 0.032, '#697278', 'steel')
+                  b.box(u, bottom + h / 2, 0.21, 0.085, h, 0.32, graphite, 'metal')
+                  b.box(u, bottom + h / 2, 0.43, 0.081, h, 0.032, '#697278', 'steel')
                 }
               }
               for (let i = 0; i < floors; i++) {
@@ -128,10 +132,36 @@ function Envelope({
                     b.box(0, y + offset, 0.55, w.span, 0.19, 0.14, 'white', 'lit#e9ba6f')
               }
               b.box(0, top - 0.1, 0.1, w.span, 0.22, 0.33, '#666d6f', 'metal')
-              if (id === hall && !w.fins && w.span > 18)
-                identity(b, -w.span / 2 + 8.82, top - 5.23, 0.37, 14.52)
-              if (id === mettId && !w.fins && w.span > 19)
-                b.sign('THE METT', 0, top - 3.03, 0.27, 13.6, 2.14, 'transparent', '#e1e5e1')
+              // The brand occupies the short corner panel before the recessed return.
+              if (id === hall && !w.fins && w.x < 0 && w.span > 9 && w.span < 11)
+                identity(b, 0, top - 3.85, 0.24, w.span * 0.94)
+              if (id === hall && w.x < 0 && w.z < -8 && w.span < 4)
+                b.box(0, bottom + h / 2, 0.13, w.span, h, 0.2, '#0c171d', 'metal')
+              if (id === hall && w.fins && w.z < 0 && w.span > 25) {
+                for (const s of [-1, 1])
+                  b.box(s * (w.span / 2 - 0.08), bottom + h / 2, 0.29, 0.14, h, 0.6, '#858789', 'steel')
+              }
+              if (id === base || id === mettId) {
+                for (const i of [0, w.n]) {
+                  b.box((i / w.n - 0.5) * w.span, bottom + h / 2, 0.19, 0.32, h, 0.41, '#383f40', 'metal')
+                }
+              }
+              if (id === base) {
+                for (const y of [3.94, 5.1, top - 0.38])
+                  b.box(0, y, 0.36, w.span, 0.39, 0.38, '#aca99e', 'metal')
+                b.box(0, 3.81, 0.56, w.span, 0.085, 0.47, '#e8d09d', 'lit#ffdb96')
+                for (let i = 0; i < w.n; i += 2)
+                  b.box(
+                    ((i + 0.48) * w.span) / w.n - w.span / 2,
+                    1.92,
+                    0.26,
+                    0.31,
+                    3.84,
+                    0.44,
+                    '#bab2a0',
+                    'stone',
+                  )
+              }
             })
           }
         }}

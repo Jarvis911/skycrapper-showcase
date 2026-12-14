@@ -222,5 +222,45 @@
     "lon": 106.711067,
     "lat": 10.79403,
     "height": 75.0
+  },
+  {
+    "id": 10275,
+    "name": "Vietcombank Tower",
+    "lon": 106.705528,
+    "lat": 10.77567,
+    "height": 206.0,
+    "direct": true
+  },
+  {
+    "id": 28113,
+    "name": "Landmark Plus",
+    "lon": 106.719734,
+    "lat": 10.794787,
+    "height": 137.5,
+    "direct": true
+  },
+  {
+    "id": 42156,
+    "name": "E. Town Central",
+    "lon": 106.703033,
+    "lat": 10.764583,
+    "height": 119.0,
+    "direct": true
+  },
+  {
+    "id": 46873,
+    "name": "Centec Tower",
+    "lon": 106.69754,
+    "lat": 10.782568,
+    "height": 114.0,
+    "direct": true
+  },
+  {
+    "id": 42128,
+    "name": "Icon 56",
+    "lon": 106.703087,
+    "lat": 10.76568,
+    "height": 86.0,
+    "direct": true
   }
 ]

@@ -1,3 +1,4 @@
+import { Marsh, boundaries } from './Marsh'
 import { frontage } from './Frontage'
 import { atmosphere, skies } from './Atmosphere'
 import { riverFS, riverMirror } from './River'
@@ -218,8 +219,12 @@ export function Environment({ view: v, quality }: { view: View; quality: boolean
     }
   })
   useEffect(() => {
+    // Layer six is isolated from water and from the postprocessing pass.
+    scene.traverse((o) => {
+      if (o instanceof T.Light) o.layers.enable(6)
+    })
     nightLights(walk ? 0.12 : switches)
-  }, [night, v.mode, v.floor, v.layout])
+  }, [night, v.mode, v.floor, v.layout, quality, scene])
   useEffect(() => {
     const inside = walk && v.floor !== 5 && v.floor > 0
     const map = inside
@@ -333,8 +338,11 @@ export function Environment({ view: v, quality }: { view: View; quality: boolean
             </mesh>
             <District night={switches} fog={horizon} />
             <Model make={streets} />
+            <Marsh night={night} />
+            <Model make={boundaries} />
             <Model make={frontage} />
             <Model
+              reflect
               make={(b) => riverfront(b, switches > 0.4, walk && v.floor === 1)}
               deps={[switches > 0.4, walk && v.floor === 1]}
             />

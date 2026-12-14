@@ -1,61 +1,133 @@
 import { atmosphere } from './Atmosphere'
 import * as T from 'three'
-import { paint, random } from './kit'
+import { paint } from './kit'
+import photos from './photography.json'
+import front from './frontage.json'
+import district from './saigon.json'
+import local from './mapped.json'
+import { base, hall, mett, mettTop, mapHeight, type Way } from './Footprints'
 
-// The skyline is wrapped around the site. Each window samples it in its
-// reflected direction, perturbed by the slight bow of individual panes.
+// Cylindrical projection of the actual district data at a fixed 45 m
+// reference eye. Sort wall strips back to front and wrap the western seam.
+// Alpha identifies rays that hit a façade instead of the sky.
 let panorama: T.Texture | undefined
 export function cityReflection() {
   if (panorama) return panorama
-  const rand = random(9182)
   panorama = paint(4096, 1024, (c) => {
-    const bg = c.createLinearGradient(0, 0, 0, 1024)
-    bg.addColorStop(0, '#286895')
-    bg.addColorStop(0.34, '#82b5d4')
-    bg.addColorStop(0.5, '#f4e6d7')
-    bg.addColorStop(0.61, '#5e7c86')
-    bg.addColorStop(1, '#14252e')
-    c.fillStyle = bg
-    c.fillRect(0, 0, 4096, 1024)
-    for (let i = 0; i < 1750; i++) {
-      const x = rand() * 4096,
-        y = rand() * 490
-      c.fillStyle = 'rgba(255,255,250,' + rand() * 0.058 + ')'
-      c.beginPath()
-      c.ellipse(x, y, rand() * 166, rand() * 7, -0.07, 0, Math.PI * 2)
-      c.fill()
+    const segments: {
+      x: number
+      w: number
+      y: number
+      floor: number
+      distance: number
+      aspect: number
+      pitch: number
+    }[] = []
+    function add(ring: number[][], height: number) {
+      ring.forEach(([x, z], i) => {
+        const [u, v] = ring[(i + 1) % ring.length]
+        const a = Math.atan2(z, x)
+        const turn = Math.atan2(v, u) - a
+        const span = (Math.atan2(Math.sin(turn), Math.cos(turn)) * 4096) / (2 * Math.PI)
+        if (Math.abs(span) < 0.25) return
+        const d = Math.hypot((x + u) / 2, (z + v) / 2)
+        const project = (h: number) => 512 - (963 * (h - 45)) / Math.hypot(h - 45, d)
+        segments.push({
+          x: 2048 + (a * 4096) / (2 * Math.PI) + Math.min(0, span),
+          w: Math.abs(span),
+          y: project(height),
+          floor: project(0),
+          distance: d,
+          aspect: Math.abs(v - z) / Math.hypot(v - z, u - x),
+          pitch: Math.max(
+            2.4,
+            Math.abs(project(height) - project(0)) / Math.max(1, Math.round(height / 3.6)),
+          ),
+        })
+      })
     }
-    for (let row = 0; row < 5; row++) {
-      let x = -24
-      c.globalAlpha = 0.34 + row * 0.15
-      while (x < 4096) {
-        const w = 8 + Math.floor(rand() * (row + 1) * 17),
-          y = 510 + row * 39 - rand() ** 2 * (48 + row * 29)
-        const t = rand()
-        c.fillStyle = t < 0.5 ? '#416173' : '#969d9d'
-        c.fillRect(x, y, w, 610)
-        c.fillStyle = '#25404e'
-        c.fillRect(x, y, w * 0.26, 560)
-        c.fillStyle = '#536976'
-        c.fillRect(x + w * 0.18, y - 6, w * 0.56, 6)
-        for (let j = y + 2; j < Math.min(1024, y + 340); j += 3 + row) {
-          c.fillStyle = rand() > 0.5 ? '#163340a8' : '#213b4d7d'
-          c.fillRect(x, j, w, 1.5 + row * 0.45)
-          if (rand() > 0.6) {
-            c.fillStyle = '#fff8e090'
-            c.fillRect(x + w * 0.44, j, w * rand() * 0.5, 1.5)
-          }
-        }
-        for (let i = 0; i < w; i += 5) {
-          c.fillStyle = '#172e403f'
-          c.fillRect(x + i, y, 1, 400)
-        }
-        x += w + rand() * 8
+    for (const [h, ...xy] of district.buildings)
+      add(
+        Array.from({ length: xy.length / 2 }, (_, i) => xy.slice(i * 2, i * 2 + 2)),
+        h,
+      )
+    for (const id of Object.keys(local.shapes) as Way[]) {
+      if (id !== hall && id !== base && local.shapes[id].levels)
+        add(local.shapes[id].ring, id === mett ? mettTop : mapHeight(id))
+    }
+    c.fillStyle = '#354538'
+    c.fillRect(0, 519, 4096, 505)
+    for (const { x, w, y, floor, distance, aspect, pitch } of segments.sort(
+      (a, b) => b.distance - a.distance,
+    )) {
+      const haze = Math.min(1, distance / 2000)
+      for (const offset of x < 0 ? [0, 4096] : x + w > 4096 ? [0, -4096] : [0]) {
+        const u = x + offset
+        c.fillStyle = 'hsl(206,18%,' + (25 + 18 * aspect + 25 * haze) + '%)'
+        c.fillRect(u, y, w + 0.35, floor - y)
+        c.fillStyle = '#142337a1'
+        for (let i = y; i < floor; i += pitch) c.fillRect(u, i, w, Math.max(1, pitch * 0.23))
+        c.fillStyle = '#ccd2cb6b'
+        for (let i = u; i < u + w; i += Math.max(2, pitch * 0.52))
+          c.fillRect(i, y, Math.max(0.55, pitch * 0.035), floor - y)
       }
     }
   })
   panorama.wrapT = T.ClampToEdgeWrapping
   return panorama
+}
+// Project downward reflection rays onto a local plan. Ground markings
+// are derived from the same centrelines and verges used in the main view.
+let ground: T.Texture | undefined
+export function reflectedSite() {
+  if (ground) return ground
+  ground = paint(1536, 1536, (c) => {
+    c.fillStyle = '#6c7855'
+    c.fillRect(0, 0, 1536, 1536)
+    c.translate(768, 768)
+    c.scale(3, 3)
+    function path(points: number[][]) {
+      c.beginPath()
+      points.forEach(([x, z], i) => (i ? c.lineTo(x, z) : c.moveTo(x, z)))
+    }
+    for (const area of local.areas) {
+      path(area.ring)
+      c.fillStyle =
+        area.kind === 'reedbed' ? '#365349' : area.kind === 'construction' ? '#848254' : '#506341'
+      c.fill()
+    }
+    for (const { ring } of Object.values(local.shapes)) {
+      path(ring)
+      c.closePath()
+      c.lineWidth = 11
+      c.strokeStyle = '#c8beb1'
+      c.stroke()
+      c.fillStyle = '#425360'
+      c.fill()
+    }
+    for (const line of local.lines) {
+      if (line.kind === 'tree_row') continue
+      path(line.path)
+      const width = line.kind === 'service' ? 4.6 : line.lanes ? line.lanes * 3.3 : 9
+      c.lineWidth = width
+      c.strokeStyle = '#676964'
+      c.stroke()
+      if (line.lanes > 1) {
+        c.lineWidth = 0.23
+        c.strokeStyle = '#ebe5d3'
+        c.setLineDash([3, 5])
+        c.stroke()
+        c.setLineDash([])
+      }
+    }
+    for (const [x, z] of [...photos.frontage, ...photos.verge, ...front.rows.slice(1).flat()]) {
+      c.fillStyle = '#4d672e'
+      c.beginPath()
+      c.arc(x, z, 2.3, 0, Math.PI * 2)
+      c.fill()
+    }
+  })
+  return ground
 }
 export const glassVertex = `
  varying vec3 world;
@@ -68,7 +140,7 @@ export const glassVertex = `
  }`
 export const glassFragment = `
 ${atmosphere}
-uniform sampler2D panorama;
+uniform sampler2D panorama,sitePlan;
 uniform vec2 grid;
 uniform float night,gold,secondary,finned;
 uniform vec3 sun;
@@ -88,7 +160,12 @@ void main(){
  vec3 n=normalize(face+tangent*bow.x+vec3(0.,bow.y,0.));
  vec3 ray=reflect(-eye,n);
  vec2 uv=vec2(atan(ray.z,ray.x)/6.283185+.5,clamp(.5+ray.y*.94,.02,.995));
- vec3 skyline=mix(texture2D(panorama,uv).rgb,skyLight(ray,gold,night),smoothstep(.005,.115,ray.y));
+ vec4 city=texture2D(panorama,uv);
+ vec3 skyline=mix(skyLight(ray,gold,night),city.rgb,city.a);
+ vec2 planeUV=(world.xz+ray.xz*world.y/max(.001,-ray.y))/512.;
+ float within=1.-smoothstep(.44,.5,max(abs(planeUV.x),abs(planeUV.y)));
+ vec3 pavement=texture2D(sitePlan,planeUV*vec2(1.,-1.)+.5).rgb;
+ skyline=mix(skyline,pavement*1.42,within*smoothstep(.04,.27,-ray.y));
  float glow=pow(max(0.,dot(ray,sun)),12.);
  // Dark low-iron glass with an open sky above the reflected roof line.
  float facing=dot(face,vec3(0.,0.,-1.));
@@ -210,6 +287,18 @@ void main(){
  evening*=1.-.28*seam;
  evening+=vec3(.14,.083,.038)*low*pow(f.y,5.)*(.13+occupied);
  evening+=vec3(.41,.22,.12)*night*step(.986,f.x)*(.1+.24*seed);
+ // The R12 glazing reads as a broad, uninterrupted reflection. The
+ // recessed ground floor gets softer, warmer light under the canopy.
+ if(low>.5){
+   col=mix(col,reflected*1.26,.47);
+   col+=vec3(.062,.066,.057)*(.31+.69*ceilingBand);
+   col=mix(col,vec3(.034,.041,.045)+interior*.34,.62*(1.-smoothstep(3.4,4.1,world.y)));
+   evening=mix(evening,skyline*vec3(.27,.29,.26),.32);
+   evening+=vec3(1.,.69,.4)*.87*(1.-smoothstep(2.8,5.6,world.y))*(.33+.67*step(.45,f.x));
+ }
+ float metalRib=finned*step(.91,f.x);
+ evening+=metalRib*vec3(.08,.076,.073);
+ evening+=second*smoothstep(85.,96.,world.y)*vec3(.035,.12,.18);
  col=mix(col,evening,afterHours);
  gl_FragColor=vec4(col,1.);
  #include <tonemapping_fragment>
@@ -241,7 +330,7 @@ export function shopGlass() {
  void main(){
  vec3 ray=reflect(normalize(w-cameraPosition),vec3(-1.,0.,0.));
  vec2 uv=vec2(atan(ray.z,ray.x)/6.283185+.5,clamp(.48+ray.y*.48,.09,.91));
- vec3 col=texture2D(panorama,uv).rgb;
+ vec4 city=texture2D(panorama,uv);vec3 col=mix(vec3(.52,.64,.74),city.rgb,city.a);
  float alpha=cameraPosition.x<65.05 ? .32+.29*pow(1.-abs(ray.x),2.) : .08;
  gl_FragColor=vec4(col*vec3(.24,.36,.43),alpha);
  #include <tonemapping_fragment>

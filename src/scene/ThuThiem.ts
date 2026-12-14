@@ -28,7 +28,8 @@ export function riverfront(b: Draw, night: boolean, shop: boolean) {
     const opera = id === '1347034687' || id === '1347034688'
     const galleria = id.startsWith('11592')
     const levels = base === 0 ? (galleria ? 4 : 5) : galleria ? 8 : 19
-    const key = 'skyline' + (night ? 'night' : '') + (!base ? 2 : galleria ? 0 : opera ? 1 : 3)
+    const key =
+      'skyline' + (night ? 'night' : '') + (!base ? (galleria ? 2 : 4) : galleria ? 0 : opera ? 1 : 3)
     const trim = galleria ? '#a16a50' : opera ? bronze : ivory
     for (const w of perimeter(id)) {
       const { span, x, z, a } = w
@@ -51,6 +52,60 @@ export function riverfront(b: Draw, night: boolean, shop: boolean) {
         for (let j = 0; j < count; j++) {
           const u = span * (j / count - 0.5)
           b.box(u, (top + start) / 2, 0.11, base ? 0.39 : 0.27, top - start, 0.47, trim)
+        }
+        // The Galleria has solid ivory end walls, recessed burgundy
+        // balconies and deep red shop frames in the street panorama.
+        if (galleria && base && span > 7) {
+          for (const s of [-1, 1]) {
+            const w = Math.min(3.26, span * 0.205)
+            b.box((s * (span - w)) / 2, base + h / 2, 0.39, w, h, 0.81, '#dbcfb9', 'stone')
+            b.box(s * (span * 0.5 - w), base + h * 0.5, 0.86, 0.26, h, 0.15, '#863e34')
+          }
+          for (let i = 0; i < levels; i++) {
+            const y = base + (h * i) / levels
+            b.box(0, y + 0.12, 0.51, span, 0.24, 1.11, '#ac9d8a')
+            for (const s of [-1, 1])
+              b.box(s * span * 0.24, y + 0.65, 0.88, span * 0.118, 1.12, 0.36, '#69362c')
+          }
+        }
+        if (base && !galleria && span > 5) {
+          const frame = opera ? '#c0af96' : '#dfd6c8'
+          for (const s of [-1, 1]) {
+            const strip = Math.min(span * 0.17, 1.6)
+            b.box((s * (span - strip)) / 2, base + h / 2, 0.27, strip, h, 0.87, frame, 'stone')
+          }
+          b.box(0, top - 0.8, 0.17, span, 1.52, 0.91, frame, 'stone')
+          if (night) b.box(0, top - 0.13, 0.69, span, 0.102, 0.082, 'white', 'lit#ffe4ab')
+          for (let i = 0; i < levels; i++) {
+            const y = base + (i * h) / levels
+            b.box(0, y, 0.43, span, 0.23, 0.94, trim)
+            b.box(0, y + 1.08, 0.79, span, 0.062, 0.068, '#b9b2a2', 'metal')
+          }
+        }
+        if (!base && span > 3) {
+          const office = id === '1518796657' || id === '1518796658'
+          const frame = office ? '#393f40' : galleria ? '#773f31' : '#9f835f'
+          for (let i = 0; i <= levels; i++) {
+            const y = (h * i) / levels
+            if (y < start) continue
+            b.box(0, y, 0.39, span, office ? 0.13 : 0.46, 0.69, frame, 'metal')
+          }
+          if (office || galleria) {
+            const n = Math.ceil(span / (office ? 1.42 : 3.5))
+            for (let j = 0; j < n; j++)
+              b.box(
+                (j / n - 0.5) * span,
+                (top + start) / 2,
+                0.5,
+                office ? 0.15 : 0.28,
+                top - start,
+                0.68,
+                frame,
+                'metal',
+              )
+          }
+          b.box(0, top - 0.27, 0.41, span, 0.57, 0.89, office ? '#958e7f' : frame)
+          if (night) b.box(0, top - 0.6, 0.83, span, 0.064, 0.07, 'white', 'lit#ffcf87')
         }
         if (opera && span > 20 && span < 28) {
           // The sweeping paired end screens are traced against the public

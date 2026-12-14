@@ -22,7 +22,7 @@ try {
       await page.getByRole('button', { name: tab, exact: true }).click()
       assert.ok(await page.locator('.recordsPage').evaluate((el) => el.scrollWidth <= el.clientWidth))
       if (tab === 'Towers') {
-        assert.equal(await page.locator('option').count(), 32)
+        assert.equal(await page.locator('option').count(), 37)
         await page.locator('select').selectOption({ label: 'Times Square' })
         assert.equal(await page.locator('.facts strong').innerText(), '164.9 m')
       }

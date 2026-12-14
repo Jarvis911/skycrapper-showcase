@@ -1,3 +1,6 @@
+import { Compare } from './Compare'
+import { frameFor } from '../controls/framing'
+import { Camera } from 'lucide-react'
 import { Evidence } from './Evidence'
 import { BookOpen } from 'lucide-react'
 import mapFile from '../scene/saigon.json?url'
@@ -169,6 +172,8 @@ function Booking({ floor }: { floor: number }) {
   )
 }
 export function LeasingHUD({ view: v, patch }: { view: View; patch: Patch }) {
+  const [compare, toggleCompare] = useState(new URLSearchParams(location.search).get('compare') === '1')
+  const [object, setObject] = useState<import('../scene/Footprints').Way>('1518796651')
   const [popup, pop] = useState(''),
     [modal, open] = useState(''),
     [lift, setLift] = useState(0),
@@ -198,13 +203,17 @@ export function LeasingHUD({ view: v, patch }: { view: View; patch: Patch }) {
         setLift(val)
         open('lift')
       }
+      if (e.type === 'building') {
+        setObject(val)
+        open('building')
+      }
       if (e.type === 'cafe') open('cafe')
       if (e.type === 'arrive') {
         setRide(0)
         act('notice', 'Arrived · ' + level(val.f))
       }
     }
-    const names = ['prompt', 'distance', 'notice', 'lift', 'cafe', 'arrive']
+    const names = ['prompt', 'distance', 'notice', 'lift', 'cafe', 'arrive', 'building']
     names.forEach((n) => actions.addEventListener(n, event))
     const toggle = () => full(!!document.fullscreenElement),
       escape = (e: KeyboardEvent) => {
@@ -242,6 +251,9 @@ export function LeasingHUD({ view: v, patch }: { view: View; patch: Patch }) {
           : 'Night Mode'
   const Light = v.time < 14 ? Sun : v.time < 18.75 ? Sunset : Moon
   const time = Math.round(v.time * 60)
+  const frame = city ? frameFor(v.viewpoint) : null
+  if (compare && frame)
+    return <Compare key={frame} frame={frame} patch={patch} close={() => toggleCompare(false)} />
   return (
     <div className={v.panel ? 'hud panel-open' : 'hud'}>
       {v.mode !== 'Cutaway' && (
@@ -253,6 +265,24 @@ export function LeasingHUD({ view: v, patch }: { view: View; patch: Patch }) {
         >
           © OpenStreetMap contributors
         </a>
+      )}
+      {city && !v.panel && !v.measure && !popup && (
+        <button
+          className="compareTrigger glass"
+          onClick={() => {
+            const view = frame ?? 'tower'
+            patch({
+              viewpoint: view,
+              labels: false,
+              panel: false,
+              serial: Date.now(),
+              time: view === 'tower' ? 18.58 : 11.25,
+            })
+            toggleCompare(true)
+          }}
+        >
+          <Camera /> Compare photos
+        </button>
       )}
       {!city && (
         <button className="study glass" onClick={() => open(walk && floor === 1 ? 'site' : 'plan')}>
@@ -632,11 +662,19 @@ export function LeasingHUD({ view: v, patch }: { view: View; patch: Patch }) {
           <Booking floor={floor} />
         </Dialog>
       )}
-      {['site', 'plan', 'mett', 'shop'].includes(modal) && (
+      {['site', 'plan', 'mett', 'shop', 'building'].includes(modal) && (
         <Dialog title="The Hallmark · Site data" close={close}>
           <Evidence
             plan={modal === 'plan'}
-            initial={modal === 'mett' ? '1518796654' : modal === 'shop' ? 'shop' : undefined}
+            initial={
+              modal === 'building'
+                ? object
+                : modal === 'mett'
+                  ? '1518796654'
+                  : modal === 'shop'
+                    ? 'shop'
+                    : undefined
+            }
           />
         </Dialog>
       )}

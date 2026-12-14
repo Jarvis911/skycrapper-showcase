@@ -515,7 +515,9 @@ export function Model({
   make,
   deps = [],
   y = 0,
+  reflect = false,
 }: {
+  reflect?: boolean
   make: (d: Draw) => void
   deps?: DependencyList
   y?: number
@@ -523,7 +525,9 @@ export function Model({
   const group = useMemo(() => {
     const d = new Draw()
     make(d)
-    return d.build()
+    const built = d.build()
+    if (reflect) for (const obj of built.children) obj.layers.enable(6)
+    return built
   }, deps)
   const sphere = useMemo(() => new T.Sphere(), [])
   useFrame(({ camera }) => {

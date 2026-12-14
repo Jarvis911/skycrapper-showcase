@@ -1,3 +1,4 @@
+import { frames } from '../controls/framing'
 import heights from '../scene/tower-heights.json'
 import observations from '../scene/frontage.json'
 import { ArrowUpRight } from 'lucide-react'
@@ -18,6 +19,9 @@ function Site({ initial }: { initial: Way | 'shop' }) {
     [base]: 'Hallmark podium',
     [mett]: 'The METT',
     shop: 'GS25',
+    '1518796656': 'The Crest',
+    '1518796655': 'Crest podium',
+    '1518796657': 'The METT podium',
   }
   const name =
     names[selected] ??
@@ -37,6 +41,24 @@ function Site({ initial }: { initial: Way | 'shop' }) {
         aria-label="Mapped building outlines, road centrelines, trees and GS25"
       >
         <path d="M-138 -208h380v404h-380Z" fill="#172c38" />
+        {data.areas.map((a) => (
+          <polygon
+            key={a.id}
+            pointerEvents="none"
+            fill={
+              (
+                {
+                  reedbed: '#244f49',
+                  pond: '#305b73',
+                  construction: '#453d38',
+                  brownfield: '#334435',
+                  park: '#355843',
+                } as Record<string, string>
+              )[a.kind] ?? '#294046'
+            }
+            points={path(a.ring)}
+          />
+        ))}
         {data.lines.map((l) => (
           <polyline
             key={l.id}
@@ -210,8 +232,8 @@ function Towers() {
   return (
     <>
       <p>
-        Published architectural heights matched to 32 individual footprints. Choose a tower to see its
-        coordinates and record.
+        Published architectural heights matched to {heights.length} individual footprints. Choose a tower to
+        see its coordinates and record.
       </p>
       <select aria-label="Tower" value={current} onChange={(e) => choose(Number(e.target.value))}>
         {heights.map((r, i) => (
@@ -246,13 +268,25 @@ function Towers() {
         Skyscraper Center · ID {record.id} <ArrowUpRight size={14} />
       </a>
       <p>
-        Each point falls inside a single mapped tower outline above 50 m, within 24 m of its centre. The
-        original map height must differ from the published height by less than 25%.
+        {record.direct
+          ? 'The map supplied a footprint with a default height. One published point lies inside it, within 20 m of the centre. The footprint is under 2,500 m².'
+          : 'The point lies in one mapped envelope over 50 m, within 24 m of its centre. The original map height differs from the published height by less than 25%.'}
       </p>
     </>
   )
 }
 const sources = [
+  [
+    'Dusk photo · The Hallmark',
+    frames.tower.image,
+    '16 control points align the dusk camera. This image also supplies 22 streetside planting positions.',
+  ],
+  [
+    'R12 panorama · January 2024',
+    frames.elevation.image,
+    'Nine control points align the street view. Seven visible tree bases supersede five earlier estimates in the overlapping section.',
+  ],
+
   [
     'Approach photograph · January 2024',
     observations.image,
