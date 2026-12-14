@@ -780,3 +780,191 @@ nav i {
 .destinations button[aria-pressed='true'] {
   background: #ffffff18;
 }
+.records,
+.sourcePlan,
+.facts,
+.tabs {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.records {
+  color: var(--gold);
+  font-size: 12px;
+  padding: 0 10px;
+  height: 38px;
+  border-inline: 1px solid #ffffff25;
+}
+.sourcePlan,
+.evidence a {
+  color: var(--gold);
+  font-size: 13px;
+}
+.sourcePlan {
+  width: 100%;
+  justify-content: space-between;
+}
+.conceptTitle {
+  font-size: 11px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: #bbc5cc;
+  margin: 18px 0 8px;
+}
+.stats strong {
+  font-size: 18px;
+  white-space: nowrap;
+}
+.stats em {
+  font-size: 12px;
+}
+.stats div + div {
+  padding-left: 14px;
+}
+.study {
+  position: absolute;
+  top: calc(var(--margin) + 55px);
+  left: var(--margin);
+  font-size: 11px;
+  padding: 7px 13px;
+  color: var(--gold);
+}
+dialog.glass:has(.evidence) {
+  width: min(530px, 94vw);
+  overflow: auto;
+}
+.tabs {
+  gap: 0;
+  background: #09182485;
+  border-radius: 10px;
+  padding: 4px;
+  margin-bottom: 14px;
+}
+.tabs button {
+  flex: 1;
+  font-size: 13px;
+  height: 34px;
+  border-radius: 8px;
+}
+.tabs button[aria-pressed='true'] {
+  background: #385265;
+  color: #ffda9b;
+}
+.evidence svg {
+  width: 100%;
+  max-height: 44dvh;
+}
+.siteMap {
+  background: #172c38;
+  border-radius: 12px;
+}
+.siteMap polygon,
+.siteMap g[fill='#f2c180'] {
+  cursor: pointer;
+}
+.siteMap polygon:hover {
+  fill: #e8c791;
+}
+.facts {
+  justify-content: space-between;
+  margin-top: 14px;
+}
+.evidence p {
+  font-size: 13px;
+  margin: 7px 0 12px;
+}
+.evidence a:hover {
+  text-decoration: underline;
+}
+.evidence small {
+  color: #a7bdc7;
+}
+.refs > div {
+  border-bottom: 1px solid #ffffff1f;
+  margin-top: 10px;
+}
+@media (max-width: 600px) {
+  .records span {
+    display: none;
+  }
+  .records {
+    padding: 0 7px;
+  }
+  .facts {
+    flex-wrap: wrap;
+  }
+  .panel-open .study {
+    visibility: hidden;
+  }
+  .study {
+    top: calc(var(--margin) + 48px);
+  }
+}
+.evidence a,
+.recordsPage header a {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.evidence a svg,
+.recordsPage header a svg {
+  width: 15px;
+}
+.evidence select {
+  width: 100%;
+  padding: 12px;
+  border: 1px solid #627783;
+  border-radius: 9px;
+  background: #1b3547;
+  color: white;
+}
+.recordsPage {
+  position: fixed;
+  inset: 0;
+  overflow: auto;
+  background: #101f2c;
+  color: #eff3f6;
+  padding: 30px 20px;
+}
+.recordsPage article {
+  max-width: 670px;
+  margin: auto;
+}
+.recordsPage header {
+  margin-bottom: 24px;
+  color: var(--gold);
+}
+.recordsPage h1 {
+  font-family: Cinzel, serif;
+  letter-spacing: 1px;
+  font-size: clamp(18px, 4vw, 25px);
+}
+.recordsPage .siteMap {
+  max-height: 58dvh;
+  min-height: 310px;
+}
+.recordsPage .plate {
+  max-height: 55dvh;
+}
+.recordsPage p,
+.recordsPage a {
+  font-size: 15px;
+}
+.recordsPage small {
+  font-size: 13px;
+}
+.evidence > .siteMap {
+  max-height: 52dvh;
+}
+@media (max-width: 480px) {
+  .tabs button {
+    font-size: 11px;
+  }
+  .recordsPage p,
+  .recordsPage a {
+    font-size: 13px;
+  }
+  dialog:has(.evidence) article {
+    padding: 16px;
+  }
+}

@@ -1,3 +1,4 @@
+import { shopFront, shopZ, shopPoint, hallTop, mettTop } from '../scene/Footprints'
 import { useEffect, useRef, useState } from 'react'
 import { useThree, useFrame } from '@react-three/fiber'
 import { OrbitControls, Line } from '@react-three/drei'
@@ -9,9 +10,9 @@ const points: Record<string, V> = {
   'Main entrance': [0, 38, 0],
   Reception: [-1.84, 24.37, 0],
   Elevators: [1.33, 7.45, 0],
-  GS25: [-7.63, 31.62, pi - 0.123],
-  'GS25 aisles': [-8.89, 45.74, pi - 0.045],
-  'Hot food counter': [-4.26, 43.584, -pi + 0.191],
+  GS25: [shopFront - 10.78, shopZ - 1.37, -pi / 2 - 0.123],
+  'GS25 aisles': [shopFront + 3.34, shopZ - 0.11, -pi / 2 - 0.045],
+  'Hot food counter': [shopFront + 1.184, shopZ - 4.74, -pi / 2 + 0.191],
   'Window lounge': [18.417, 12.94, -2.415],
   'Ba Son Bridge': [158, -24, -1.4],
   'Sky Terrace Café': [1.5, 16.36, 0.288],
@@ -105,7 +106,7 @@ export function CameraRig({ view: v, patch }: { view: View; patch: Patch }) {
     motion.door = 0
     access.current = false
     if (walk) {
-      const selectedLift = v.floor < 0 ? 17 : v.floor > 28 ? 19 : v.floor > 15 ? 8 : 5
+      const selectedLift = v.floor < 0 ? 17 : v.floor > 28 ? 19 : v.floor > 16 ? 8 : 5
       const [x, z, a] =
         pending === 'Elevators'
           ? [liftX(selectedLift), selectedLift >= 10 ? -7.22 : 7.22, selectedLift >= 10 ? pi - 1.13 : 1.13]
@@ -170,8 +171,8 @@ export function CameraRig({ view: v, patch }: { view: View; patch: Patch }) {
       if (city) {
         const view = v.viewpoint
         if (view === 'bridge') {
-          target.set(0, 42, -29)
-          pos.set(-276, 22, -15)
+          target.set(0, 48, -37)
+          pos.set(-301, 7, -6)
         }
         if (view === 'river') {
           target.set(14, 43, 8)
@@ -245,12 +246,16 @@ export function CameraRig({ view: v, patch }: { view: View; patch: Patch }) {
       )
       if (city && !v.measure) {
         const hit = ray.ray.intersectBox(
-          new T.Box3(new T.Vector3(-27.5, 0, -17.5), new T.Vector3(27.5, 130, 17.5)),
+          new T.Box3(new T.Vector3(-32.56, 0, -18.72), new T.Vector3(33.59, hallTop, 16.59)),
           new T.Vector3(),
         )
         if (hit) {
-          let f = 30
-          while (f > 1 && height(f) > hit.y) f--
+          const f = Math.min(
+            29,
+            hit.y < 19
+              ? 1 + Math.floor((hit.y * 4) / 19)
+              : 5 + Math.floor(((hit.y - 19) * 26) / (hallTop - 19)),
+          )
           patch({ floor: f, panel: true })
         }
         return
@@ -372,11 +377,16 @@ export function CameraRig({ view: v, patch }: { view: View; patch: Patch }) {
       }
     }
     if (city && v.labels && !v.measure) {
-      label('mett-tag', new T.Vector3(-9, 94, 60))
+      label('mett-tag', new T.Vector3(-9, mettTop, 60))
+      label('shop-tag', new T.Vector3(shopPoint[1], 6, shopPoint[2]))
       label('bridge-tag', new T.Vector3(342, 72, -44))
       label(
         'floor-tag',
-        new T.Vector3(v.floor < 5 ? -32 : -27.5, height(v.floor) + 2, v.floor < 5 ? -26 : -17.5),
+        new T.Vector3(
+          v.floor < 5 ? -39 : -32.56,
+          v.floor < 5 ? ((v.floor - 0.5) * 19) / 4 : 19 + ((v.floor - 4.5) * (hallTop - 19)) / 26,
+          0,
+        ),
       )
     }
     if (dots.length === 2) label('length-tag', dots[0].clone().lerp(dots[1], 0.5))
@@ -397,12 +407,12 @@ export function CameraRig({ view: v, patch }: { view: View; patch: Patch }) {
     let message = '',
       fn = () => {}
     const near = (x: number, z: number, r: number) => Math.hypot(pos.x - x, pos.z - z) < r
-    if (f > 15 && Math.abs(pos.x) < 8 && pos.z > 5 && pos.z < 8.2) {
+    if (f > 16 && Math.abs(pos.x) < 8 && pos.z > 5 && pos.z < 8.2) {
       message = 'Find a serving lift'
       fn = () => goTo('Elevators', f, patch)
     }
     if (f === 1) {
-      motion.store = T.MathUtils.damp(motion.store, near(-9, 42.5, 4) ? 1 : 0, 6, delta)
+      motion.store = T.MathUtils.damp(motion.store, near(shopFront, shopZ, 4) ? 1 : 0, 6, delta)
       motion.entry = T.MathUtils.damp(motion.entry, near(0, 26, 5) ? 1 : 0, 6, delta)
       motion.gate = T.MathUtils.damp(motion.gate, access.current ? 1 : 0, 6, delta)
       if (
@@ -471,7 +481,7 @@ export function CameraRig({ view: v, patch }: { view: View; patch: Patch }) {
           z > 98 ||
           (Math.abs(x) < 8.1 && Math.abs(x) > 3.45 && Math.abs(z - 13.24) < 0.27 && motion.gate < 0.68) ||
           (Math.abs(z - 26) < 0.28 && Math.abs(x) < 2 && motion.entry < 0.56) ||
-          (Math.abs(z - 42.5) < 0.23 && Math.abs(x + 9) < 1.8 && motion.store < 0.5)
+          (Math.abs(x - shopFront) < 0.23 && Math.abs(z - shopZ) < 1.8 && motion.store < 0.5)
         )
           return false
       } else if (Math.abs(x) > (f <= 5 ? 31.7 : 24.68) || Math.abs(z) > (f <= 5 ? 25.65 : 19.7))

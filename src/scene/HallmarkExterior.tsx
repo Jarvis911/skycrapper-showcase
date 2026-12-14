@@ -1,3 +1,5 @@
+import { hall, base, mett as mettId, cap, perimeter, hallTop, mettTop, type Way } from './Footprints'
+import { useMemo } from 'react'
 import { identity } from './Identity'
 import { skies } from './Atmosphere'
 import { cityReflection, glassVertex, glassFragment, sunVector } from './CurtainGlass'
@@ -70,6 +72,77 @@ function Glass({
   )
 }
 const graphite = '#252d34'
+function Envelope({
+  id,
+  bottom,
+  top,
+  floors,
+  time,
+  highlight,
+}: {
+  id: Way
+  bottom: number
+  top: number
+  floors: number
+  time: number
+  highlight?: number
+}) {
+  const shape = useMemo(() => cap(id), [id])
+  const walls = useMemo(() => perimeter(id).map((w) => ({ ...w, fins: id === base || w.fins })), [id])
+  const h = top - bottom
+  return (
+    <>
+      {walls.map((w, i) => (
+        <Glass
+          key={i}
+          wall={w}
+          y={bottom}
+          h={h}
+          floors={floors}
+          time={time}
+          secondary={id === base ? 2 : id === mettId ? 1 : 0}
+        />
+      ))}
+      <mesh rotation-x={-pi / 2} position-y={top} receiveShadow>
+        <shapeGeometry args={[shape]} />
+        <meshStandardMaterial color="#7e8586" />
+      </mesh>
+      <Model
+        deps={[id, highlight]}
+        make={(b) => {
+          for (const w of walls) {
+            b.at(w.x, 0, w.z, w.a, () => {
+              for (let j = 0; j <= w.n; j++) {
+                const u = w.span * (j / w.n - 0.5)
+                b.box(u, bottom + h / 2, 0.022, 0.054, h, 0.081, graphite, 'metal')
+                if (w.fins) {
+                  b.box(u, bottom + h / 2, 0.21, 0.136, h, 0.39, graphite, 'metal')
+                  b.box(u, bottom + h / 2, 0.43, 0.114, h, 0.032, '#697278', 'steel')
+                }
+              }
+              for (let i = 0; i < floors; i++) {
+                const y = bottom + (h * i) / floors
+                b.box(0, y, 0.046, w.span, 0.064, 0.04, graphite, 'metal')
+                if (highlight === i)
+                  for (const offset of [0, h / floors])
+                    b.box(0, y + offset, 0.55, w.span, 0.19, 0.14, 'white', 'lit#e9ba6f')
+              }
+              b.box(0, top - 0.1, 0.1, w.span, 0.22, 0.33, '#666d6f', 'metal')
+              if (id === hall && !w.fins && w.span > 18)
+                identity(b, -w.span / 2 + 8.82, top - 5.23, 0.37, 14.52)
+              if (id === mettId && !w.fins && w.span > 19)
+                b.sign('THE METT', 0, top - 3.03, 0.27, 13.6, 2.14, 'transparent', '#e1e5e1')
+            })
+          }
+        }}
+      />
+    </>
+  )
+}
+export function MappedMett({ time }: { time: number }) {
+  return <Envelope id={mettId} bottom={0} top={mettTop} floors={23} time={time} />
+}
+
 export function Curtain({ mett = false, time }: { mett?: boolean; time: number }) {
   const walls = faces(mett),
     top = mett ? 94.2 : 130,
@@ -215,6 +288,25 @@ export function HallmarkExterior({ view: v }: { view: View }) {
   const orbit = v.mode === 'City Orbit',
     show = orbit || (v.floor === 1 && v.mode === 'Walkthrough')
   if (!show) return null
+  if (orbit) {
+    const selected = v.labels || v.panel ? v.floor : 0
+    return (
+      <>
+        <Envelope id={base} bottom={0} top={19} floors={4} time={v.time} highlight={selected - 1} />
+        <Envelope id={hall} bottom={19} top={hallTop} floors={26} time={v.time} highlight={selected - 5} />
+        <Model
+          make={(b) => {
+            // Main entrance facing the oval service drive.
+            for (let j = -10; j <= 10; j++) {
+              b.box(j * 1.38, 5.9, 20.5, 1.36, 0.092, 7.72, '#89a8b7', 'glass')
+              b.box(j * 1.38 + 0.67, 5.8, 20.5, 0.106, 0.19, 7.72, '#84837e', 'metal')
+            }
+            identity(b, -2.64, 4.55, 17.17, 3.38, true)
+          }}
+        />
+      </>
+    )
+  }
   return (
     <>
       <Curtain time={v.time} />
@@ -282,25 +374,6 @@ export function HallmarkExterior({ view: v }: { view: View }) {
           }
         }}
       />
-      {orbit && (v.labels || v.panel) && v.floor > 0 && (
-        <Model
-          deps={[v.floor]}
-          make={(b) => {
-            const f = v.floor,
-              y = height(f),
-              h = f === 1 ? 7 : f < 5 ? 4.6 : 4.2
-            sides(
-              f < 5 ? 64 : W,
-              f < 5 ? 52 : D,
-              (s) => {
-                b.box(0, y + h / 2, 0.61, s + 1.22, h, 0.03, '#ffc34f', 'frost')
-                for (const yy of [y, y + h]) b.box(0, yy, 0.66, s + 1.32, 0.22, 0.13, 'white', 'lit#ffbc48')
-              },
-              b,
-            )
-          }}
-        />
-      )}
     </>
   )
 }

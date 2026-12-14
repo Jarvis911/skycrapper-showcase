@@ -5,7 +5,7 @@ const jsPath = template.match(/src="\/(assets\/[^"]+\.js)"/)[1]
 const cssPath = template.match(/href="\/(assets\/[^"]+\.css)"/)[1]
 const js = (await readFile('dist/' + jsPath, 'utf8'))
   .replace(
-    /\/(assets\/saigon-[A-Za-z0-9_-]+\.json)/g,
+    /\/(assets\/(?:mapped|saigon)-[A-Za-z0-9_-]+\.json)/g,
     (_, path) => 'data:application/json;base64,' + readFileSync('dist/' + path).toString('base64'),
   )
   .replace(

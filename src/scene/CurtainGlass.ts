@@ -239,10 +239,10 @@ export function shopGlass() {
  varying vec3 w;
  uniform sampler2D panorama;
  void main(){
- vec3 ray=reflect(normalize(w-cameraPosition),vec3(0.,0.,1.));
+ vec3 ray=reflect(normalize(w-cameraPosition),vec3(-1.,0.,0.));
  vec2 uv=vec2(atan(ray.z,ray.x)/6.283185+.5,clamp(.48+ray.y*.48,.09,.91));
  vec3 col=texture2D(panorama,uv).rgb;
- float alpha=cameraPosition.z<42.5 ? .32+.29*pow(1.-abs(ray.z),2.) : .08;
+ float alpha=cameraPosition.x<65.05 ? .32+.29*pow(1.-abs(ray.x),2.) : .08;
  gl_FragColor=vec4(col*vec3(.24,.36,.43),alpha);
  #include <tonemapping_fragment>
  #include <colorspace_fragment>

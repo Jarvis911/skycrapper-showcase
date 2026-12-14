@@ -1,10 +1,12 @@
+import { frontage } from './Frontage'
 import { atmosphere, skies } from './Atmosphere'
 import { riverFS, riverMirror } from './River'
 import { District } from './District'
 import { streets } from './Boulevard'
 import { roomProbe } from './RoomProbe'
 import { CityLights } from './CityLights'
-import { riverfront, mettPodium } from './ThuThiem'
+import { riverfront, volumes } from './ThuThiem'
+import { cap, mapHeight, shopFront, shopZ } from './Footprints'
 import { updateField, addIndoorLighting } from './LightField'
 import { sunVector } from './CurtainGlass'
 import * as T from 'three'
@@ -15,7 +17,6 @@ import { Bloom, EffectComposer, N8AO, ToneMapping } from '@react-three/postproce
 import { ToneMappingMode, Effect } from 'postprocessing'
 import { Model, nightLights, paint, pi, random } from './kit'
 
-import { Traffic } from './Traffic'
 import { BaSonBridge } from './BaSonBridge'
 import { height, type View } from '../model'
 const skyVS = `varying vec3 dir;
@@ -152,7 +153,8 @@ export function Environment({ view: v, quality }: { view: View; quality: boolean
     interior.current = scene.getObjectByName('hallmarkInterior')
   }, [scene, v.mode, v.floor])
   const exterior = useRef<T.Group>(null!)
-  const podium = useRef<T.Group>(null!)
+
+  const roofs = useMemo(() => volumes.map(([id]) => ({ id, shape: cap(id), top: mapHeight(id) })), [])
   const look = useMemo(() => new T.Vector3(), [])
   const sky = useRef<T.ShaderMaterial>(null),
     river = useRef<T.ShaderMaterial>(null)
@@ -183,37 +185,19 @@ export function Environment({ view: v, quality }: { view: View; quality: boolean
     // while the entire view cone faces away from the street.
     if (exterior.current) {
       const pos = camera.position
-      const sx = pos.x + 9,
-        sz = pos.z + 17
-      const inside = walk && v.floor === 1 && Math.abs(sx) < 13.97 && sz > 59.82 && sz < 81
+      const inside =
+        walk &&
+        v.floor === 1 &&
+        Math.abs(pos.z - shopZ) < 13.97 &&
+        pos.x > shopFront &&
+        pos.x < shopFront + 21.4
       camera.getWorldDirection(look)
       const half = Math.tan(T.MathUtils.degToRad((camera as T.PerspectiveCamera).fov * 0.5))
       const cone = half * Math.hypot(1, (camera as T.PerspectiveCamera).aspect)
-      const enclosed = inside && look.z >= cone / Math.hypot(1, cone)
-      // Project each corner to the shop plane. Keep street and river visible
-      // when even a sliver of the view can extend past the building.
-      let covered = walk && v.floor === 1 && sz >= 48.3 && sz <= 59.82 && Math.abs(sx) < 13.7
-      if (covered)
-        for (let i = 0; i < 4; i++) {
-          look
-            .set(
-              (i & 1 ? 1 : -1) * half * (camera as T.PerspectiveCamera).aspect,
-              (i & 2 ? 1 : -1) * half,
-              -1,
-            )
-            .applyQuaternion(camera.quaternion)
-          if (
-            look.z < 0.12 ||
-            Math.abs(sx + (look.x * (59.82 - sz)) / look.z) > 13.8 ||
-            pos.y + (look.y * (59.82 - sz)) / look.z > 18
-          ) {
-            covered = false
-            break
-          }
-        }
-      if (interior.current) interior.current.visible = !covered && !enclosed
-      if (podium.current) podium.current.visible = !enclosed
-      exterior.current.visible = !enclosed && !covered
+      const enclosed = inside && look.x >= cone / Math.hypot(1, cone)
+      if (interior.current) interior.current.visible = !enclosed
+
+      exterior.current.visible = !enclosed
     }
     if (river.current && exterior.current?.visible && (!walk || v.floor > 1)) {
       mirror.update(gl, scene, camera, hour)
@@ -335,9 +319,6 @@ export function Environment({ view: v, quality }: { view: View; quality: boolean
       )}
       {v.mode !== 'Cutaway' && v.floor > 0 && (
         <>
-          <group ref={podium} position={[-9, 0, -17]}>
-            <Model make={(b) => mettPodium(b, switches > 0.4)} deps={[switches > 0.4]} />
-          </group>
           <group ref={exterior}>
             <mesh renderOrder={2} position={[0, -1.85, 0]} rotation-x={-pi / 2}>
               <planeGeometry args={[4500, 4500]} />
@@ -352,9 +333,18 @@ export function Environment({ view: v, quality }: { view: View; quality: boolean
             </mesh>
             <District night={switches} fog={horizon} />
             <Model make={streets} />
-            <Model make={(b) => riverfront(b, switches > 0.4)} deps={[switches > 0.4]} />
+            <Model make={frontage} />
+            <Model
+              make={(b) => riverfront(b, switches > 0.4, walk && v.floor === 1)}
+              deps={[switches > 0.4, walk && v.floor === 1]}
+            />
+            {roofs.map(({ id, shape, top }) => (
+              <mesh key={id} rotation-x={-pi / 2} position-y={top} receiveShadow>
+                <shapeGeometry args={[shape]} />
+                <meshLambertMaterial color="#888581" />
+              </mesh>
+            ))}
             <BaSonBridge night={switches > 0.4} />
-            <Traffic />
           </group>
         </>
       )}

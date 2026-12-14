@@ -1,0 +1,70 @@
+import { readFileSync } from 'node:fs'
+import assert from 'node:assert/strict'
+import { createRequire } from 'node:module'
+import { stripTypeScriptTypes } from 'node:module'
+const require = createRequire(import.meta.url)
+const site = require('../src/scene/mapped.json')
+const district = require('../src/scene/saigon.json')
+const heights = require('../src/scene/tower-heights.json')
+const photo = require('../src/scene/frontage.json')
+const compile = (file) =>
+  import(
+    'data:text/javascript;base64,' +
+      Buffer.from(
+        stripTypeScriptTypes(readFileSync(new URL(file, import.meta.url), 'utf8')).replace(
+          "import site from './mapped.json'",
+          'const site=' + JSON.stringify(site),
+        ),
+      ).toString('base64')
+  )
+const { floors, serves, spec } = await compile('../src/model.ts')
+const { sections, start, bridgeLine } = await compile('../src/scene/Alignment.ts')
+const line = sections.slice(sections.indexOf(start))
+const length = line
+  .slice(1)
+  .reduce((s, x, i) => s + Math.hypot(x - line[i], bridgeLine(x) - bridgeLine(line[i])), 0)
+assert.ok(Math.abs(length - 885.7) < 0.01)
+assert.deepEqual(floors.slice(-4), [1, -1, -2, -3])
+assert.equal(floors[0], 29)
+assert.ok(
+  serves(0, 16) && !serves(0, 17) && !serves(8, 16) && serves(8, 17) && serves(8, 28) && !serves(8, 29),
+)
+for (const f of floors) for (const k of ['available', 'rent', 'area']) assert.ok(!(k in spec(f)))
+const inside = ([x, z], ring) =>
+  ring.reduce((result, [u, v], i) => {
+    const [a, b] = ring[(i + 1) % ring.length]
+    return v > z !== b > z && x < u + ((z - v) * (a - u)) / (b - v) ? !result : result
+  }, false)
+const point = site.GS25.find(([id]) => id === 10780370874).slice(1)
+assert.ok(inside(point, site.shapes[1159237477].ring))
+assert.ok(!inside(point, site.shapes[1518796654].ring))
+assert.equal(Object.keys(site.shapes).length, 17)
+for (const type of ['tree', 'street_lamp', 'traffic_signals', 'GS25']) {
+  const rows = site[type]
+  assert.equal(new Set(rows.map((r) => r[0])).size, rows.length)
+  for (const [id, x, z] of rows) assert.ok(id > 0 && Math.hypot(x, z) <= 2180)
+}
+assert.equal(photo.rows.flat().length, 35)
+assert.equal(heights.length, 32)
+assert.equal(new Set(district.registered.map(([, i]) => i)).size, heights.length)
+for (const { id, lat, lon, height } of heights) {
+  const [, i] = district.registered.find(([key]) => key === id)
+  const [h, ...xy] = district.buildings[i]
+  assert.equal(h, height)
+  const east = (lon - 106.713826) * 109380,
+    north = (lat - 10.777996) * 110615
+  assert.ok(
+    inside(
+      [-0.873 * east + 0.488 * north, 0.488 * east + 0.873 * north],
+      Array.from({ length: xy.length / 2 }, (_, k) => xy.slice(k * 2, k * 2 + 2)),
+    ),
+  )
+}
+assert.ok(district.buildings.every(([h]) => h !== 5))
+console.log('Source checks passed', {
+  length,
+  trees: site.tree.length,
+  lamps: site.street_lamp.length,
+  matched: heights.length,
+  flat: district.footprints.length,
+})

@@ -1,7 +1,7 @@
 export type Mode = 'City Orbit' | 'Cutaway' | 'Walkthrough'
 export const layouts = ['Bare Shell', 'Fitted Office', 'Co-working'] as const
 export type Layout = (typeof layouts)[number]
-export const floors = Array.from({ length: 33 }, (_, i) => (i < 30 ? 30 - i : 29 - i))
+export const floors = Array.from({ length: 32 }, (_, i) => (i < 29 ? 29 - i : 28 - i))
 export function spec(f: number) {
   const office = f >= 6
   return {
@@ -16,9 +16,6 @@ export function spec(f: number) {
             : f <= 4
               ? 'Retail gallery'
               : 'Office floor',
-    area: office ? [1800, 1850, 1920, 2050, 2100, 1980, 1860][f % 7] : 0,
-    rent: office ? 39 + Math.floor(f / 3) : 0,
-    available: office && ![7, 10, 13, 16, 19, 21, 24, 27, 29].includes(f),
   }
 }
 export const level = (f: number) => (f < 0 ? 'B' + -f : String(f).padStart(2, '0'))
@@ -79,4 +76,4 @@ export const liftX = (i: number) => ((i % 10) - 4.5) * 2.66
 export const zone = (i: number) =>
   i < 8 ? 'Low zone' : i < 16 ? 'High zone' : i < 19 ? 'Basement' : 'Service'
 export const serves = (i: number, f: number) =>
-  f === 1 || i === 19 || (i < 8 ? f > 1 && f <= 15 : i < 16 ? f >= 16 && f <= 28 : f < 0)
+  f === 1 || i === 19 || (i < 8 ? f > 1 && f <= 16 : i < 16 ? f >= 17 && f <= 28 : f < 0)

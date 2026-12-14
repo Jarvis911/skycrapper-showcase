@@ -80,16 +80,16 @@ void main(){
  vec3 col=mix(deep*(1.+c*.39),reflection*vec3(.58,.69,.74),.20+fres*.48+.32*a+.24*b);
  float chop=n(p*vec2(.54,1.19)-t*.31);
  col+=vec3(.047,.069,.087)*(chop+.46*a)*(1.-.7*night);
- float bridge=(-44.-v.z)/ray.z;
+ float bridge=(-43.9-.00575*v.x-v.z)/(ray.z+.00575*ray.x);
  float py=bridge*ray.y-1.85;
  float px=v.x+ray.x*bridge;
  if(bridge>0.&&px>200.&&px<780.){
    if(abs(py-11.)<2.)col=col*.69+night*vec3(.05,.29,.46);
-   if(py>12.&&py<114.&&abs(px-(351.-29.*pow((py-12.)/97.,2.)))<4.) col+=vec3(.14,.17,.19);
+   if(py>12.&&py<113.&&abs(px-(351.-29.*pow((py-12.35)/95.15,2.)))<4.) col+=vec3(.14,.17,.19);
  }
- col*=1.-.37*exp(-abs(v.z+44.)*.073);
+ col*=1.-.37*exp(-abs(v.z+43.9+.00575*v.x)*.073);
  col+=pow(max(0.,dot(ray,sun)),520.)*vec3(1.7,1.24,.72)*(1.-night);
- if(v.x>312.&&v.x<737.)col+=vec3(.057,.14,.24)*night*exp(-abs(v.z+44.)*.086)*(.47+a);
+ if(v.x>312.&&v.x<737.)col+=vec3(.057,.14,.24)*night*exp(-abs(v.z+43.9+.00575*v.x)*.086)*(.47+a);
  col=mix(col,horizon,smoothstep(530.,2050.,dist));
  gl_FragColor=vec4(col,1.);
  #include <tonemapping_fragment>

@@ -23,7 +23,7 @@ const content = [
     'Black Oak Veneer by Jenelle van Heerden',
     'https://polyhaven.com/a/black_oak_veneer',
   ].join('\n'),
-  'Map data © OpenStreetMap contributors, via OpenFreeMap and OpenMapTiles. Adapted database under ODbL 1.0.\nhttps://www.openstreetmap.org/copyright\nhttps://openfreemap.org/\nhttps://openmaptiles.org/\nhttps://opendatacommons.org/licenses/odbl/1-0/',
+  'Map data © OpenStreetMap contributors, via the OSM API, Geofabrik, OpenFreeMap and OpenMapTiles. Adapted database under ODbL 1.0.\nhttps://www.openstreetmap.org/copyright\nhttps://download.geofabrik.de/asia/vietnam.html\nhttps://openfreemap.org/\nhttps://openmaptiles.org/\nhttps://opendatacommons.org/licenses/odbl/1-0/',
 ]
 for (const [folder, meta] of Object.entries(packages)) {
   if (!folder || meta.dev || !fs.existsSync(folder)) continue

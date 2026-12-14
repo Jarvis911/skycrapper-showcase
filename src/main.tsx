@@ -1,3 +1,4 @@
+import { RecordsPage } from './ui/Evidence'
 import { ready } from './scene/Atmosphere'
 import { FramePacing } from './controls/FramePacing'
 import { Interior } from './scene/Interior'
@@ -7,7 +8,7 @@ import { Canvas } from '@react-three/fiber'
 import * as T from 'three'
 import { Environment } from './scene/Environment'
 import { TheMettAndGS25 } from './scene/TheMettAndGS25'
-import { Curtain, HallmarkExterior } from './scene/HallmarkExterior'
+import { MappedMett, HallmarkExterior } from './scene/HallmarkExterior'
 import { CameraRig, startRoom } from './controls/CameraRig'
 import { LeasingHUD } from './ui/LeasingHUD'
 import { viewpoints, defaultView, type Patch } from './model'
@@ -23,7 +24,7 @@ const viewpoint = params.get('view')
 if (viewpoint && Object.hasOwn(viewpoints, viewpoint))
   initial.viewpoint = viewpoint as keyof typeof viewpoints
 const level = Number(params.get('floor'))
-if (Number.isInteger(level) && level >= -3 && level <= 30 && level !== 0) initial.floor = level
+if (Number.isInteger(level) && level >= -3 && level <= 29 && level !== 0) initial.floor = level
 if (initial.floor < 0 && initial.mode === 'City Orbit') initial.mode = 'Cutaway'
 if (params.get('layout') === 'bare') initial.layout = 'Bare Shell'
 if (params.get('layout') === 'cowork') initial.layout = 'Co-working'
@@ -77,14 +78,8 @@ function App() {
         {soft && view.mode !== 'Cutaway' && <FramePacing />}
         <Environment view={view} quality={quality} />
         <HallmarkExterior view={view} />
-        {(view.mode === 'City Orbit' || (view.mode === 'Walkthrough' && view.floor === 1)) && (
-          <TheMettAndGS25 time={view.time} walk={view.mode === 'Walkthrough'} />
-        )}
-        {view.mode === 'Walkthrough' && view.floor > 1 && (
-          <group position={[-9, 0, 60]} rotation-y={Math.PI}>
-            <Curtain mett time={view.time} />
-          </group>
-        )}
+        {view.mode !== 'Cutaway' && view.floor > 0 && <MappedMett time={view.time} />}
+        {view.mode === 'Walkthrough' && view.floor === 1 && <TheMettAndGS25 walk />}
         {view.mode !== 'City Orbit' && <Interior view={view} />}
         <CameraRig view={view} patch={patch} />
       </Canvas>
@@ -92,4 +87,9 @@ function App() {
     </main>
   )
 }
-ready.then(() => createRoot(document.getElementById('root')!).render(<App />))
+const root = createRoot(document.getElementById('root')!)
+const sheet = params.get('data')
+if (sheet === 'site' || sheet === 'plan') {
+  document.getElementById('arrival')?.remove()
+  root.render(<RecordsPage plan={sheet === 'plan'} />)
+} else ready.then(() => root.render(<App />))

@@ -1,3 +1,5 @@
+import { Evidence } from './Evidence'
+import { BookOpen } from 'lucide-react'
 import mapFile from '../scene/saigon.json?url'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import {
@@ -252,11 +254,21 @@ export function LeasingHUD({ view: v, patch }: { view: View; patch: Patch }) {
           © OpenStreetMap contributors
         </a>
       )}
+      {!city && (
+        <button className="study glass" onClick={() => open(walk && floor === 1 ? 'site' : 'plan')}>
+          Interior concept · Site data
+        </button>
+      )}
       {city && v.labels && !v.measure && (
         <>
           <div className="anchor" id="mett-tag">
-            <button className="tag pin" onClick={() => goTo('GS25', 1, patch)}>
+            <button className="tag pin" onClick={() => open('mett')}>
               The METT
+            </button>
+          </div>
+          <div className="anchor" id="shop-tag">
+            <button className="tag pin" onClick={() => open('shop')}>
+              GS25
             </button>
           </div>
           <div className="anchor" id="bridge-tag">
@@ -329,6 +341,10 @@ export function LeasingHUD({ view: v, patch }: { view: View; patch: Patch }) {
               </div>
             )}
           </section>
+          <button className="records" title="Site data" aria-label="Site data" onClick={() => open('site')}>
+            <BookOpen size={17} />
+            <span>Site data</span>
+          </button>
           <button className="icon" title="Help" onClick={() => open('help')}>
             <CircleHelp />
           </button>
@@ -385,16 +401,7 @@ export function LeasingHUD({ view: v, patch }: { view: View; patch: Patch }) {
                 </div>
               </div>
               <div className="subline flex items-center gap-2.5">
-                {unit.office ? (
-                  <>
-                    <span className={unit.available ? 'status' : 'status leased'}>
-                      {unit.available ? 'Available' : 'Leased'}
-                    </span>
-                    <span>Grade A+ Office</span>
-                  </>
-                ) : (
-                  unit.title
-                )}
+                {unit.office ? (floor < 17 ? 'Low zone office' : 'High zone office') : unit.title}
               </div>
               {popup === 'floors' && (
                 <div className="popover floors">
@@ -417,18 +424,22 @@ export function LeasingHUD({ view: v, patch }: { view: View; patch: Patch }) {
               <>
                 <div className="stats grid grid-cols-2">
                   <div>
-                    Area
+                    Typical floor range
                     <strong>
-                      {unit.area.toLocaleString('en-US')} <em>m²</em>
+                      1,600–2,300 <em>m²</em>
                     </strong>
                   </div>
                   <div>
-                    Rent / mo
+                    Average floor
                     <strong>
-                      ${unit.rent} <em>/ m²</em>
+                      1,800 <em>m²</em>
                     </strong>
                   </div>
                 </div>
+                <button className="sourcePlan" onClick={() => open('plan')}>
+                  Typical floor plan <ArrowUpRight size={16} />
+                </button>
+                <div className="conceptTitle">Interior concepts</div>
                 <div className="layouts">
                   <div className="grid grid-cols-3 gap-2">
                     {layouts.map((l, i) => (
@@ -453,7 +464,7 @@ export function LeasingHUD({ view: v, patch }: { view: View; patch: Patch }) {
               </>
             ) : (
               <button className="visit" onClick={() => mode(walk ? 'Cutaway' : 'Walkthrough')}>
-                {walk ? 'See floor plan' : 'Explore this level'}
+                {walk ? 'See design study' : 'Explore this level'}
                 <ArrowRight />
               </button>
             )}
@@ -462,7 +473,7 @@ export function LeasingHUD({ view: v, patch }: { view: View; patch: Patch }) {
               Book a private viewing
               <ArrowUpRight className="ml-auto" />
             </button>
-            <div className="sample">Sample rates & availability</div>
+            <div className="sample">Confirm area, rent and availability with leasing</div>
           </div>
         </aside>
       ) : (
@@ -491,7 +502,7 @@ export function LeasingHUD({ view: v, patch }: { view: View; patch: Patch }) {
               onClick={() => mode(m)}
             >
               <Icon />
-              {m === v.mode && ['Orbit', 'Plan', 'Walk'][i]}
+              {m === v.mode && ['Orbit', 'Design', 'Walk'][i]}
             </button>
           )
         })}
@@ -621,6 +632,14 @@ export function LeasingHUD({ view: v, patch }: { view: View; patch: Patch }) {
           <Booking floor={floor} />
         </Dialog>
       )}
+      {['site', 'plan', 'mett', 'shop'].includes(modal) && (
+        <Dialog title="The Hallmark · Site data" close={close}>
+          <Evidence
+            plan={modal === 'plan'}
+            initial={modal === 'mett' ? '1518796654' : modal === 'shop' ? 'shop' : undefined}
+          />
+        </Dialog>
+      )}
       {modal === 'help' && (
         <Dialog title="Explore The Hallmark" close={close}>
           <p>
@@ -647,14 +666,14 @@ export function LeasingHUD({ view: v, patch }: { view: View; patch: Patch }) {
             </a>
           </p>
           <small>
-            This architectural concept uses approximate dimensions, simulated rents and sample availability.
-            It is not a survey or an offer to lease.
+            Distances are measured in the model. Interiors, lighting and landscaping are illustrative. It is
+            not a survey or an offer to lease.
           </small>
         </Dialog>
       )}
       {modal === 'lift' && (
         <Dialog title={zone(lift) + ' · Lift ' + (lift + 1)} close={close}>
-          <p>Choose a destination. The service lift serves all levels.</p>
+          <p>Choose a destination. Lift routing in this design study is indicative.</p>
           <div className="floorGrid">
             {floors.map((f) => (
               <button

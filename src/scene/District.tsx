@@ -52,22 +52,16 @@ function ground() {
       c.arc(r() * 3300 - 1650, r() * 3300 - 1650, r() * 15, 0, 2 * pi)
       c.fill()
     }
-    // Bake contact shadows for distant planting into the same site map.
-    for (let i = 0; i < site.trees.length; i += 3) {
-      const x = site.trees[i],
-        z = site.trees[i + 1],
-        h = site.trees[i + 2]
-      c.fillStyle = '#0f211d73'
+    // Unqualified footprints have no vertical extrusion.
+    for (const outline of site.footprints) {
       c.beginPath()
-      c.ellipse(x + h * 0.16, z, h * 0.49, h * 0.36, -0.4, 0, pi * 2)
+      path(outline)
+      c.closePath()
+      c.fillStyle = '#a09b91'
       c.fill()
-    }
-    // Roads and trees continue across the vacant parcels along the boulevard.
-    c.fillStyle = '#545c35'
-    for (let i = 0; i < 75; i++) {
-      c.beginPath()
-      c.arc(-160 - r() * 240, r() * 580 - 290, r() * 18, 0, 2 * pi)
-      c.fill()
+      c.lineWidth = 1.2
+      c.strokeStyle = '#69685e'
+      c.stroke()
     }
     c.lineJoin = 'round'
     c.lineCap = 'round'
@@ -176,17 +170,6 @@ function district() {
     const seed = r()
     const kind = h < 26 ? 0 : h > 100 && seed > 0.4 ? 2 : 1
     rise(footprint, -0.22, h, kind, seed)
-    if (h > 33) {
-      const cx = footprint.reduce((s, p) => s + p[0], 0) / footprint.length
-      const cz = footprint.reduce((s, p) => s + p[1], 0) / footprint.length
-      rise(
-        footprint.map(([x, z]) => [cx + (x - cx) * 0.54, cz + (z - cz) * 0.54]),
-        h,
-        h + Math.min(6, h * 0.055),
-        0,
-        seed,
-      )
-    }
   }
   // Bitexco. A narrow lotus bud with an offset, projecting circular helipad.
   const bud = (t: number) =>
@@ -198,8 +181,8 @@ function district() {
       0.59,
     )
   for (let i = 0; i < 20; i++) rise(bud(i / 20), i * 13.125, (i + 1) * 13.125, 3, 0.72, bud((i + 1) / 20))
-  rise(circle(566, -1096, 11, 11, 0), 182, 194, 4, 0.7, circle(561, -1094, 19, 19, 0))
-  rise(circle(561, -1094, 20, 20, 0), 194, 196.5, 4, 0.7)
+  rise(circle(566, -1096, 11, 11, 0), 182, 190.38, 4, 0.7, circle(561, -1094, 19, 19, 0))
+  rise(circle(561, -1094, 20, 20, 0), 190.38, 191.38, 4, 0.7)
   // The Marina IFC tower has two tall glazed planes continuing past the roof.
   rise(block(797, 85, 39, 53, 0.25, 5), 0, 226, 2, 0.35)
   for (const side of [-1, 1]) rise(block(797 + side * 15, 85 + side * 4, 8, 55, 0.25, 1), 0, 240, 5, 0.37)
@@ -209,13 +192,13 @@ function district() {
     for (let j = -1; j <= 1; j++) {
       const h = [
         [214, 315, 251],
-        [357, 397, 330],
+        [357, 396.8, 330],
         [174, 270, 202],
       ][i + 1][j + 1]
       rise(block(168 + i * 19, 2050 + j * 19, 19.2, 19.2, 0, 1), 0, h, 5, 0.81 + 0.02 * i + 0.03 * j)
     }
-  rise(block(168, 2050, 12, 12), 397, 430, 5, 0.82)
-  rise(block(168, 2050, 6, 6), 430, 461.3, 5, 0.9)
+  rise(block(168, 2050, 12, 12), 396.8, 430, 5, 0.82)
+  rise(block(168, 2050, 6, 6), 430, 461.2, 5, 0.9)
   const geo = new T.BufferGeometry()
   geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3))
   geo.setAttribute('uv', new T.Float32BufferAttribute(uv, 2))

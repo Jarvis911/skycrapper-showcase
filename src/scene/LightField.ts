@@ -38,8 +38,8 @@ export function addIndoorLighting(mat: T.Material) {
         `
  if(room.y!=0.){
    vec3 p=sitePos-vec3(0.,room.x,0.);
-   if(room.y==1. && abs(p.x+9.)<14.03 && p.z>42.38 && p.z<59.44 && p.y<4.05){
-      vec2 retail=p.xz-vec2(-9.,52.);
+   if(room.y==1. && abs(p.z+2.22)<14.03 && p.x>64.93 && p.x<82.08 && p.y<4.05){
+      vec2 retail=vec2(-p.z-2.22,p.x-74.65);
       float aisle=abs(fract(retail.x/3.+.5)-.5)*3.;
       float shelf=(1.-smoothstep(.52,1.03,aisle))*smoothstep(1.,2.32,abs(retail.x))*(1.-smoothstep(2.58,3.1,abs(retail.y-1.33)));
       float cooler=exp(-abs(retail.y-5.58)*2.);

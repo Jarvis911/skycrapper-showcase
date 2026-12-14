@@ -103,7 +103,7 @@ export function retailGraphics(key: string) {
       const coffee = kind === 'coffee'
       rect(0, 0, 1024, 1280, coffee ? '#004582' : '#dc3829')
       text(coffee ? 'CAFE25' : 'GS25', 512, 148, 82)
-      text(coffee ? 'CÀ PHÊ SỮA' : 'MUA 1 TẶNG 1', 512, 340, 126, '#fffbc8')
+      text(coffee ? 'CÀ PHÊ SỮA' : 'CÀ PHÊ', 512, 340, 126, '#fffbc8')
       c.fillStyle = coffee ? '#04aed4' : '#f69829'
       c.beginPath()
       c.arc(512, 731, 404, 0, Math.PI * 2)
@@ -138,7 +138,6 @@ export function retailGraphics(key: string) {
         rect(x - 61, 223, 122, 79, '#f9efe2')
         text('CAFE25', x, 269, 23, '#382b1f')
         text(title, x, 416, 33, '#393336')
-        text(['15.000', '19.000', '25.000', '22.000'][i], x, 465, 30, '#cd4b32')
       }
     } else {
       rect(0, 0, 1024, 512, '#db3e27')

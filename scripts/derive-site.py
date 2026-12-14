@@ -9,8 +9,6 @@ https://www.openstreetmap.org/copyright
 from pathlib import Path
 from math import atan, degrees, hypot, pi, sinh
 import json
-from random import Random
-from shapely.prepared import prep
 from urllib.request import urlopen
 from tempfile import TemporaryDirectory
 import mapbox_vector_tile as v
@@ -138,7 +136,7 @@ for k, t, s in data:
         for q in flat(s.buffer(0)):
             x, z = q.centroid.coords[0]
             d = hypot(x, z)
-            if (abs(x) < 165 and -205 < z < 200) or d > 2170:
+            if (abs(x) < 165 and -205 < z < 200) or d > 2170 or t.get("hide_3d") or (abs(x-82)<42 and abs(z+305)<42):
                 continue
             h = int(t.get("render_height", 0))
             if h > 145 and (
@@ -152,12 +150,13 @@ for k, t, s in data:
             if q.area < 52:
                 continue
             if h < 3:
-                h = 9 if q.area < 168 else 14
+                continue
             if q.area < 290 and d < 930 and h > 25:
                 continue
             sites.append((h, q))
 # Union tile overlaps at the same height. Keep stepped footprints.
 buildings = []
+footprints = []
 for h in sorted(set(h for h, p in sites)):
     union = ops.unary_union([p for y, p in sites if y == h])
     for p in flat(union):
@@ -166,41 +165,30 @@ for h in sorted(set(h for h, p in sites)):
         r = p.simplify(1.65 if p.distance(origin) < 910 else 3.35)
         if len(r.exterior.coords) < 4:
             continue
-        buildings.append([h, *coords(r.exterior.coords[:-1])])
-# Procedural planting, not a street tree inventory. Use land cover and
-# waterfront edges. Keep clear of the detailed central site and traffic.
-def pairs(row):
-    return list(zip(row[::2], row[1::2]))
-
-
-reserved = [
-    g.box(-122, -239, 171, 213),
-    g.box(-520, -63, 1020, -25),
-    g.box(-525, 113, -100, 146),
-    g.box(738, 40, 852, 135),
-]
-for width, *line in roads + earthworks:
-    reserved.append(g.LineString(pairs(line)).buffer(width * .5 + 2.9, quad_segs=2))
-for _, *footprint in buildings:
-    reserved.append(g.Polygon(pairs(footprint)).buffer(1.5, quad_segs=2))
-parks = ops.unary_union([g.Polygon(pairs(r[0]), [pairs(h) for h in r[1:]]).buffer(0) for r in green])
-banks = wet.buffer(61).union(parks).union(g.box(-705, -530, 340, 490))
-plantable = prep(banks.difference(wet.buffer(7)).difference(ops.unary_union(reserved)))
-rng = Random(2912)
-trees = []
-# Broken groups of trees with a mixture of shrub and canopy heights.
-for _ in range(3600):
-    x, z = rng.randint(-950, 1280), rng.randint(-1380, 1330)
-    if not plantable.contains(g.Point(x,z)):
+        outline = coords(r.exterior.coords[:-1])
+        # 5 m is the vector tile fallback, not a measured building height.
+        if h == 5:
+            footprints.append(outline)
+        else:
+            buildings.append([h, *outline])
+# Architectural heights from the CTBUH Ho Chi Minh City register.
+# Match by containment, never by list position or the nearest tower.
+shapes=[g.Polygon(list(zip(row[1::2], row[2::2]))) for row in buildings]
+towers=json.loads(OUTPUT.with_name("tower-heights.json").read_text())
+registered=[]
+for tower in towers:
+    point=g.Point(xyz(tower["lon"],tower["lat"]))
+    candidates=[i for i,q in enumerate(shapes) if buildings[i][0]>50 and q.contains(point)]
+    if len(candidates)!=1:
         continue
-    for _ in range(rng.randint(4, 12)):
-        tx, tz = x + rng.randint(-26, 26), z + rng.randint(-24, 24)
-        if plantable.contains(g.Point(tx, tz)):
-            trees.extend((tx, tz, rng.randint(4, 15)))
-
-
+    i=candidates[0]
+    if point.distance(shapes[i].centroid)>=24 or abs(buildings[i][0]/tower["height"]-1)>=0.25:
+        continue
+    buildings[i][0]=tower["height"]
+    registered.append([tower["id"],i])
 doc = {
-    "trees": trees,
+    "registered": registered,
+    "footprints": footprints,
     "land": land,
     "green": green,
     "roads": roads,

@@ -2,7 +2,7 @@ import { useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import type { Group } from 'three'
 import { motion } from '../controls/CameraRig'
-import { Curtain } from './HallmarkExterior'
+import { shopX, shopZ } from './Footprints'
 import { espresso, microwave, stool, planter } from './FurnitureLibrary'
 import { Model, pi, random, type Draw } from './kit'
 const ink = '#25282e',
@@ -39,7 +39,7 @@ function warmCase(b: Draw, x: number, y: number, kind: number, row: number) {
   const r = random(436 + kind * 7 + row)
   b.box(x, y + 0.029, 0.057, 0.965, 0.016, 0.497, '#e7d2aa')
   b.box(x, y + 0.052, 0.303, 0.984, 0.056, 0.026, '#a9a195', 'steel')
-  const label = ['BÁNH BAO  ·  18K', 'GÀ RÁN  ·  25K', 'HOT DOG  ·  22K'][kind]
+  const label = ['BÁNH BAO', 'GÀ RÁN', 'HOT DOG'][kind]
   b.sign(label, x, y + 0.043, 0.388, 0.46, 0.088, '#882b1b', '#fff1b6')
   for (let k = -2; k <= 2; k++) {
     if (k === 2 && row === 1 && kind !== 0) continue
@@ -190,7 +190,7 @@ function shopfront(b: Draw) {
   }
   b.box(0, 3.328, 17.62, 3.68, 0.966, 0.14, '#252731', 'steel')
   b.box(0, 2.892, 17.721, 3.63, 0.026, 0.046, 'white', 'lit#fff4dd')
-  b.sign('OPEN  24 / 7', 0, 3.358, 17.71, 1.59, 0.353, 'transparent', 'white')
+  b.sign('GS25', 0, 3.358, 17.71, 1.59, 0.353, 'transparent', 'white')
   for (let x = -13; x <= 13; x += 2) {
     b.cyl(x, 5.16, 18.39, 0.081, 0.058, edge, 'metal')
     b.cyl(x, 5.123, 18.39, 0.059, 0.02, 'white', 'lit#ffdfaf')
@@ -227,7 +227,7 @@ function stock(b: Draw) {
           b.box(0, 0.16 + k * 0.31, 0.36 * s, 5, 0.057, 0.42, k % 2 ? '#23659c' : '#f69a27')
           for (let j = -3; j <= 3; j++)
             b.sign(
-              '12.000',
+              'GS25',
               j * 0.706,
               0.16 + k * 0.31,
               0.575 * s,
@@ -310,7 +310,7 @@ function stock(b: Draw) {
       })
   }
 }
-export function TheMettAndGS25({ time, walk }: { time: number; walk: boolean }) {
+export function TheMettAndGS25({ walk }: { walk: boolean }) {
   const doors = useRef<Group>(null!),
     steam = useRef<Group>(null!)
   useFrame(({ clock }) => {
@@ -324,14 +324,13 @@ export function TheMettAndGS25({ time, walk }: { time: number; walk: boolean }) 
     doors.current.children.forEach((o, i) => (o.position.x = (i ? 1 : -1) * (0.91 + motion.store * 1.68))),
   )
   return (
-    <group position={[-9, 0, 60]} rotation-y={Math.PI}>
-      <Curtain mett time={time} />
+    <group position={[shopX, 0, shopZ]} rotation-y={-pi / 2}>
       <Model
         make={(b) => {
-          b.wall(0, 2.8, -10.8, 44, 5.6, 13.5, '#385260')
-          b.box(0, 5.16, 6.8, 44, 2.21, 21.5, '#a6b4b6', 'metal')
+          b.wall(0, 2.8, -10.8, 28, 5.6, 13.5, '#385260')
+          b.box(0, 5.16, 6.8, 28, 2.21, 21.5, '#a6b4b6', 'metal')
           for (const s of [-1, 1]) {
-            b.wall(18 * s, 2, 6.8, 8, 4, 21.5, '#466474', 'shiny')
+            b.wall(13.96 * s, 2, 6.8, 0.08, 4, 21.5, '#466474', 'shiny')
             b.wall(s * 7.88, 1.98, 17.5, 12.18, 3.94, 0.07, '#d6ebf4', 'shopGlass')
             for (let j = 2; j < 15; j += 2) b.box(j * s, 2, 17.52, 0.064, 4, 0.07, '#526570', 'metal')
           }

@@ -1,0 +1,226 @@
+[
+  {
+    "id": 25324,
+    "name": "The Landmark 2",
+    "lon": 106.721359,
+    "lat": 10.793887,
+    "height": 184.5
+  },
+  {
+    "id": 25325,
+    "name": "The Landmark 3",
+    "lon": 106.720772,
+    "lat": 10.794614,
+    "height": 180.0
+  },
+  {
+    "id": 25332,
+    "name": "Vinhomes Golden River Aqua 1",
+    "lon": 106.710594,
+    "lat": 10.786588,
+    "height": 175.5
+  },
+  {
+    "id": 27740,
+    "name": "The Central 2",
+    "lon": 106.721436,
+    "lat": 10.790872,
+    "height": 175.5
+  },
+  {
+    "id": 25323,
+    "name": "The Landmark 1",
+    "lon": 106.722092,
+    "lat": 10.793692,
+    "height": 175.5
+  },
+  {
+    "id": 25320,
+    "name": "The Park 5",
+    "lon": 106.722313,
+    "lat": 10.793064,
+    "height": 175.5
+  },
+  {
+    "id": 25334,
+    "name": "Vinhomes Golden River Lux 6",
+    "lon": 106.710197,
+    "lat": 10.786387,
+    "height": 175.0
+  },
+  {
+    "id": 25328,
+    "name": "The Landmark 6",
+    "lon": 106.721008,
+    "lat": 10.795864,
+    "height": 171.0
+  },
+  {
+    "id": 3044,
+    "name": "Times Square",
+    "lon": 106.704849,
+    "lat": 10.77397,
+    "height": 164.9
+  },
+  {
+    "id": 25329,
+    "name": "The Landmark 5",
+    "lon": 106.720734,
+    "lat": 10.795458,
+    "height": 164.0
+  },
+  {
+    "id": 25322,
+    "name": "The Park 7",
+    "lon": 106.721733,
+    "lat": 10.791689,
+    "height": 161.0
+  },
+  {
+    "id": 28025,
+    "name": "Sunwah Pearl",
+    "lon": 106.718437,
+    "lat": 10.788321,
+    "height": 155.0
+  },
+  {
+    "id": 25326,
+    "name": "The Landmark 4",
+    "lon": 106.72036,
+    "lat": 10.795265,
+    "height": 154.0
+  },
+  {
+    "id": 46876,
+    "name": "Lim Tower 1",
+    "lon": 106.706238,
+    "lat": 10.781744,
+    "height": 149.0
+  },
+  {
+    "id": 25318,
+    "name": "The Park 4",
+    "lon": 106.722542,
+    "lat": 10.792532,
+    "height": 147.0
+  },
+  {
+    "id": 25333,
+    "name": "Vinhomes Golden River Aqua 3",
+    "lon": 106.711571,
+    "lat": 10.786814,
+    "height": 147.0
+  },
+  {
+    "id": 25317,
+    "name": "The Park 2",
+    "lon": 106.722473,
+    "lat": 10.791589,
+    "height": 144.6
+  },
+  {
+    "id": 4458,
+    "name": "Saigon Pearl Tower 1",
+    "lon": 106.720718,
+    "lat": 10.78996,
+    "height": 135.0
+  },
+  {
+    "id": 4459,
+    "name": "Saigon Pearl Tower 2",
+    "lon": 106.719872,
+    "lat": 10.7907,
+    "height": 135.0
+  },
+  {
+    "id": 4460,
+    "name": "Saigon Pearl Tower 3",
+    "lon": 106.718933,
+    "lat": 10.79102,
+    "height": 135.0
+  },
+  {
+    "id": 25330,
+    "name": "Vinhomes Golden River Aqua 4",
+    "lon": 106.712143,
+    "lat": 10.786903,
+    "height": 127.0
+  },
+  {
+    "id": 41973,
+    "name": "Empire City Linden North Tower",
+    "lon": 106.713562,
+    "lat": 10.769714,
+    "height": 116.0
+  },
+  {
+    "id": 41972,
+    "name": "Empire City Linden South Tower",
+    "lon": 106.713539,
+    "lat": 10.769118,
+    "height": 116.0
+  },
+  {
+    "id": 41975,
+    "name": "Empire City Tilia North Tower",
+    "lon": 106.712639,
+    "lat": 10.769561,
+    "height": 110.0
+  },
+  {
+    "id": 41974,
+    "name": "Empire City Tilia South Tower",
+    "lon": 106.712692,
+    "lat": 10.768876,
+    "height": 110.0
+  },
+  {
+    "id": 27996,
+    "name": "Boulevard",
+    "lon": 106.711594,
+    "lat": 10.79412,
+    "height": 110.0
+  },
+  {
+    "id": 42333,
+    "name": "Lim Tower 3",
+    "lon": 106.698784,
+    "lat": 10.78696,
+    "height": 110.0
+  },
+  {
+    "id": 5015,
+    "name": "Sailing Tower",
+    "lon": 106.695724,
+    "lat": 10.779808,
+    "height": 105.0
+  },
+  {
+    "id": 27998,
+    "name": "Crescent",
+    "lon": 106.712936,
+    "lat": 10.79356,
+    "height": 103.0
+  },
+  {
+    "id": 42284,
+    "name": "Le Méridien Saigon Hotel",
+    "lon": 106.707321,
+    "lat": 10.779939,
+    "height": 92.0
+  },
+  {
+    "id": 46875,
+    "name": "Gemadept Tower",
+    "lon": 106.705711,
+    "lat": 10.782055,
+    "height": 88.0
+  },
+  {
+    "id": 27995,
+    "name": "Avenue",
+    "lon": 106.711067,
+    "lat": 10.79403,
+    "height": 75.0
+  }
+]
