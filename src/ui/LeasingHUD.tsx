@@ -1,3 +1,4 @@
+import mapFile from '../scene/saigon.json?url'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import {
   ArrowDown,
@@ -33,6 +34,7 @@ import {
   act,
   actions,
   destinations,
+  viewpoints,
   floors,
   layouts,
   level,
@@ -240,6 +242,16 @@ export function LeasingHUD({ view: v, patch }: { view: View; patch: Patch }) {
   const time = Math.round(v.time * 60)
   return (
     <div className={v.panel ? 'hud panel-open' : 'hud'}>
+      {v.mode !== 'Cutaway' && (
+        <a
+          className="mapCredit"
+          href="https://www.openstreetmap.org/copyright"
+          target="_blank"
+          rel="noreferrer"
+        >
+          © OpenStreetMap contributors
+        </a>
+      )}
       {city && v.labels && !v.measure && (
         <>
           <div className="anchor" id="mett-tag">
@@ -514,6 +526,27 @@ export function LeasingHUD({ view: v, patch }: { view: View; patch: Patch }) {
       </nav>
       {popup === 'jump' && (
         <div className="popover destinations">
+          <span className="jumpTitle">City views</span>
+          {(Object.keys(viewpoints) as (keyof typeof viewpoints)[]).map((key) => (
+            <button
+              key={key}
+              aria-pressed={city && v.viewpoint === key}
+              onClick={() => {
+                patch({
+                  mode: 'City Orbit',
+                  floor: floor < 0 ? 18 : floor,
+                  viewpoint: key,
+                  measure: false,
+                  panel: false,
+                  serial: Date.now(),
+                })
+                pop('')
+              }}
+            >
+              {viewpoints[key]}
+            </button>
+          ))}
+          <span className="jumpTitle">Walkthrough</span>
           {destinations.map((n) => (
             <button
               key={n}
@@ -599,6 +632,20 @@ export function LeasingHUD({ view: v, patch }: { view: View; patch: Patch }) {
             Approach a gate, lift or café and press E or tap the prompt. Use the map pin to jump to a room.
           </p>
           <p>Select the ruler and tap two surfaces for a distance in metres. Esc exits measuring.</p>
+          <p>
+            Map geometry from{' '}
+            <a href="https://openfreemap.org/" target="_blank" rel="noreferrer">
+              OpenFreeMap
+            </a>{' '}
+            and OpenStreetMap contributors, adapted under{' '}
+            <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noreferrer">
+              ODbL 1.0
+            </a>
+            .{' '}
+            <a href={mapFile} download="saigon.json">
+              Download map data
+            </a>
+          </p>
           <small>
             This architectural concept uses approximate dimensions, simulated rents and sample availability.
             It is not a survey or an offer to lease.

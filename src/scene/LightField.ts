@@ -38,12 +38,12 @@ export function addIndoorLighting(mat: T.Material) {
         `
  if(room.y!=0.){
    vec3 p=sitePos-vec3(0.,room.x,0.);
-   if(room.y==1. && abs(p.x)<14.03 && p.z>59.38 && p.z<76.44 && p.y<4.05){
-      vec2 retail=p.xz-vec2(0.,69.);
+   if(room.y==1. && abs(p.x+9.)<14.03 && p.z>42.38 && p.z<59.44 && p.y<4.05){
+      vec2 retail=p.xz-vec2(-9.,52.);
       float aisle=abs(fract(retail.x/3.+.5)-.5)*3.;
-      float shelf=(1.-smoothstep(.52,1.03,aisle))*smoothstep(1.,2.32,abs(p.x))*(1.-smoothstep(2.58,3.1,abs(retail.y-1.33)));
+      float shelf=(1.-smoothstep(.52,1.03,aisle))*smoothstep(1.,2.32,abs(retail.x))*(1.-smoothstep(2.58,3.1,abs(retail.y-1.33)));
       float cooler=exp(-abs(retail.y-5.58)*2.);
-      float checkout=exp(-abs(retail.y+4.62)*1.56)*(1.-smoothstep(2.97,3.52,abs(p.x-5.52)));
+      float checkout=exp(-abs(retail.y+4.62)*1.56)*(1.-smoothstep(2.97,3.52,abs(retail.x-5.52)));
       float ceiling=exp(-abs(p.y-3.67)*3.);
       float floorMask=1.-smoothstep(.035,.25,p.y);
       float lamp=pow(.5+.5*cos((retail.y+1.)*3.14159),7.);

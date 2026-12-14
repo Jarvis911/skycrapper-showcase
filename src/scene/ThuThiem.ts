@@ -2,90 +2,223 @@ import { type Draw, pi, random } from './kit'
 import { tree } from './FurnitureLibrary'
 import { lamp } from './BaSonBridge'
 
-// Stepped residential podiums flank the bridge approach. Use separate
-// balcony slabs, rails, service cores and projecting sun screens close by.
+const cream = '#d1c5b4',
+  champagne = '#bca282',
+  rail = '#34434e',
+  frame = '#514b4a'
 export function riverfront(b: Draw, night: boolean) {
-  const rand = random(883)
-  function apartment(x: number, z: number, a: number, levels: number, style: number) {
-    b.at(x, 0, z, a, () => {
-      const h = levels * 3.27
-      const shell = ['#b8bab2', '#dad8ce', '#b6aaa1'][style]
-      const panel = 'skyline' + (night ? 'night' : '') + 2
-      b.box(0, h / 2 + 3.6, 0, 30, h, 19, '#bbd6da', panel)
-      b.box(0, 4.1, 0, 35, 8.2, 23, '#7a736f', panel)
-      b.box(0, 8.3, 0, 35, 0.44, 23.1, shell)
-      if (night && style !== 1) {
-        b.box(0, h + 3.57, 0, 30.59, 0.124, 19.69, '#d5bd96', 'lit#ffdfac')
-        for (const s of [-1, 1])
-          b.box(15.061 * s, h * 0.5 + 6, -9.513, 0.092, h - 5, 0.115, '#b5a083', 'lit#fbd598')
+  const r = random(527)
+  const facade = (i: number) => 'skyline' + (night ? 'night' : '') + i
+  const strip = night ? 'lit#ffcf87' : 'metal'
+  // Continuous retail floors and a projecting pool terrace. The residential
+  // cores above sit on pilotis set back from the edge of each deck.
+  function deck(w: number, d: number, h: number, levels: number, col: string) {
+    b.wall(0, h * 0.5, 0, w - 1, h, d - 1, '#64747c', facade(0))
+    b.shade(0, 0.022, 0, w * 1.48, d * 1.64)
+    for (let j = 1; j <= levels; j++) {
+      const y = (j * h) / levels
+      b.box(0, y, 0, w, 0.55, d, col)
+      if (night) b.box(0, y - 0.34, 0, w - 0.13, 0.083, d - 0.1, col, strip)
+    }
+    for (const s of [-1, 1]) {
+      for (let i = 1; i < w / 4; i++) b.box(i * 4 - w / 2, h * 0.5, s * (d / 2 - 0.4), 0.27, h, 0.67, col)
+      for (let i = 1; i < d / 4; i++) b.box(s * (w / 2 - 0.4), h * 0.5, i * 4 - d / 2, 0.67, h, 0.27, col)
+      for (let x = -w / 2 + 3; x < w / 2; x += 7)
+        tree(b, x, h + 0.28, s * (d / 2 - 2.1), 2.1 + r() * 2.7, false)
+    }
+    b.box(0, h + 0.28, 0, w - 0.48, 0.12, d - 0.48, '#9d9886')
+  }
+  function roof(w: number, d: number, y: number) {
+    const edge = '#b8aea0'
+    b.box(0, y, 0, w, 0.22, d, '#898c8b')
+    for (const side of [-1, 1]) {
+      b.box(side * (w * 0.5 - 0.17), y + 0.45, 0, 0.34, 1.13, d, edge)
+      b.box(0, y + 0.45, side * (d * 0.5 - 0.17), w, 1.13, 0.34, edge)
+      for (let k = -3; k <= 3; k++) {
+        b.box(k * 2.54, y + 1.07, side * 4.2, 2.32, 1.78, 2.65, '#9fa5a7')
+        b.cyl(k * 2.54, y + 1.98, side * 4.2, 0.92, 0.14, '#3d4648')
       }
-      b.box(0, h + 4, 0, 30.5, 0.85, 19.6, shell)
-      b.box(-1, h + 5.7, 1, 17, 3.2, 11, '#84817e')
-      b.box(-3, h + 7.63, 0, 11, 0.69, 9, '#605d5a')
-      b.box(0, h * 0.5, 0, 4.18, h + 8, 20.21, '#88776d', 'stone')
-      for (const side of [-1, 1]) {
-        b.at(0, 0, 0, side === -1 ? pi : 0, () => {
-          for (const u of [-14.85, -8.62, -2.17, 2.17, 9.04, 14.84])
-            b.box(u, h * 0.5 + 6, 10, 0.43, h - 4, 1.9, shell)
-          for (let i = 0; i < 4; i++)
-            b.box(i * 0.48 - 0.72, h * 0.5 + 6, 10.21, 0.25, h - 4, 0.31, '#594942', 'metal')
-          for (let k = 0; k <= levels - 2; k++) {
-            const y = 8.53 + k * 3.27
-            for (const s of [-1, 1]) {
-              const t = 8.54 * s
-              b.box(t, y, 10, 12.87, 0.243, 1.99, shell)
-              b.box(t, y + 0.584, 10.86, 12.78, 0.93, 0.078, '#354352', 'shiny')
-              b.box(t, y + 1.075, 10.86, 12.78, 0.066, 0.107, '#d6d7d3', 'metal')
-              b.box(t, y + 0.567, 10.99, 0.093, 1.018, 0.127, '#839195')
-              if (rand() < 0.31)
-                b.box(t + rand() * 6 - 3, y + 0.81, 10.23, 1.22, 1.56, 0.7, '#547245', 'leaf')
-            }
-            b.box(15.32, y, 0, 1.23, 0.235, 19.28, shell)
-            b.box(15.64, y + 0.55, 0, 0.24, 1.09, 18.87, '#38424b', 'shiny')
+      b.box(side * (w * 0.5 - 5), y + 1.59, 0, 6.38, 3.14, 8.2, '#a09990')
+      b.box(side * (w * 0.5 - 5), y + 3.21, 0, 6.7, 0.18, 8.42, '#cbc7bf')
+      for (let j = -3; j <= 3; j++)
+        b.box(
+          side * (w * 0.5 - 5),
+          y + 1.58 + j * 0.22,
+          4.15,
+          4.95,
+          0.13,
+          0.16,
+          '#5e6060',
+          'matte',
+          false,
+          0,
+        )
+    }
+    for (const s of [-1, 1])
+      for (let i = 0; i < 5; i++)
+        b.box(
+          s * (w / 2 - 7) + i * 1.59 - 3,
+          y + 0.51,
+          d * 0.38,
+          1.6,
+          0.92,
+          2.2,
+          i % 2 ? '#6b7642' : '#4b6033',
+          'leaf',
+        )
+  }
+  // Two wings of The Opera, aligned to the two different street frontages.
+  // The scalloped, swept vertical fins are most visible from Trần Bạch Đằng.
+  function opera(w: number, mirror: number) {
+    const base = 16.1,
+      h = 72
+    b.box(0, base + h / 2, 0, w - 1, h, 21.9, '#a8bac1', facade(1))
+    b.box(0, base + h + 0.17, 0, w + 0.6, 0.53, 23.66, cream)
+    roof(w - 1, 22, base + h + 0.49)
+    for (const s of [-1, 1]) {
+      for (let k = 0; k < 21; k++) {
+        const y = base + (k * h) / 21
+        b.box(0, y, s * 11.62, w + 0.33, 0.28, 1.65, champagne)
+        b.box(0, y + 0.66, s * 12.34, w - 0.25, 0.88, 0.13, rail, 'shiny')
+        if (k % 4 === 0) b.box(0, y + 0.98, s * 12.46, w, 0.09, 0.12, cream)
+      }
+      for (let i = -4; i <= 4; i++) {
+        const x = (i * (w - 1)) / 9
+        b.box(x, base + h * 0.5, s * 11.64, 1, h, 1.77, frame)
+        b.box(x + 0.04, base + h * 0.5, s * 12.59, 0.35, h, 0.24, champagne)
+      }
+      b.at(s * w * 0.5, 0, 0, (s * pi) / 2, () => {
+        const flip = mirror * s
+        b.box(-5.2 * flip, base + h / 2, 0, 11.2, h, 0.75, '#7b7670', facade(1))
+        b.box(6.1 * flip, base + h / 2, 0, 8.2, h, 1.47, '#baa48c')
+        for (let j = 0; j < 6; j++) {
+          const u = (j * 0.85 - 2.12) * flip
+          for (const [x1, y1, x2, y2] of [
+            [1, 0, 4, 20],
+            [4, 20, -3, 57],
+            [-3, 57, -3.2, 72],
+          ]) {
+            const slope = (x2 - x1) * flip
+            b.shape(
+              'box',
+              [u + flip * (x2 + x1) * 0.5, base + (y1 + y2) * 0.5, 1.28],
+              [0.71, Math.hypot(slope, y2 - y1) + 0.17, 1.26],
+              j % 2 ? champagne : cream,
+              'matte',
+              [0, 0, -Math.atan2(slope, y2 - y1)],
+            )
           }
-          for (let j = -4; j <= 4; j++) b.box(15.64, h * 0.5 + 6, j * 2.26, 0.67, h - 4, 0.21, shell)
-        })
+        }
+        for (let j = -10; j <= 10; j += 5) b.box(j, base + h / 2, 0.99, 0.16, h, 0.23, frame)
+        for (let j = 0; j < 21; j++)
+          b.box(-7.67 * flip, base + (j * h) / 21, 1.14, 6.4, 0.193, 0.66, champagne)
+        b.box(10.86, 52, 1.23, 0.25, 72, 0.15, cream, strip)
+      })
+    }
+  }
+  b.at(109.5, 0, -84, 0, () => {
+    deck(86, 44, 15.9, 4, champagne)
+    opera(74, 1)
+  })
+  b.at(101, 0, -166, 0.145, () => {
+    deck(84, 43, 15.9, 4, champagne)
+    opera(75, -1)
+  })
+  b.at(104, 0, -125, 0.078, () => {
+    b.wall(0, 6.71, 0, 80, 13.42, 42, '#6b6359', facade(0))
+    b.box(0, 13.47, 0, 80, 0.32, 42, champagne)
+    for (let i = 0; i <= 4; i++) b.box(0, 3.31 * i + 0.22, 0, 81, 0.28, 42.3, champagne)
+    for (let i = -4; i < 5; i++) b.box(-40.26, 6.75, i * 4.56, 0.79, 13.5, 0.31, cream)
+    b.box(13, 13.71, 0, 10, 0.21, 35, '#2cabae', 'shiny')
+    for (let j = -3; j < 4; j++)
+      for (const x of [-30, -15, 27]) tree(b, x + r() * 3, 13.6, j * 5.12, 3 + r() * 5, false)
+  })
+  // The Crest Residence, above the long swimming pool facing the river.
+  b.at(-12.5, 0, 118, -0.193, () => {
+    deck(80, 34, 18.4, 5, cream)
+    b.box(33, 18.77, -0.4, 8, 0.25, 29, '#4ca9b6', 'shiny')
+    b.box(1, 18.79, -13.7, 68, 0.22, 3.9, '#4ca9b6', 'shiny')
+    for (const x of [-29, -16, 0, 16, 27])
+      for (const s of [-1, 1]) b.box(x, 20, s * 8, 1.12, 4, 1.12, cream)
+    b.box(-1, 55, 0, 60, 67, 19.5, '#a5bac9', facade(1))
+    for (const s of [-1, 1]) {
+      for (const x of [-29, -18, -6, 6, 18, 27]) b.box(x, 54.7, s * 10.55, 1.28, 68.3, 2.92, cream)
+      for (const x of [-23, -12, 0, 12, 23]) {
+        for (let j = 0; j < 20; j++) {
+          const y = 21.62 + j * 3.35
+          b.box(x, y, s * 10.83, 10.67, 0.3, 2.2, cream)
+          b.box(x, y + 0.62, s * 11.9, 10.54, 0.94, 0.122, rail, 'shiny')
+        }
       }
-    })
+      b.box(s * 30 - 1, 54.85, 0, 1.21, 67.62, 21, cream)
+      b.box(s * 30.34 - 1, 55, 0.5, 1.19, 67, 11, '#a6bec8', facade(1))
+      for (let i = -2; i <= 2; i++) b.box(i * 12, 55, s * 12, 0.29, 67, 0.23, '#b3aca4', 'metal')
+    }
+    b.box(-1, 88.83, 0, 62, 0.56, 24, cream)
+    roof(60, 22, 89.16)
+  })
+  // Galleria. Three shorter residences, a courtyard block between the
+  // long north and south blocks and russet projecting shop surrounds.
+  function galleria(w: number, d: number, long: boolean) {
+    const n = long ? 8 : 6
+    deck(w + 9, d + 10, 13.42, 4, '#9c6d57')
+    b.box(0, 28.75, 0, w - 2, 30.5, d - 2, '#bfc9c9', facade(0))
+    roof(w + 1, d + 1, 45.03)
+    for (const side of [-1, 1]) {
+      for (let j = 0; j <= n; j++) {
+        const x = (j / n - 0.5) * w
+        b.box(x, 29, side * (d / 2), 0.68, 31.2, 2.51, j % 3 ? '#e0d3be' : '#955a42')
+        if (j === n) continue
+        if (j % 3 === 1)
+          b.box(x + w / (2 * n), 29, side * (d / 2), w / n - 0.21, 31, 1.8, '#adb7b9', facade(0))
+        else
+          for (let k = 0; k < 9; k++) {
+            const y = 14.32 + 3.31 * k
+            b.box(x + w / (2 * n), y, side * (d / 2 + 0.52), w / n - 0.12, 0.29, 2.85, cream)
+            b.box(x + w / (2 * n), y + 0.62, side * (d / 2 + 1.82), w / n - 0.26, 0.9, 0.14, rail, 'shiny')
+          }
+      }
+      for (let k = -2; k <= 2; k++) b.box((side * w) / 2, 29, k * d * 0.22, 2.6, 31.71, 0.64, '#a96a4b')
+      for (let k = 0; k < 10; k++) b.box((side * w) / 2, 14.32 + 3.31 * k, 0, 2.45, 0.32, d, cream)
+    }
+    b.box(0, 44.5, 0, w + 3, 0.57, d + 3, cream)
+    b.box(0, 44.84, 0, w + 2.59, 0.23, d + 2.58, frame)
+    b.box(w * 0.5 + 2.78, 13.81, 0, 3.18, 0.15, d + 2, '#3ba59c', 'shiny')
   }
-  for (let i = 0; i < 12; i++) {
-    const x = 66 + rand() * 71,
-      z = rand() * 146 - 67
-    if (Math.abs(z) < 24 && x < 103) continue
-    const h = 6 + rand() * 21
-    b.box(x, h * 0.5, z, 13, h, 14, '#afa9a1', 'skyline0')
-    b.box(x, h + 0.22, z, 13.14, 0.422, 14.16, '#a8a09b')
+  for (const [x, z, a, w, d] of [
+    [104, 5, 0, 65, 26],
+    [101, 72, -0.097, 46, 28],
+    [92, 140, -0.195, 63, 26],
+  ]) {
+    b.at(x, 0, z, a, () => galleria(w, d, w > 60))
   }
-  for (let i = 0; i < 43; i++) {
-    const z = rand() * 154 - 54,
-      x = 62 + rand() * 72
-    tree(b, x, 0, z, rand() * 6 + 5, false)
+  b.box(103, -0.022, 74, 91, 0.11, 187, '#aea496', 'stone')
+  for (let i = 0; i < 2; i++)
+    b.at(67 - i * 6, 0, 45 + i * 51, -0.113, () => deck(12, 36, 13.3, 4, '#aa7559'))
+  for (let i = 0; i < 2; i++) {
+    const z = 37 + i * 66
+    for (let j = 0; j < 7; j++) {
+      b.box(84 + j * 8, 0.35, z, 5.16, 0.68, 3.1, cream)
+      tree(b, 84 + j * 8, 0.71, z, 3.7 + r() * 4, false)
+      lamp(b, 84 + j * 8, z + 2.49)
+    }
+    b.box(106, 0.115, z - 3, 54, 0.11, 1.86, '#87aa9d', 'shiny')
   }
-  apartment(91, -122, -0.14, 23, 1)
-  apartment(126, -121, -0.14, 22, 2)
-  apartment(11, 139, pi * 0.5, 29, 1)
-  apartment(-14, 142, pi * 0.5, 28, 0)
-  apartment(112, 100, -pi * 0.24, 23, 1)
-  apartment(127, 130, -pi * 0.24, 23, 0)
-  apartment(93, 7, -pi * 0.5, 12, 1)
-  b.box(78, 1, -2, 43, 2, 86, '#93a180', 'stone')
-  for (let i = -165; i < 260; i += 11) {
-    if (Math.abs(i + 85) < 20) continue
-    for (let j = 0; j < 3; j++) tree(b, 143 + j * 7 + rand() * 3, 0, i + rand() * 8, 5 + rand() * 10, false)
+  for (let i = 0; i < 19; i++) {
+    const a = i * 9
+    tree(b, 149 - a * 0.091, 0.07, a - 7, 5 + r() * 3, false)
+    b.box(149 - a * 0.091, 0.14, a - 7, 3.64, 0.28, 7.4, '#788655', 'leaf', false, -0.091)
   }
-  for (let i = 0; i < 4; i++) {
-    const x = -25 + i * 16
-    tree(b, x, 0.04, -37, 6 + rand() * 3, true)
-    b.box(x, 0.21, -37, 9.4, 0.39, 2.11, '#938c7f', 'stone')
-    b.box(x, 0.541, -37, 9.25, 0.43, 1.92, '#536c37', 'leaf')
-    lamp(b, x - 6, -44)
-  }
-  for (let j = -4; j <= 4; j++) {
-    if (j !== 0) tree(b, j * 7, 0.01, 51, 5.98 + rand() * 1.82, false)
-    if (Math.abs(j) > 2) tree(b, j * 7, 0.02, 31.3, 6 + rand() * 3, false)
-  }
+  // Stepped glazed exhibition halls south of the bridge.
+  b.at(75, 0, -306, 0.4, () => {
+    b.box(0, 6.3, 0, 73, 12.6, 46, '#667481', facade(0))
+    for (let i = 0; i < 3; i++) {
+      b.box((i - 1) * 25, 14 + i * 1.48, 0, 25.2, 5, 50 + i * 3, '#b9c0bf')
+      for (let j = -5; j <= 5; j++)
+        b.box((i - 1) * 25 + j * 2.21, 16.55 + i * 1.48, 0, 0.41, 0.27, 50 + i * 3, '#8b9594')
+    }
+  })
 }
-
 export function mettPodium(b: Draw, night: boolean) {
   const rand = random(218)
   b.box(-0.1, 3.21, 86, 51, 6.42, 19.78, '#3c5059', 'shiny')

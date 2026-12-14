@@ -255,7 +255,7 @@ export function TheMettAndGS25({ time, walk }: { time: number; walk: boolean }) 
     doors.current.children.forEach((o, i) => (o.position.x = (i ? 1 : -1) * (0.91 + motion.store * 1.68))),
   )
   return (
-    <group position={[0, 0, 77]} rotation-y={Math.PI}>
+    <group position={[-9, 0, 60]} rotation-y={Math.PI}>
       <Curtain mett time={time} />
       <Model
         make={(b) => {
@@ -271,7 +271,7 @@ export function TheMettAndGS25({ time, walk }: { time: number; walk: boolean }) 
             for (let z = -3; z < 17; z += 2) b.box(x, 0.006, z + 1, 2, 0.024, 2, '#c6c5c0', 'tile')
           if (walk) {
             for (let x = -14; x < 14; x++)
-              for (let z = 18; z < 33; z += 2)
+              for (let z = 18; z < 27; z += 2)
                 b.box(x + 0.5, 0.007, z + 0.5, 0.997, 0.027, 1.995, '#b7b5ae', 'stone')
             b.at(0, 0, 8, 0, () => stock(b))
           }

@@ -102,6 +102,9 @@ export function Curtain({ mett = false, time }: { mett?: boolean; time: number }
                 b.box(0, band, 0.038, span, 0.049, 0.037, '#18242c', 'metal')
                 if (!fins) b.box(0, band + 1.09, 0.031, span, 0.041, 0.033, '#131e25', 'metal')
               }
+              if (mett && Math.abs(a - pi / 2) < 0.01) {
+                b.sign('THE METT', 0, top - 3.03, 0.25, 13.6, 2.14, 'transparent', '#e1e5e1')
+              }
               if (wall.mark) {
                 const center = -span / 2 + 8.61
                 for (const offset of [-2.18, 1.2])

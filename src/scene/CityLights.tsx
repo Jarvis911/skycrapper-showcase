@@ -1,3 +1,4 @@
+import { bridgeZ, riseAt, boulevardX, d6X } from './Alignment'
 import { vehicles } from './Traffic'
 import { useFrame } from '@react-three/fiber'
 import { useMemo, useEffect } from 'react'
@@ -24,7 +25,9 @@ void main(){
  vec3 center=positionWorld;
  if(travel.y>.5) {
    center+=(mod(t*travel.x+travel.z,travel.y)-travel.y*.5)*longitudinal;
-   if(center.z< -74. && center.z> -96.)center.y+=9.36*clamp((center.x+30.)/120.,0.,1.);
+   if(a<.1)center.y+=12.35*clamp((center.x-12.)/287.,0.,1.);
+   else if(center.x<0.)center.x-=.00083*(center.z+33.)*(center.z+33.);
+   else center.x-=.059*center.z+.0003*center.z*center.z;
  }
  vec4 p=viewMatrix*vec4(center,1.);
  radial=position.xy*2.;
@@ -73,20 +76,21 @@ function makeLights() {
     tints.push(...new T.Color(tint).multiplyScalar(gain).toArray())
   }
   const amber = '#ffbd79'
-  for (const x of [-51, 47])
-    for (const s of [-1, 1]) {
-      for (let i = -216; i <= 218; i += 18) {
-        const j = x + 8.78 * s
-        light(j, 7.23, i, amber, 3.3, 13)
-        light(j - s * 2, 0.064, i, amber, 2.48, 21, 37, 0, 1)
-      }
+  for (let z = -222; z < 240; z += 14) {
+    if (Math.abs(z + 44) < 16) continue
+    for (const x of [boulevardX(z), d6X(z) - 6.2]) {
+      light(x + 1.5, 7.44, z, amber, 2.68, 11)
+      light(x + 2.2, 0.257, z, amber, 1.42, 23, 31, 0, 1)
     }
-  for (let x = -259; x < 386; x += 17)
+  }
+  for (let x = -350; x < 851; x += 30) {
+    if (x > -94 && x < -38) continue
     for (const s of [-1, 1]) {
-      const y = 0.04 + 9.36 * T.MathUtils.clamp((x + 30) / 120, 0, 1)
-      light(x, y + 7.34, -85 + s * 9.36, '#ffcf91', 2.43, 12)
-      light(x, y + 0.093, -85 + s * 6.41, amber, 2.16, 39, 17, 0, 1)
+      const y = 0.04 + riseAt(x)
+      light(x, y + 10.31, bridgeZ + s * 5.24, '#ffdc9c', 2.6, 10)
+      light(x, y + 0.15, bridgeZ + s * 6.74, amber, 1.44, 46, 21, 0, 1)
     }
+  }
   for (const { x: px, z: pz, a, len, speed, offset: off, bike } of vehicles) {
     const color = speed < 0 ? '#fff0bb' : '#ff4018'
     for (const side of bike ? [0] : [-0.59, 0.59]) {
@@ -106,7 +110,7 @@ function makeLights() {
       if (j % 6 === 0) light(j, 22.07, s * 25.64, amber, 1.67, 6)
     }
   for (let i = 0; i < 1050; i++) {
-    const x = 402 + 395 * r(),
+    const x = 698 + 395 * r(),
       z = (r() - 0.5) * 1180
     light(x, 4 + r() ** 2 * 43, z, r() < 0.5 ? '#ffeaa4' : '#ff9844', 3.6, 8 + 17 * r())
   }

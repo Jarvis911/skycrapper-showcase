@@ -6,14 +6,14 @@ import * as T from 'three'
 import { act, actions, height, liftX, zone, serves, type View, type Patch } from '../model'
 import { type Block, pi, type V } from '../scene/kit'
 const points: Record<string, V> = {
-  'Main entrance': [0, 41, 0],
+  'Main entrance': [0, 38, 0],
   Reception: [-1.84, 24.37, 0],
   Elevators: [1.33, 7.45, 0],
-  GS25: [1.37, 48.62, pi - 0.123],
-  'GS25 aisles': [0.11, 62.74, pi - 0.045],
-  'Hot food counter': [4.74, 60.584, -pi + 0.191],
+  GS25: [-7.63, 31.62, pi - 0.123],
+  'GS25 aisles': [-8.89, 45.74, pi - 0.045],
+  'Hot food counter': [-4.26, 43.584, -pi + 0.191],
   'Window lounge': [18.417, 12.94, -2.415],
-  'Ba Son Bridge': [141, -47, -0.655],
+  'Ba Son Bridge': [158, -24, -1.4],
   'Sky Terrace Café': [1.5, 16.36, 0.288],
   Workstations: [0, 17.65, -1.11],
   Boardroom: [-15.1, -11.34, 0.23],
@@ -85,7 +85,7 @@ export function CameraRig({ view: v, patch }: { view: View; patch: Patch }) {
   useEffect(() => {
     camera.fov = walk ? lens.current : city ? 55 : 36
     camera.near = walk ? 0.035 : 0.55
-    camera.far = 1800
+    camera.far = 3200
     camera.clearViewOffset()
     if (!walk && size.width > 800 && v.panel)
       camera.setViewOffset(
@@ -166,7 +166,30 @@ export function CameraRig({ view: v, patch }: { view: View; patch: Patch }) {
       const target = orbit.current.target
       target.set(0, city ? 57.2 : base + 0.6, 0)
       const ratio = size.width / size.height
-      const pos = city ? new T.Vector3(-159, -13, -132) : new T.Vector3(43, 69, 65)
+      const pos = city ? new T.Vector3(-195, 22, -88) : new T.Vector3(43, 69, 65)
+      if (city) {
+        const view = v.viewpoint
+        if (view === 'bridge') {
+          target.set(0, 42, -29)
+          pos.set(-276, 22, -15)
+        }
+        if (view === 'river') {
+          target.set(14, 43, 8)
+          pos.set(370, 109, 168)
+        }
+        if (view === 'skyline') {
+          target.set(666, 69, -258)
+          pos.set(-448, 32, 451)
+        }
+        if (view === 'aerial') {
+          target.set(180, 15, -10)
+          pos.set(-445, 568, 285)
+        }
+        if (view === 'east') {
+          target.set(0, 65, 74)
+          pos.set(-186, 21, -269)
+        }
+      }
       const distance =
         pos.length() * Math.max(1, (city ? 0.7 : 1.25) / ratio) * (size.width <= 800 ? 1.17 : 1)
       camera.position.copy(pos.setLength(distance)).add(target)
@@ -349,8 +372,8 @@ export function CameraRig({ view: v, patch }: { view: View; patch: Patch }) {
       }
     }
     if (city && v.labels && !v.measure) {
-      label('mett-tag', new T.Vector3(0, 94, 77))
-      label('bridge-tag', new T.Vector3(161, 40, -84))
+      label('mett-tag', new T.Vector3(-9, 94, 60))
+      label('bridge-tag', new T.Vector3(342, 72, -44))
       label(
         'floor-tag',
         new T.Vector3(v.floor < 5 ? -32 : -27.5, height(v.floor) + 2, v.floor < 5 ? -26 : -17.5),
@@ -379,7 +402,7 @@ export function CameraRig({ view: v, patch }: { view: View; patch: Patch }) {
       fn = () => goTo('Elevators', f, patch)
     }
     if (f === 1) {
-      motion.store = T.MathUtils.damp(motion.store, near(0, 59.5, 4) ? 1 : 0, 6, delta)
+      motion.store = T.MathUtils.damp(motion.store, near(-9, 42.5, 4) ? 1 : 0, 6, delta)
       motion.entry = T.MathUtils.damp(motion.entry, near(0, 26, 5) ? 1 : 0, 6, delta)
       motion.gate = T.MathUtils.damp(motion.gate, access.current ? 1 : 0, 6, delta)
       if (
@@ -442,12 +465,13 @@ export function CameraRig({ view: v, patch }: { view: View; patch: Patch }) {
         if (Math.abs(z - 26) < 0.35 && Math.abs(x) > 1.9 && Math.abs(x) < 4.19) return false
         if (
           x < -104 ||
-          x > 160 ||
-          z < -68 ||
+          x > 163 ||
+          z < -55 ||
+          (z < -30.95 && x > 35) ||
           z > 98 ||
           (Math.abs(x) < 8.1 && Math.abs(x) > 3.45 && Math.abs(z - 13.24) < 0.27 && motion.gate < 0.68) ||
           (Math.abs(z - 26) < 0.28 && Math.abs(x) < 2 && motion.entry < 0.56) ||
-          (Math.abs(z - 59.5) < 0.23 && Math.abs(x) < 1.8 && motion.store < 0.5)
+          (Math.abs(z - 42.5) < 0.23 && Math.abs(x + 9) < 1.8 && motion.store < 0.5)
         )
           return false
       } else if (Math.abs(x) > (f <= 5 ? 31.7 : 24.68) || Math.abs(z) > (f <= 5 ? 25.65 : 19.7))
@@ -478,7 +502,7 @@ export function CameraRig({ view: v, patch }: { view: View; patch: Patch }) {
           enableDamping
           enablePan
           minDistance={city ? 38 : 6}
-          maxDistance={city ? 690 : 250}
+          maxDistance={city ? 1120 : 250}
           maxPolarAngle={city ? 1.76 : 1.54}
           makeDefault
         />

@@ -1,3 +1,4 @@
+import { bridgeZ, riseAt } from './Alignment'
 import { useFrame } from '@react-three/fiber'
 import { useRef } from 'react'
 import * as T from 'three'
@@ -33,9 +34,6 @@ export function car(b: Draw, x: number, y: number, z: number, a: number, i: numb
     }
   })
 }
-const bridgeZ = -85
-const deck = (x: number) =>
-  0.04 + 9.36 * T.MathUtils.clamp(Math.min((x + 120) / 120, (550 - x) / 120), 0, 1)
 export function BaSonBridge({ night }: { night: boolean }) {
   const boats = useRef<T.Group>(null!),
     lights = useRef<T.Mesh>(null!)
@@ -50,103 +48,112 @@ export function BaSonBridge({ night }: { night: boolean }) {
       .multiplyScalar(2)
   })
   return (
-    <group position-z={bridgeZ} position-x={90}>
+    <group position-z={bridgeZ} position-x={0}>
       <Model
         deps={[night]}
         make={(b) => {
           const pearl = '#e7e4d9'
-          // Keep the near approach at the level of the boulevard, then
-          // follow the same grade as the traffic onto the main span.
-          const grade = Math.atan2(9.36, 120)
-          for (const [x, y, w, a] of [
-            [-316, 0.04, 392, 0],
-            [-60, 4.72, Math.hypot(120, 9.36), grade],
-            [215, 9.4, 430, 0],
-            [490, 4.72, Math.hypot(120, 9.36), -grade],
+          // Physical road coordinates are shared with the car instances and light trails.
+          const deck = (x: number) => riseAt(x) + 0.039
+          for (const [lo, hi] of [
+            [-475, -91],
+            [-42, 12],
+            [12, 299],
+            [299, 715],
+            [715, 1000],
           ]) {
-            const slab = (
-              z: number,
-              offset: number,
-              width: number,
-              h: number,
-              color: string,
-              k = 'matte',
-            ) => b.shape('box', [x, y + offset, z], [w, h, width], color, k, [0, 0, a])
-            slab(0, -1.29, 21, 2.38, '#929798')
-            slab(0, -0.053, 20, 0.106, '#676a68')
-            slab(0, 0.12, 0.45, 0.24, pearl)
-            for (const s of [-1, 1]) {
-              slab(9.7 * s, 0.09, 1.52, 0.192, '#b1b4ab')
-              if (x !== -316) {
-                for (let j = 0; j < 3; j++) slab(s * 10.4, 0.21 + j * 0.39, 0.09, 0.08, pearl)
-                slab(10.57 * s, -1.56, 0.081, 0.176, '#98aeb1', night ? 'lit#7fe1ff' : 'metal')
-              }
-            }
-          }
-          for (let x = -76; x <= 508; x += 54) {
-            if (x > 80 && x < 249) continue
-            const h = deck(x) - 2.42
-            b.box(x, (h - 3) * 0.5, 0, 5, h + 3, 13, '#9faaaa')
-            b.box(x, h - 0.57, 0, 9, 1.24, 18, '#acb4b7')
-          }
-          for (const s of [-1, 1])
-            for (let x = -416; x <= 544; x += 4) {
-              const y = deck(x)
-              if (x >= -120) b.box(x, y + 0.58, 10.38 * s, 0.089, 1.181, 0.09, pearl)
-              b.shape('box', [x, y + 0.023, s * 4.5], [1.92, 0.031, 0.143], 'white', 'matte', [
+            const slope = Math.atan2(deck(hi) - deck(lo), hi - lo)
+            const x = (hi + lo) / 2,
+              y = (deck(hi) + deck(lo)) / 2
+            const slab = (z: number, dy: number, w: number, h: number, col: string, k = 'matte') =>
+              b.shape('box', [x, y + dy, z], [Math.hypot(hi - lo, deck(hi) - deck(lo)), h, w], col, k, [
                 0,
                 0,
-                x < 0 && x >= -120 ? grade : x > 430 ? -grade : 0,
+                slope,
               ])
-              if (x % 28 === 0) lamp(b, x, s * 9.3, y)
-            }
-          const p = (u: number) => [91 - 27 * u * u, 9 + 104 * u, 0] as [number, number, number]
-          for (let j = 0; j < 32; j++) {
-            const u = j / 32
-            for (const side of [-1, 1]) {
-              const leg = (u: number): [number, number, number] => [
-                p(u)[0],
-                p(u)[1],
-                side * (1.32 + 13.19 * (1 - u) ** 0.8),
-              ]
-              b.beam(leg(u), leg((j + 1) / 32), 2.11 - 0.69 * u, pearl, 'matte')
-              if (j > 5) {
-                b.beam(
-                  leg(u),
-                  [85 + (j - 6) * 7.37, 9.4, 9.6 * side],
-                  0.097,
-                  '#e6e5df',
-                  night ? 'lit#445264' : 'matte',
-                )
-                b.beam(
-                  leg(u),
-                  [91 - (j - 6) * 4.97, 9.4, 9.6 * side],
-                  0.089,
-                  '#e6e5df',
-                  night ? 'lit#425264' : 'matte',
-                )
-              }
-            }
-            if (night) {
-              const a = p(u),
-                c = p((j + 1) / 32)
-              a[2] = 1.32 + 13.19 * (1 - u) ** 0.8 + 2.12 - 0.69 * u
-              c[2] = 1.32 + 13.19 * (1 - (j + 1) / 32) ** 0.8 + 2.12 - 0.69 * u
-              b.beam(a, c, 0.186, 'white', 'lit#5b88af')
+            slab(0, -1.39, 23.6, 2.44, '#93989a')
+            slab(0, -0.178, 26.3, 0.35, '#505559')
+            slab(0, 0.204, 0.86, 0.41, pearl)
+            for (const s of [-1, 1]) {
+              slab(s * 11.9, 0.111, 2.68, 0.22, '#b4b5ab')
+              slab(s * 10.3, 0.021, 0.119, 0.018, pearl)
+              if (hi <= 12) continue
+              for (const dy of [0.31, 0.79, 1.27]) slab(s * 13.1, dy, 0.092, 0.084, pearl)
+              slab(s * 13.15, -0.58, 0.19, 0.37, '#a7b7bf', night ? 'lit#77adba' : 'metal')
             }
           }
-          b.beam([64, 113, -1.4], [64, 113, 1.4], 1.49, pearl, 'matte')
-          for (const side of [-1, 1]) b.box(91, 3.5, side * 14.55, 8, 14, 6, '#9fa6a8')
-          b.box(91, 3.4, 0, 8, 4, 31, '#a5a9a6')
-          b.cyl(64, 113, 0, 0.54, 1, 'white', 'lit#ff4828')
+          for (const x of [89, 145, 201, 257, 302, 557, 624, 691, 758, 825, 892]) {
+            const h = deck(x) - 2.2
+            b.box(x, h / 2 - 1.4, 0, 4.96, h + 2.8, 12.88, '#a5a59e')
+            b.box(x, h - 0.85, 0, 7.24, 1.98, 21.3, pearl)
+          }
+          for (let x = -410; x < 956; x += 6) {
+            if (x > -94 && x < -38) continue
+            const y = deck(x)
+            for (const s of [-1, 1]) {
+              if (x >= 12) b.box(x, y + 0.7, 13.08 * s, 0.133, 1.18, 0.151, pearl)
+              for (const z of [3.78, 7.1])
+                b.shape('box', [x, y + 0.025, z * s], [2.69, 0.024, 0.15], pearl, 'matte', [
+                  0,
+                  0,
+                  Math.atan2(deck(x + 2) - deck(x - 2), 4),
+                ])
+            }
+            if ((x + 410) % 30 === 0 && x > -370) {
+              b.cyl(x, y + 4.75, 0, 0.14, 9.52, '#717a7e', 'metal')
+              for (const s of [-1, 1]) {
+                b.beam([x, y + 7.48, 0], [x, y + 9.32, s * 1.64], 0.097, '#737a80')
+                b.beam([x, y + 9.32, s * 1.64], [x, y + 10.33, s * 5.24], 0.085, '#737a80')
+                b.box(x, y + 10.31, s * 5.24, 0.39, 0.13, 1.46, 'white', 'lit#ffe7b0')
+              }
+            }
+          }
+          // Single curved inverted Y with a rounded portal. The shorter
+          // back stays land towards Thủ Thiêm and the main span faces Ba Son.
+          const leg = (u: number, s: number): [number, number, number] => [
+            351 - 29 * u * u,
+            12.35 + 97 * u,
+            s * (3.86 + 11.63 * (1 - u)),
+          ]
+          for (const s of [-1, 1]) {
+            b.box(351, 4.2, s * 15.5, 9.3, 17, 5.74, '#b2aea2')
+            for (let j = 0; j < 24; j++) {
+              const a = leg(j / 24, s),
+                d = leg((j + 1) / 24, s)
+              b.beam(a, d, 2.35 - j * 0.032, pearl, 'matte')
+              if (night)
+                b.beam(
+                  [a[0], a[1], a[2] + s * (2.3 - j * 0.032)],
+                  [d[0], d[1], d[2] + s * (2.27 - j * 0.032)],
+                  0.172,
+                  pearl,
+                  'lit#93d9fa',
+                )
+            }
+            const arc = (a: number): [number, number, number] => [
+              322 - 2.1 * Math.sin(a),
+              109.35 + 3.86 * Math.sin(a),
+              s * 3.86 * Math.cos(a),
+            ]
+            for (let j = 0; j < 8; j++) b.beam(arc((j * pi) / 16), arc(((j + 1) * pi) / 16), 1.641, pearl)
+            for (let i = 0; i < 14; i++) {
+              const a = leg(0.28 + i * 0.054, s)
+              for (const x of [383 + 12.28 * i, 323 - i * 7.45]) {
+                b.beam(a, [x, deck(x) + 0.3, 11.72 * s], 0.117, '#ebebe6', night ? 'lit#44677c' : 'matte')
+                b.box(x, deck(x) + 0.63, 11.72 * s, 1.68, 0.99, 0.87, '#999d99')
+              }
+            }
+          }
+          b.box(351, 3.73, 0, 12.43, 6.7, 37.31, '#aaa99e')
+          b.cyl(320, 114.97, 0, 0.31, 0.74, 'white', 'lit#ff412a')
         }}
       />
-      <mesh ref={lights} position={[215, 8.5, 10.58]} visible={night}>
-        <boxGeometry args={[430, 0.12, 0.08]} />
+      <mesh ref={lights} position={[478, 11.94, 13.26]} visible={night}>
+        <boxGeometry args={[354, 0.12, 0.08]} />
         <meshBasicMaterial />
       </mesh>
       <group ref={boats}>
-        {[133, 196, 258].map((x, i) => (
+        {[411, 482, 555].map((x, i) => (
           <Model
             key={x}
             make={(b) =>

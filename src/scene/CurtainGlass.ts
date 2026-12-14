@@ -105,8 +105,8 @@ void main(){
  reflected*=1.-night*.94;
  // A nearby residential block reflected in the west curtain. Trace against
  // its facing planes, so it moves continuously as the orbit camera turns.
- vec3 q=world+ray*((-141.-world.z)/min(-.001,ray.z));
- if(ray.z<-.01&&q.x>-72.&&q.x<8.&&q.y<88.&&q.y>0.){
+ vec3 q=world+ray*((-71.-world.z)/min(-.001,ray.z));
+ if(ray.z<-.01&&q.x>72.&&q.x<147.&&q.y<88.&&q.y>0.){
   vec2 tile=vec2((q.x+72.)/3.4,q.y/3.28);
   vec2 ft=fract(tile);
   float mull=step(.897,ft.x)+step(.85,ft.y);
@@ -151,8 +151,8 @@ void main(){
  // occupancy pattern per tenancy, with detail moving behind each pane.
  float afterHours=smoothstep(.025,.39,night);
  float twilight=afterHours*(1.-smoothstep(.51,.99,night));
- float floorHash=hash(vec2(id.y+34.,secondary*29.+abs(face.x)*3.));
- float tenant=hash(vec2(floor((id.x+floorHash*8.)/8.),id.y+17.));
+ float floorHash=hash(vec2(id.y+34.+17.*second,secondary*29.+abs(face.x)*3.));
+ float tenant=hash(vec2(floor((id.x+floorHash*8.)/8.),id.y+17.+11.*second));
  float lower=1.-smoothstep(51.,88.,world.y);
  float occupied=step(floorHash*.53+tenant*.47,.115+.55*lower+.25*low-.13*second+.06*night);
  float bay=hash(id+vec2(14.,2.));
@@ -187,8 +187,8 @@ void main(){
  evening+=vec3(.026,.027,.022)*pillar;
  evening*=1.-.37*spandrel*(1.-finned*.85);
  // Intervening buildings interrupt the sky, including illuminated windows.
- vec3 block=world+ray*((-141.-world.z)/min(-.001,ray.z));
- if(ray.z<-.02&&block.y>0.&&block.y<72.+12.*step(-83.,block.x)&&block.x>-134.&&block.x<241.){
+ vec3 block=world+ray*((-71.-world.z)/min(-.001,ray.z));
+ if(ray.z<-.02&&block.y>0.&&block.y<88.&&block.x>72.&&block.x<147.){
    vec2 units=vec2(block.x*.405,block.y*.306);
    vec2 cell=fract(units);
    float window=step(.37,cell.y)*step(.21,cell.x);
@@ -202,6 +202,7 @@ void main(){
  evening+=twilight*finned*blade*mix(vec3(.68,.31,.29),vec3(.11,.34,.22),smoothstep(.27,.41,ray.y))*band;
  evening+=twilight*finned*smoothstep(.319,.415,ray.y)*vec3(.026,.179,.027);
  evening*=1.-.33*step(.72,seed)*step(.74,tenant);
+ evening=mix(evening,evening*vec3(.84,1.04,.96),second);
  evening+=offices;
  evening*=1.-.28*seam;
  evening+=vec3(.14,.083,.038)*low*pow(f.y,5.)*(.13+occupied);
@@ -238,7 +239,7 @@ export function shopGlass() {
  vec3 ray=reflect(normalize(w-cameraPosition),vec3(0.,0.,1.));
  vec2 uv=vec2(atan(ray.z,ray.x)/6.283185+.5,clamp(.48+ray.y*.48,.09,.91));
  vec3 col=texture2D(panorama,uv).rgb;
- float alpha=cameraPosition.z<59.5 ? .32+.29*pow(1.-abs(ray.z),2.) : .08;
+ float alpha=cameraPosition.z<42.5 ? .32+.29*pow(1.-abs(ray.z),2.) : .08;
  gl_FragColor=vec4(col*vec3(.24,.36,.43),alpha);
  #include <tonemapping_fragment>
  #include <colorspace_fragment>

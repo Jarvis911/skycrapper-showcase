@@ -1,3 +1,9 @@
+Map data © OpenStreetMap contributors, via OpenFreeMap and OpenMapTiles. Adapted database under ODbL 1.0.
+https://www.openstreetmap.org/copyright
+https://openfreemap.org/
+https://openmaptiles.org/
+https://opendatacommons.org/licenses/odbl/1-0/
+
 @babel/runtime 7.29.19
 MIT
 MIT License

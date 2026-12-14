@@ -4,7 +4,7 @@ import { retailGraphics } from './RetailGraphics'
 import { addIndoorLighting } from './LightField'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { fabric, surface, wrapper } from './Finishes'
-import { cityMaterial, leaves, shadowMaterial, streetMap } from './Scenery'
+import { cityMaterial, leaves, shadowMaterial } from './Scenery'
 import * as T from 'three'
 import { useFrame } from '@react-three/fiber'
 import { useMemo, useEffect, type DependencyList } from 'react'
@@ -168,8 +168,7 @@ function material(k: string) {
       c.fill()
     })
     m = new T.MeshStandardMaterial({ map, roughness: 0.49, alphaTest: 0.35, side: T.DoubleSide })
-  } else if (k === 'streets') m = streetMap()
-  else if (k.startsWith('skyline')) m = cityMaterial(k)
+  } else if (k.startsWith('skyline')) m = cityMaterial(k)
   else if (k === 'canopy' || k === 'frond') m = leaves(k)
   else if (k.startsWith('retail:')) m = retailGraphics(k)
   else if (k.startsWith('snack')) m = wrapper(Number(k.slice(5)))

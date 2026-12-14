@@ -9,7 +9,7 @@ import { TheMettAndGS25 } from './scene/TheMettAndGS25'
 import { Curtain, HallmarkExterior } from './scene/HallmarkExterior'
 import { CameraRig, startRoom } from './controls/CameraRig'
 import { LeasingHUD } from './ui/LeasingHUD'
-import { defaultView, type Patch } from './model'
+import { viewpoints, defaultView, type Patch } from './model'
 import './style.css'
 const params = new URLSearchParams(location.search)
 const start = params.get('mode')
@@ -18,6 +18,9 @@ if (start === 'cutaway' || start === 'walk') {
   initial.mode = start === 'walk' ? 'Walkthrough' : 'Cutaway'
   if (start === 'walk') initial.panel = false
 }
+const viewpoint = params.get('view')
+if (viewpoint && Object.hasOwn(viewpoints, viewpoint))
+  initial.viewpoint = viewpoint as keyof typeof viewpoints
 const level = Number(params.get('floor'))
 if (Number.isInteger(level) && level >= -3 && level <= 30 && level !== 0) initial.floor = level
 if (initial.floor < 0 && initial.mode === 'City Orbit') initial.mode = 'Cutaway'
@@ -52,7 +55,7 @@ function App() {
         frameloop={soft || view.mode === 'Cutaway' ? 'demand' : 'always'}
         shadows
         dpr={soft ? Math.min(1, 1250 / innerWidth) : [1, 1.5]}
-        camera={{ near: 0.55, far: 1800, fov: 39, position: [147, 87, 205] }}
+        camera={{ near: 0.55, far: 3200, fov: 39, position: [147, 87, 205] }}
         gl={{ antialias: true, powerPreference: 'high-performance', toneMapping: T.ACESFilmicToneMapping }}
         onCreated={({ gl }) => {
           const ctx = gl.getContext(),
@@ -74,7 +77,7 @@ function App() {
           <TheMettAndGS25 time={view.time} walk={view.mode === 'Walkthrough'} />
         )}
         {view.mode === 'Walkthrough' && view.floor > 1 && (
-          <group position={[0, 0, 77]} rotation-y={Math.PI}>
+          <group position={[-9, 0, 60]} rotation-y={Math.PI}>
             <Curtain mett time={view.time} />
           </group>
         )}

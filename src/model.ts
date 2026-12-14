@@ -27,7 +27,16 @@ export const height = (f: number) =>
 export const actions = new EventTarget()
 export const act = (name: string, data?: unknown) =>
   actions.dispatchEvent(new CustomEvent(name, { detail: data }))
+export const viewpoints = {
+  tower: 'The Hallmark',
+  bridge: 'Bridge approach',
+  aerial: 'Thủ Thiêm aerial',
+  river: 'The Metropole',
+  skyline: 'District 1',
+  east: 'Landmark 81',
+} as const
 export type View = {
+  viewpoint: keyof typeof viewpoints
   mode: Mode
   floor: number
   layout: Layout
@@ -38,6 +47,7 @@ export type View = {
   serial: number
 }
 export const defaultView: View = {
+  viewpoint: 'tower',
   mode: 'City Orbit',
   floor: 18,
   layout: 'Fitted Office',

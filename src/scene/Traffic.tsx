@@ -1,3 +1,4 @@
+import { bridgeZ, riseAt, boulevardX, d6X } from './Alignment'
 import { useFrame } from '@react-three/fiber'
 import { useEffect, useMemo } from 'react'
 import * as T from 'three'
@@ -9,13 +10,13 @@ function routes() {
   const r = random(623)
   const paths = []
   for (const [cx, cz, a, len, count] of [
-    [143, -85, 0, 544, 12],
-    [-51, 0, pi / 2, 345, 8],
-    [47, 0, pi / 2, 345, 8],
+    [234, bridgeZ, 0, 648, 12],
+    [-66.5, 0, pi / 2, 345, 8],
+    [51.5, 0, pi / 2, 345, 8],
   ]) {
     for (let i = 0; i < count; i++) {
       const s = i % 2 ? 1 : -1
-      const lane = s * (i % 4 < 2 ? 2.72 : 6.26)
+      const lane = s * (a === 0 ? (i % 4 < 2 ? 2.18 : 5.42) : cx < 0 ? (i % 4 < 2 ? 4.1 : 8.1) : 2.51)
       const x = cx - Math.sin(a) * lane,
         z = cz + Math.cos(a) * lane
       const offset = (len * (i + 0.44 * r())) / count
@@ -63,10 +64,14 @@ export function Traffic() {
       const displacement = T.MathUtils.euclideanModulo(clock.elapsedTime * speed + offset, len) - len / 2
       const X = x + Math.cos(a) * displacement,
         Z = z + Math.sin(a) * displacement
-      const grade = a === 0 ? T.MathUtils.clamp((X + 30) / 120, 0, 1) : 0
-      poses[i]
-        .makeRotationZ(grade > 0 && grade < 1 ? Math.atan2(9.36, 120) : 0)
-        .setPosition(X, 0.043 + grade * 9.36, Z)
+      const road = x < 0 ? boulevardX : d6X
+      const pose = poses[i]
+      if (a === 0)
+        pose.makeRotationZ(Math.atan2(riseAt(X + 1) - riseAt(X - 1), 2)).setPosition(X, 0.05 + riseAt(X), Z)
+      else
+        pose
+          .makeRotationY(Math.atan2(road(Z + 1) - road(Z - 1), 2))
+          .setPosition(X + road(Z) - (x < 0 ? -66.5 : 51.5), 0.05, Z)
     }
     for (const { mesh, local, owner } of parts) {
       for (let j = 0; j < local.length; j++)

@@ -7,7 +7,7 @@ export function Interior({ view: v }: { view: View }) {
   const f = v.floor,
     cut = v.mode === 'Cutaway'
   return (
-    <group position-y={height(f)}>
+    <group key={v.mode+f} name="hallmarkInterior" position-y={height(f)}>
       {cut && (
         <mesh position-y={-0.53} receiveShadow>
           <boxGeometry args={[f > 5 ? 50.5 : 64.5, 0.55, f > 5 ? 40.5 : 52.5]} />

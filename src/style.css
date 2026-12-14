@@ -751,3 +751,32 @@ nav i {
     width: 32px;
   }
 }
+
+.mapCredit {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  pointer-events: auto;
+  font:
+    10px/1.4 Arial,
+    sans-serif;
+  padding: 1px 5px;
+  color: #fff;
+  background: rgba(13, 26, 31, 0.66);
+  text-decoration: none;
+}
+.mapCredit:hover {
+  text-decoration: underline;
+}
+
+.jumpTitle {
+  grid-column: 1/-1;
+  padding: 10px 11px 4px;
+  color: #efd5a8;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.13em;
+}
+.destinations button[aria-pressed='true'] {
+  background: #ffffff18;
+}

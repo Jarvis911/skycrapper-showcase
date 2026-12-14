@@ -6,6 +6,24 @@ Interactive architectural concept for 15 Tran Bach Dang, Thu Thiem, Ho Chi Minh 
 
 [Window lounge](https://the-hallmark-3d.vercel.app/?mode=walk&room=Window%20lounge) · [Workstations](https://the-hallmark-3d.vercel.app/?mode=walk&room=Workstations) · [GS25 entrance](https://the-hallmark-3d.vercel.app/?mode=walk&room=GS25) · [Aisles](https://the-hallmark-3d.vercel.app/?mode=walk&room=GS25%20aisles) · [Hot food counter](https://the-hallmark-3d.vercel.app/?mode=walk&room=Hot%20food%20counter)
 
+## Thủ Thiêm and the river
+
+Open Quick travel and choose City views. The model also supports [the bridge approach](https://the-hallmark-3d.vercel.app/?view=bridge&hour=10), [the aerial view](https://the-hallmark-3d.vercel.app/?view=aerial&hour=11), [The Metropole from the river](https://the-hallmark-3d.vercel.app/?view=river&hour=15), [District 1](https://the-hallmark-3d.vercel.app/?view=skyline&hour=15) and [the direction of Landmark 81](https://the-hallmark-3d.vercel.app/?view=east&hour=18.55).
+
+The local origin is near 10.777996° N, 106.713826° E at The Hallmark. One unit represents one metre. The X axis follows the bridge toward District 1. The positive Z direction points toward The METT. The distant city is assembled from 747 simplified polygons. A height estimate is used where source height is absent. Overlapping parts at equal height may be combined. Very small buildings are omitted. Site trees, roof equipment, window patterns, ground finishes and lighting are illustrative. A simplified river crossing and approach replace individual engineering details.
+
+| Area | Sources | Interpretation |
+| --- | --- | --- |
+| Trần Bạch Đằng and bridge approach | [The Hallmark photo](https://thehallmark.vn/wp-content/uploads/2025/08/banner-10-scaled.jpg), [location map](https://thehallmark.vn/location/), [OSM site](https://www.openstreetmap.org/#map=17/10.778/106.7138) | Four carriageways, median trees, access lanes, opposing tower groups and the bridge axis. The two office podiums keep clearance for the walkable lobby and shop. |
+| The Metropole | [The Opera](https://themetropolethuthiem.vn/the-opera-residence/), [The Crest](https://themetropolethuthiem.vn/the-crest-residence/), [The Galleria](https://themetropolethuthiem.vn/the-galleria-residence/), [The METT](https://maisonoffice.vn/en/ho-chi-minh/district-2/the-mett/) | The paired Opera towers and their angled vertical screens, a residential tower over a pool deck at The Crest, and three shorter Galleria blocks. Developer illustrations and photographs informed finishes. |
+| River and skyline | [Bridge profile](https://commons.wikimedia.org/wiki/File:C%E1%BA%A7u_Ba_Son,_TP.HCM,_042022.jpg), [pylon](https://commons.wikimedia.org/wiki/File:ThapCauThuThiem2.jpg), [Bitexco](https://en.wikipedia.org/wiki/Bitexco_Financial_Tower), [Landmark 81](https://en.wikipedia.org/wiki/Landmark_81) | Curved portal and asymmetric stays. Distinct shapes for the Bitexco helipad, Marina IFC crown and Landmark 81 setbacks. Most distant facades use shared shaders. |
+
+### Map data
+
+© [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), via [OpenFreeMap](https://openfreemap.org/) and [OpenMapTiles](https://openmaptiles.org/). The adapted database in [src/scene/saigon.json](src/scene/saigon.json) is available under [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). The Help panel also provides the data file. The application uses a bundled extract and needs no runtime map service.
+
+The optional script `scripts/derive-site.py` documents the projection, source edition and simplification. With Python 3.12, Shapely and mapbox-vector-tile installed, run `python3 scripts/derive-site.py` to rebuild the file while that OpenFreeMap edition is available. Arrays contain alternating local x and z coordinates. Land and vegetation polygons contain an exterior ring followed by any holes. Road and construction line arrays start with a width. Building arrays start with height.
+
 ## Architectural references
 
 The public photographs guided the proportions, finishes and viewpoints. The app draws its own geometry and textures without loading or redistributing the reference images.
@@ -55,6 +73,6 @@ Run `node tests/profile.mjs` against the same server to sample WebGL draw calls 
 
 ## Scope and data
 
-The site, skyline, materials, lift service, movement paths and floor plans are procedural approximations based on the supplied brief. Office levels reuse a configurable design, retail galleries share a layout, and only the current interior is loaded at full detail. The lift ride simulates a transfer between floor scenes. Collisions use static footprints and proximity checks. The optical entry pass, traffic and café are simulations.
+The site combines simplified mapped geometry with visual estimates. Materials, lift services, movement paths and floor plans are approximate. Office levels reuse a configurable design, retail galleries share a layout, and only the current interior is loaded at full detail. The lift ride simulates a transfer between floor scenes. Collisions use static footprints and proximity checks. The optical entry pass, traffic and café are simulations.
 
 All leasing figures in `src/model.ts` are illustrative. Replace them with verified inventory before commercial use. The viewing form creates a downloadable text request in the browser. It does not send contact details, reserve a slot or connect to a leasing service. The model is unsuitable for construction measurements. Actual frame rates depend on the GPU, browser and display resolution.
