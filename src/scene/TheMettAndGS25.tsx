@@ -11,6 +11,78 @@ const ink = '#25282e',
 function print(b: Draw, key: string, x: number, y: number, z: number, w: number, h: number, a = 0) {
   b.shape('plane', [x, y, z], [w, h, 1], 'white', 'retail:' + key, [0, a, 0])
 }
+// Product silhouettes, price rails and three kinds of warm food. Keep
+// the stock instanced even at the eye-level checkout.
+function impulseRack(b: Draw, x: number, y: number, section: number) {
+  const r = random(293 + section)
+  for (let i = 0; i < 10; i++) {
+    const cx = x + (i - 4.5) * 0.115
+    const flavor = Math.floor((i + section) / 3) % 6
+    const h = 0.123 + 0.037 * r()
+    if (section % 2) {
+      b.shape('bevel', [cx, y + 0.024 + h / 2, 0.566], [0.102, h, 0.097], '#fff6dc', 'snack' + flavor, [
+        0,
+        (r() - 0.5) * 0.11,
+        0,
+      ])
+    } else {
+      const color = ['#b42b2a', '#ce8a38', '#126755', '#196397', '#742f4e', '#d65228'][flavor]
+      b.cyl(cx, y + 0.097, 0.585, 0.047, 0.139, color, 'shiny')
+      b.cyl(cx, y + 0.166, 0.585, 0.043, 0.008, '#d2d1c8', 'steel')
+      b.cyl(cx, y + 0.041, 0.585, 0.048, 0.008, '#f7edcf', 'steel')
+      b.cyl(cx, y + 0.136, 0.585, 0.0475, 0.012, '#fcdeb3')
+      b.shape('plane', [cx, y + 0.09, 0.633], [0.078, 0.054, 1], 'white', 'retail:logo')
+    }
+  }
+}
+function warmCase(b: Draw, x: number, y: number, kind: number, row: number) {
+  const r = random(436 + kind * 7 + row)
+  b.box(x, y + 0.029, 0.057, 0.965, 0.016, 0.497, '#e7d2aa')
+  b.box(x, y + 0.052, 0.303, 0.984, 0.056, 0.026, '#a9a195', 'steel')
+  const label = ['BÁNH BAO  ·  18K', 'GÀ RÁN  ·  25K', 'HOT DOG  ·  22K'][kind]
+  b.sign(label, x, y + 0.043, 0.388, 0.46, 0.088, '#882b1b', '#fff1b6')
+  for (let k = -2; k <= 2; k++) {
+    if (k === 2 && row === 1 && kind !== 0) continue
+    b.at(x + k * 0.179 + (r() - 0.5) * 0.021, y + 0.038, 0.092 + r() * 0.05, (r() - 0.5) * 0.38, () => {
+      b.shade(0, 0.001, 0, 0.201, 0.222)
+      if (kind === 0) {
+        b.orb(0, 0.056, 0, 0.148, 0.114, 0.146, '#ffe8bc')
+        for (let i = 0; i < 6; i++)
+          b.at(0, 0, 0, (i * pi) / 3, () => b.orb(0, 0.083, 0.032, 0.045, 0.067, 0.07, '#fff4da'))
+        b.orb(0, 0.113, 0, 0.026, 0.012, 0.025, row === 2 ? '#ce7560' : '#e6b970')
+      } else if (kind === 1) {
+        b.beam([-0.054, 0.12, 0], [0.037, 0.049, 0.038], 0.014, '#fae0b2', 'matte')
+        b.orb(-0.058, 0.126, 0, 0.057, 0.032, 0.052, '#fff0bd')
+        b.orb(0.017, 0.053, 0.021, 0.129, 0.093, 0.139, '#bd5712')
+        for (let l = 0; l < 14; l++)
+          b.shape(
+            'leaf',
+            [(r() - 0.36) * 0.102, 0.063 + 0.031 * r(), (r() - 0.29) * 0.113],
+            [0.042, 0.038, 0.047],
+            l % 2 ? '#f2aa42' : '#df7819',
+            'leaf',
+          )
+      } else {
+        for (const s of [-1, 1]) b.orb(s * 0.032, 0.043, 0, 0.076, 0.087, 0.224, '#fab953')
+        b.orb(0, 0.075, 0, 0.054, 0.051, 0.237, '#a5351a')
+        for (let i = 0; i < 7; i++)
+          b.box(
+            0,
+            0.1,
+            0.028 * (i - 3),
+            0.049,
+            0.009,
+            0.009,
+            '#ffe077',
+            'matte',
+            false,
+            i % 2 ? 0.54 : -0.54,
+          )
+      }
+    })
+  }
+}
+
 function checkout(b: Draw) {
   b.at(-5.52, 0, 4.62, 0, () => {
     // Wet prep area and blue slatted wall behind the hot food service.
@@ -40,7 +112,8 @@ function checkout(b: Draw) {
         const y = 0.105 + j * 0.219
         b.box(x, y, 0.557, 1.209, 0.028, 0.233, edge)
         b.box(x, y + 0.034, 0.656, 1.21, 0.044, 0.021, '#a9afae', 'steel')
-        print(b, 'goods' + ((j + i + 6) % 5), x, y + 0.13, 0.616, 1.187, 0.162)
+        if (j >= 2) impulseRack(b, x, y, 2 * i + 6 + j)
+        else print(b, 'goods' + ((j + i + 6) % 5), x, y + 0.13, 0.616, 1.187, 0.162)
         for (let k = -3; k < 4; k++) b.box(x + k * 0.157, y + 0.033, 0.672, 0.082, 0.033, 0.01, '#f5e9bc')
       }
     }
@@ -48,6 +121,9 @@ function checkout(b: Draw) {
       b.box(x, 1.146, 0, 0.124, 0.22, 0.137, ink)
       b.shape('bevel', [x, 1.364, 0.049], [0.55, 0.365, 0.077], ink, 'shiny')
       print(b, 'logo', x, 1.366, 0.092, 0.382, 0.175)
+      b.box(x, 1.201, 0.202, 0.151, 0.172, 0.15, '#eae5e2')
+      b.sign('QR PAY', x, 1.239, 0.281, 0.13, 0.038, '#003f67', 'white')
+      b.shape('plane', [x, 1.174, 0.282], [0.084, 0.084, 1], 'white', 'retail:scan')
       b.box(x + 0.42, 1.125, 0.11, 0.139, 0.182, 0.24, '#212026', 'shiny')
       b.box(x + 0.42, 1.154, 0.232, 0.084, 0.017, 0.012, 'white', 'lit#fa3026')
     }
@@ -62,18 +138,11 @@ function checkout(b: Draw) {
         b.box(x, y, 0.016, 1.048, 0.032, 0.72, '#77736c', 'steel')
         if (i === 3) continue
         b.box(x, y + 0.222, 0.335, 1.004, 0.015, 0.042, 'white', 'lit#ffe3a1')
-        for (let k = -2; k <= 2; k++)
-          b.orb(
-            x + k * 0.18,
-            y + 0.074,
-            0.15,
-            0.148 + 0.018 * Math.sin(k + j),
-            0.111 - 0.022 * j,
-            0.174,
-            ['#fff0d4', '#db8c33', '#bd6225'][(i + j) % 3],
-          )
+        warmCase(b, x, y, (j + 2 - i) % 3, i)
       }
-      if (j !== 2) print(b, 'kitchen', x, 1.23, 0.37, 0.986, 0.321)
+      for (const s of [-1, 1]) b.box(x + s * 0.498, 1.44, -0.303, 0.026, 0.814, 0.045, ink)
+      b.box(x, 1.85, 0.029, 1.053, 0.086, 0.73, ink)
+      b.box(x, 1.854, 0.401, 1.026, 0.009, 0.011, 'white', 'lit#ffe7ab')
     }
     for (let j = 0; j < 5; j++) b.cyl(-0.282, 1.198 + j * 0.035, -0.084, 0.078, 0.178, '#e6c79e')
   })

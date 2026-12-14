@@ -1,3 +1,4 @@
+import { atmosphere } from './Atmosphere'
 import * as T from 'three'
 import { paint, random } from './kit'
 
@@ -66,6 +67,7 @@ export const glassVertex = `
  gl_Position=projectionMatrix*viewMatrix*p;
  }`
 export const glassFragment = `
+${atmosphere}
 uniform sampler2D panorama;
 uniform vec2 grid;
 uniform float night,gold,secondary,finned;
@@ -86,7 +88,7 @@ void main(){
  vec3 n=normalize(face+tangent*bow.x+vec3(0.,bow.y,0.));
  vec3 ray=reflect(-eye,n);
  vec2 uv=vec2(atan(ray.z,ray.x)/6.283185+.5,clamp(.5+ray.y*.94,.02,.995));
- vec3 skyline=texture2D(panorama,uv).rgb;
+ vec3 skyline=mix(texture2D(panorama,uv).rgb,skyLight(ray,gold,night),smoothstep(.005,.115,ray.y));
  float glow=pow(max(0.,dot(ray,sun)),12.);
  // Dark low-iron glass with an open sky above the reflected roof line.
  float facing=dot(face,vec3(0.,0.,-1.));
@@ -203,7 +205,8 @@ void main(){
  evening+=twilight*finned*smoothstep(.319,.415,ray.y)*vec3(.026,.179,.027);
  evening*=1.-.33*step(.72,seed)*step(.74,tenant);
  evening=mix(evening,evening*vec3(.84,1.04,.96),second);
- evening+=offices;
+ evening=mix(evening,skyline*vec3(.41,.56,.76)*(.48+.41*seed),.54*band*(1.-spandrel*.52));
+ evening+=offices*mix(vec3(1.,.86,.69),vec3(.87,.975,1.06),tenant);
  evening*=1.-.28*seam;
  evening+=vec3(.14,.083,.038)*low*pow(f.y,5.)*(.13+occupied);
  evening+=vec3(.41,.22,.12)*night*step(.986,f.x)*(.1+.24*seed);

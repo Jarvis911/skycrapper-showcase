@@ -1,3 +1,5 @@
+import { atmosphere, skies } from './Atmosphere'
+import { riverFS, riverMirror } from './River'
 import { District } from './District'
 import { streets } from './Boulevard'
 import { roomProbe } from './RoomProbe'
@@ -18,59 +20,14 @@ import { BaSonBridge } from './BaSonBridge'
 import { height, type View } from '../model'
 const skyVS = `varying vec3 dir;
 void main(){dir=position;vec4 p=projectionMatrix*viewMatrix*vec4(position+cameraPosition,1.);gl_Position=p.xyww;}`
-const skyFS = `uniform vec3 air; uniform vec3 horizon; uniform sampler2D noiseMap;uniform float night;
-uniform float warmth;uniform vec3 sun;varying vec3 dir;
-float n(vec2 p){return texture2D(noiseMap,p/256.).r;}
+const skyFS = `
+${atmosphere}
+uniform vec3 horizon;
+uniform float night,warmth;
+varying vec3 dir;
 void main(){
-vec3 d=normalize(dir);float h=max(0.,d.y);
-vec2 uv=vec2(1.,1.5)*d.xz/(h+.091);
-float f=.5*n(uv*2.)+.25*n(uv*4.)+.125*n(uv*9.)+.065*n(uv*20.)+.035*n(uv*48.);
-float cloud=smoothstep(.425,.655,f)*smoothstep(.015,.18,h);
-float s=max(0.,dot(d,sun));
-vec3 col=mix(horizon,air,1.-exp(-8.*h));
-col=mix(col,horizon*1.34,cloud*.8);
-col+=warmth*(1.-night)*vec3(.98,.34,.095)*pow(s,5.)*exp(-4.*abs(h-.095));
-col*=1.-.12*smoothstep(.06,.3,h);
-col+=(1.-night)*vec3(1.,.83,.54)*(.25*pow(s,15.)+1.6*pow(s,490.)+18.*smoothstep(.99991,.99996,s));
-float dusk=smoothstep(.025,.39,night)*(1.-smoothstep(.51,.99,night));
-float west=.43+.57*max(-d.z,0.);
-vec3 twilight=mix(vec3(.308,.217,.214),vec3(.183,.281,.519),smoothstep(-.048,.255,h));
-twilight=mix(twilight,vec3(.076,.128,.277),smoothstep(.21,.73,h));
-twilight*=.81+.38*west+.15*cloud;
-twilight+=vec3(.07,.038,.024)*pow(max(.0,d.x),14.)*exp(-12.*h);
-col=mix(col,twilight,dusk);
-gl_FragColor=vec4(col,1.);
-#include <tonemapping_fragment>
-#include <colorspace_fragment>
-}`
-const riverFS = `varying vec3 v;uniform vec3 sun;uniform float t;uniform vec3 air;uniform vec3 horizon;uniform float night;uniform sampler2D noiseMap;
-float n(vec2 p){return texture2D(noiseMap,p/256.).r;}
-void main(){
-vec2 p=v.xz; vec3 eye=normalize(cameraPosition-v);
-float a=n(p*vec2(.15,1.05)+t*.61)+.45*n(p*vec2(.6,3.)-t*.77);
-vec3 norm=normalize(vec3((a-.69)*.21,1.,.08*sin(p.y*3.+a*9.+t)));
-vec3 ray=reflect(-eye,norm);
-float fres=pow(1.-max(0.,dot(eye,norm)),3.);
-vec3 col=mix(vec3(.075,.14,.121)*(1.-.9*night),mix(horizon,air,ray.y)*vec3(.74,.83,.91),.115+fres*.48);
-float bridge=(-44.-v.z)/ray.z;
-if(bridge>0.&&bridge*ray.y<15.) col*=.54;
-float py=bridge*ray.y-1.85;
-float px=v.x+ray.x*bridge;
-if(bridge>0.&&py>12.&&py<114.&&abs(px-(351.-29.*pow((py-12.)/97.,2.)))<4.) col=mix(col,vec3(.53,.64,.71),.43);
-if(bridge>0.&&abs(py-11.)<2.) col+=night*vec3(.05,.36,.68);
-col+=pow(max(0.,dot(ray,sun)),220.)*vec3(2.,1.55,.9)*(1.-night);
-float bank=(655.-v.x)/ray.x;
-float sx=v.z+ray.z*bank+22.*(a-.68);
-float silhouette=18.+n(vec2(floor(sx*.027),1.))*104.;
-if(abs(sx-85.)<31.)silhouette=238.;
-if(abs(sx+667.)<28.)silhouette=186.;
-if(bank>0.&&bank*ray.y<silhouette){
-  col*=.61;
-  col+=vec3(.86,.52,.22)*night*smoothstep(.61,.91,n(vec2(floor(sx*.17),floor(a*8.))))*.67;
-}
-if(v.x>312.&&v.x<737.)col+=vec3(.07,.17,.21)*night*exp(-abs(v.z+44.)*.098)*(.1+1.4*a);
-col*=.77+.25*a;col+=pow(max(0.,a-.38),9.)*vec3(.37,.47,.53)*(1.-night);
-col=mix(col,horizon,smoothstep(410.,1840.,distance(cameraPosition,v)));
+vec3 d=normalize(dir);
+vec3 col=mix(horizon,skyLight(d,warmth,night),smoothstep(-.032,.028,d.y));
 gl_FragColor=vec4(col,1.);
 #include <tonemapping_fragment>
 #include <colorspace_fragment>
@@ -199,11 +156,15 @@ export function Environment({ view: v, quality }: { view: View; quality: boolean
   const look = useMemo(() => new T.Vector3(), [])
   const sky = useRef<T.ShaderMaterial>(null),
     river = useRef<T.ShaderMaterial>(null)
+  const mirror = useMemo(riverMirror, [])
+  useEffect(() => () => mirror.dispose(), [mirror])
   const uniform = useMemo(() => {
     const m = skyTexture()
     m.colorSpace = T.NoColorSpace
-    m.minFilter = T.LinearFilter
+    m.minFilter = T.LinearMipmapLinearFilter
     return {
+      ...skies,
+      ...mirror.uniforms,
       warmth: { value: gold },
       air: { value: air },
       horizon: { value: horizon },
@@ -253,6 +214,11 @@ export function Environment({ view: v, quality }: { view: View; quality: boolean
       if (interior.current) interior.current.visible = !covered && !enclosed
       if (podium.current) podium.current.visible = !enclosed
       exterior.current.visible = !enclosed && !covered
+    }
+    if (river.current && exterior.current?.visible && (!walk || v.floor > 1)) {
+      mirror.update(gl, scene, camera, hour)
+      river.current.uniforms.mirrorVP.value = mirror.uniforms.mirrorVP.value
+      river.current.uniforms.skylineMap.value = mirror.uniforms.skylineMap.value
     }
     // Compensate for daylight lost in the occlusion and HDR passes.
     gl.toneMappingExposure = quality && v.mode === 'City Orbit' ? 1.62 - night * 0.46 : 1
@@ -331,7 +297,7 @@ export function Environment({ view: v, quality }: { view: View; quality: boolean
       )}
       <fogExp2 attach="fog" args={[horizon, 0.00068 - 0.00018 * switches]} />
       {v.mode !== 'Cutaway' && v.floor > 0 ? (
-        <mesh frustumCulled={false} raycast={() => null}>
+        <mesh renderOrder={3} frustumCulled={false} raycast={() => null}>
           <sphereGeometry args={[1, 40, 24]} />
           <shaderMaterial
             ref={sky}
@@ -373,7 +339,7 @@ export function Environment({ view: v, quality }: { view: View; quality: boolean
             <Model make={(b) => mettPodium(b, switches > 0.4)} deps={[switches > 0.4]} />
           </group>
           <group ref={exterior}>
-            <mesh position={[0, -1.85, 0]} rotation-x={-pi / 2}>
+            <mesh renderOrder={2} position={[0, -1.85, 0]} rotation-x={-pi / 2}>
               <planeGeometry args={[4500, 4500]} />
               <shaderMaterial
                 ref={river}

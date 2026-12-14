@@ -45,7 +45,7 @@ void main(){
  float d2=dot(radial,radial);
  float core=.96*exp(-d2*990.)+.19*exp(-d2*95.)+.041*exp(-d2*9.);
  if(mode>1.5)core=(1.-smoothstep(.54,1.,abs(radial.x)))*(.63*exp(-radial.y*radial.y*47.)+.14*exp(-radial.y*radial.y*4.));
- else if(mode>.5)core=exp(-d2*5.)*.31;
+ else if(mode>.5)core=exp(-d2*5.)*.162;
  gl_FragColor=vec4(radiance*core,1.);
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
@@ -80,7 +80,7 @@ function makeLights() {
     if (Math.abs(z + 44) < 16) continue
     for (const x of [boulevardX(z), d6X(z) - 6.2]) {
       light(x + 1.5, 7.44, z, amber, 2.68, 11)
-      light(x + 2.2, 0.257, z, amber, 1.42, 23, 31, 0, 1)
+      light(x + 2.2, 0.257, z, amber, 0.97, 31, 32, 0, 1)
     }
   }
   for (let x = -350; x < 851; x += 30) {
@@ -88,7 +88,7 @@ function makeLights() {
     for (const s of [-1, 1]) {
       const y = 0.04 + riseAt(x)
       light(x, y + 10.31, bridgeZ + s * 5.24, '#ffdc9c', 2.6, 10)
-      light(x, y + 0.15, bridgeZ + s * 6.74, amber, 1.44, 46, 21, 0, 1)
+      light(x, y + 0.15, bridgeZ + s * 6.74, amber, 1.19, 66, 25, 0, 1)
     }
   }
   for (const { x: px, z: pz, a, len, speed, offset: off, bike } of vehicles) {
@@ -104,9 +104,9 @@ function makeLights() {
   for (let j = -30; j < 33; j += 3)
     for (const s of [-1, 1]) {
       light(j, 5.84, 26.45 * s, '#ffd698', 1.21, 6)
-      light(j, 0.128, 27 * s, amber, 3.3, 9, 14, 0, 1)
+      light(j, 0.128, 27 * s, amber, 1.63, 10, 14, 0, 1)
       light(s * 32.3, 5.91, j * 0.78, '#ffd8a5', 1.68, 8)
-      light(s * 33.2, 0.125, j * 0.78, '#ffcb92', 2.97, 14, 11, 0, 1)
+      light(s * 33.2, 0.125, j * 0.78, '#ffcb92', 1.64, 14, 11, 0, 1)
       if (j % 6 === 0) light(j, 22.07, s * 25.64, amber, 1.67, 6)
     }
   for (let i = 0; i < 1050; i++) {

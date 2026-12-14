@@ -1,3 +1,4 @@
+import { maps } from './Atmosphere'
 import { paint, random } from './kit'
 import * as T from 'three'
 
@@ -20,7 +21,8 @@ function noise(x: number, y: number) {
 export function surface(type: string) {
   const r = random(219)
   return paint(512, 512, (c) => {
-    const image = c.createImageData(512, 512),
+    if (type === 'wood' && maps.oak.image) c.drawImage(maps.oak.image, 0, 0, 512, 512)
+    const image = c.getImageData(0, 0, 512, 512),
       data = image.data
     const wood = type === 'wood',
       marble = type === 'marble',
@@ -91,7 +93,7 @@ export function surface(type: string) {
             16 * noise(x * 0.018, yy) +
             r() * 8 -
             7
-          light -= Math.max(0, Math.sin(yy * 0.91 + noise(x * 0.004, y * 0.013) * 20) - 0.75) * 36
+          if (maps.oak.image) light = light * 0.49 + (data[4 * (512 * y + x)] - 94) * 1.57
         } else if (marble) {
           let warp = 0
           for (let step = 1; step <= 128; step *= 2) warp += noise(x / step, y / step) * step * 0.88

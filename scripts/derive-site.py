@@ -9,6 +9,8 @@ https://www.openstreetmap.org/copyright
 from pathlib import Path
 from math import atan, degrees, hypot, pi, sinh
 import json
+from random import Random
+from shapely.prepared import prep
 from urllib.request import urlopen
 from tempfile import TemporaryDirectory
 import mapbox_vector_tile as v
@@ -145,7 +147,7 @@ for k, t, s in data:
                 or hypot(x - 165, z - 2050) < 66
             ):
                 continue
-            if h < 30 and (d > 1650 or q.area < (87 if d < 1230 else 288)):
+            if h < 30 and (d > 2020 or q.area < (56 if d < 1500 else 158)):
                 continue
             if q.area < 52:
                 continue
@@ -165,7 +167,40 @@ for h in sorted(set(h for h, p in sites)):
         if len(r.exterior.coords) < 4:
             continue
         buildings.append([h, *coords(r.exterior.coords[:-1])])
+# Procedural planting, not a street tree inventory. Use land cover and
+# waterfront edges. Keep clear of the detailed central site and traffic.
+def pairs(row):
+    return list(zip(row[::2], row[1::2]))
+
+
+reserved = [
+    g.box(-122, -239, 171, 213),
+    g.box(-520, -63, 1020, -25),
+    g.box(-525, 113, -100, 146),
+    g.box(738, 40, 852, 135),
+]
+for width, *line in roads + earthworks:
+    reserved.append(g.LineString(pairs(line)).buffer(width * .5 + 2.9, quad_segs=2))
+for _, *footprint in buildings:
+    reserved.append(g.Polygon(pairs(footprint)).buffer(1.5, quad_segs=2))
+parks = ops.unary_union([g.Polygon(pairs(r[0]), [pairs(h) for h in r[1:]]).buffer(0) for r in green])
+banks = wet.buffer(61).union(parks).union(g.box(-705, -530, 340, 490))
+plantable = prep(banks.difference(wet.buffer(7)).difference(ops.unary_union(reserved)))
+rng = Random(2912)
+trees = []
+# Broken groups of trees with a mixture of shrub and canopy heights.
+for _ in range(3600):
+    x, z = rng.randint(-950, 1280), rng.randint(-1380, 1330)
+    if not plantable.contains(g.Point(x,z)):
+        continue
+    for _ in range(rng.randint(4, 12)):
+        tx, tz = x + rng.randint(-26, 26), z + rng.randint(-24, 24)
+        if plantable.contains(g.Point(tx, tz)):
+            trees.extend((tx, tz, rng.randint(4, 15)))
+
+
 doc = {
+    "trees": trees,
     "land": land,
     "green": green,
     "roads": roads,

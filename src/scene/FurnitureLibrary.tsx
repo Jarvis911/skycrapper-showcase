@@ -6,7 +6,7 @@ const black = '#242c32',
 export function tree(b: Draw, x: number, y: number, z: number, h: number, solid = true, palm = false) {
   const r = random(Math.abs(Math.round(x * 711 + z * 943 + h * 142)))
   b.at(x, y, z, 0, () => {
-    b.cyl(0, h * 0.28, 0, 0.024 * h, h * 0.56, '#64503a', 'matte', solid)
+    if (palm || solid) b.cyl(0, h * 0.28, 0, 0.024 * h, h * 0.56, '#64503a', 'matte', solid)
     if (h > 1) b.shade(0, 0.005, 0, h * 1.2, h * 0.89)
     if (palm) {
       for (let j = 0; j < 19; j++) {
@@ -25,21 +25,19 @@ export function tree(b: Draw, x: number, y: number, z: number, h: number, solid 
       }
       return
     }
-    const count = solid ? 8 : 4
-    for (let j = 0; j < count; j++) {
-      const a = j * 2.4,
-        l = (0.1 + r() * 0.17) * h,
-        x = Math.sin(a) * l,
-        z = Math.cos(a) * l,
-        y = h * (0.54 + r() * 0.25)
-      if (solid) b.beam([0, h * 0.34, 0], [x, y, z], h * 0.008, '#654e38', 'matte')
-      b.at(x, y, z, a, () => {
-        const size = (0.46 + r() * 0.21) * h
-        const color = ['#afb486', '#a8c08b', '#809473', '#f2e7a5'][j % 4]
-        b.shape('plane', [0, 0, 0], [size, size, 1], color, 'canopy', [0.21, 0, 0])
-        b.shape('plane', [0, 0, 0], [size, size, 1], color, 'canopy', [-0.47, pi / 2, 0])
-        if (solid) b.shape('plane', [0, 0.03, 0], [size, size, 1], color, 'canopy', [1.24, 0, 0])
-      })
+
+    const colors = ['#dbefc0', '#ffe2a9', '#bed4b2', '#e4f9c1', '#b2d7c1']
+    const hue = colors[Math.floor(r() * colors.length)]
+    b.shape('plane', [0, 0, 0], [h * (0.92 + r() * 0.34), h * 1.14, 1], hue, 'grove')
+    if (solid) {
+      // Genuine branching and overlapping layers on the walkable frontage.
+      for (let j = 0; j < 4; j++) {
+        const a = j * 2.4,
+          dx = Math.cos(a) * h * 0.18,
+          dz = Math.sin(a) * h * 0.18
+        b.beam([0, 0.32 * h, 0], [dx, 0.59 * h, dz], h * 0.011, '#685140', 'matte')
+        b.shape('plane', [dx, 0.66 * h, dz], [0.46 * h, 0.41 * h, 1], hue, 'canopy', [0.3, a, 0])
+      }
     }
   })
 }
@@ -129,16 +127,37 @@ export function station(b: Draw, x: number, z: number, a = 0, reception = false)
         -s * (0.13 + 0.065 * Math.sin(x * 2 + z)),
         () => {
           b.box(0, 0, 0, 0.597, 0.351, 0.04, black)
-          const mode = Math.abs(Math.round(x * 6 + z * 5 + s * 3)) % 7
+          const mode = Math.abs(Math.round(x * 13 + z * 7 + s * 3)) % 10
           b.shape(
             'plane',
             [0, 0, 0.022],
             [0.572, 0.33, 1],
             'white',
-            s > 0 ? (mode < 4 ? 'monitor' : mode < 6 ? 'design' : 'code') : mode < 3 ? 'code' : 'document',
+            mode < 2
+              ? 'standby'
+              : s > 0
+                ? mode < 5
+                  ? 'monitor'
+                  : mode < 8
+                    ? 'design'
+                    : 'code'
+                : mode < 6
+                  ? 'code'
+                  : 'document',
           )
           b.box(0.242, -0.17, 0.022, 0.012, 0.002, 0.003, 'white', 'lit#75da91')
         },
+      )
+    }
+    if (!reception && Math.abs(Math.round(x * 329 + z * 39)) % 3) {
+      b.box(
+        0.079,
+        0.773,
+        0.203,
+        0.718,
+        0.004,
+        0.327,
+        Math.round(Math.abs(x) * 11) % 2 ? '#374849' : '#937659',
       )
     }
     b.shape('bevel', [0, 0.786, 0.206], [0.43, 0.022, 0.144], black)
@@ -162,7 +181,13 @@ export function station(b: Draw, x: number, z: number, a = 0, reception = false)
         b.beam([s * 0.312, 1.02, -0.154], [s * 0.134, 0.923, -0.193], 0.004, '#282727', 'matte')
         b.beam([s * 0.134, 0.923, -0.193], [s * 0.018, 0.91, -0.228], 0.004, '#282727', 'matte')
       }
-      if (r() < 0.46)
+      if (r() < 0.27) {
+        b.at(-0.433, 0, 0.192, r() * 0.29, () => {
+          b.box(0, 0.779, 0, 0.291, 0.017, 0.207, '#bdc3c2', 'metal')
+          b.box(0, 0.79, 0, 0.286, 0.006, 0.203, '#9ba3a6', 'metal')
+          b.box(0, 0.796, 0, 0.032, 0.004, 0.032, '#494949')
+        })
+      } else if (r() < 0.46)
         b.at(-0.45, 0, 0.153, r() * 0.41 - 0.196, () => {
           b.box(0, 0.776, 0, 0.216, 0.007, 0.272, '#faf7ec')
           b.box(-0.032, 0.78, -0.088, 0.118, 0.001, 0.013, '#365263')
@@ -186,7 +211,7 @@ export function station(b: Draw, x: number, z: number, a = 0, reception = false)
         b.cyl(0.744, 0.843, -0.16, 0.079, 0.146, '#d2d5cc', 'stone')
         tree(b, 0.744, 0.91, -0.16, 0.247, false, true)
       }
-      if (r() < 0.38) b.box(-0.45, 0.782, 0.197, 0.08, 0.016, 0.159, '#28292a', 'shiny', false, 0.21)
+      if (r() < 0.38) b.box(-0.45, 0.809, 0.197, 0.08, 0.016, 0.159, '#28292a', 'shiny', false, 0.21)
     }
     chair(b, r() * 0.12 - 0.06, 0.793 + r() * 0.309, pi + (r() - 0.5) * 0.71)
   })

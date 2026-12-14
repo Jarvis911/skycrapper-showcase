@@ -4,11 +4,23 @@ import assert from 'node:assert/strict'
 const browser = await chromium.launch({
   executablePath:
     process.env.CHROME_PATH || (existsSync('/usr/bin/chromium') ? '/usr/bin/chromium' : undefined),
-  args: ['--enable-unsafe-swiftshader', '--no-sandbox'],
+  args:
+    process.env.MESA_EGL === '1'
+      ? [
+          '--use-gl=angle',
+          '--use-angle=gl-egl',
+          '--ignore-gpu-blocklist',
+          '--disable-vulkan',
+          '--no-sandbox',
+        ]
+      : ['--enable-unsafe-swiftshader', '--no-sandbox'],
 })
 const page = await browser.newPage({ viewport: { width: 960, height: 650 } })
-page.setDefaultTimeout(90000)
+page.setDefaultTimeout(Number(process.env.TEST_TIMEOUT || 90000))
 const failures = []
+page.on('response', (response) => {
+  if (response.status() >= 400) failures.push(response.status() + ' ' + response.url())
+})
 page.on('pageerror', (e) => {
   failures.push(e.message)
   console.error(e)
@@ -38,6 +50,7 @@ const jump = async (name) => {
 }
 try {
   await page.goto((process.env.BASE || 'http://localhost:3000/') + '?mode=cutaway&floor=18')
+  await page.locator('#arrival').waitFor({ state: 'detached' })
   await click('Floor 18')
   await click('Bare Shell')
   await click('Floor 18')

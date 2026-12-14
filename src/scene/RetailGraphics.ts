@@ -19,7 +19,22 @@ export function retailGraphics(key: string) {
       c.fillStyle = color
       c.fillRect(x, y, w, h)
     }
-    if (logo) {
+    if (kind === 'scan') {
+      const r = random(543)
+      rect(0, 0, 1024, 512, '#fff')
+      // Non-functional decoration, with no embedded target.
+      for (let i = 0; i < 21; i++)
+        for (let j = 0; j < 21; j++) if (r() < 0.53) rect(50 + i * 44, 25 + j * 22, 44, 22, '#12232f')
+      for (const [x, y] of [
+        [50, 25],
+        [50, 333],
+        [666, 25],
+      ]) {
+        rect(x, y, 308, 154, '#142533')
+        rect(x + 44, y + 22, 220, 110, 'white')
+        rect(x + 88, y + 44, 132, 66, '#142533')
+      }
+    } else if (logo) {
       text('GS', 263, 403, 386, '#fbffff', 510)
       text('25', 765, 403, 391, '#21c5ed', 509)
     } else if (goods) {

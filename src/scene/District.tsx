@@ -1,5 +1,6 @@
 import { useMemo } from 'react'
 import * as T from 'three'
+import { maps } from './Atmosphere'
 import site from './saigon.json'
 import { paint, random, pi } from './kit'
 
@@ -34,7 +35,7 @@ function ground() {
     c.lineWidth = 4
     c.stroke()
     c.clip('evenodd')
-    c.fillStyle = '#687648'
+    c.fillStyle = '#656d40'
     c.fillRect(-2250, -2250, 4500, 4500)
     c.fillStyle = '#78756e'
     c.beginPath()
@@ -49,6 +50,16 @@ function ground() {
       c.fillStyle = ['#31492316', '#d0c48917', '#41473d15', '#b3a4761a'][i % 4]
       c.beginPath()
       c.arc(r() * 3300 - 1650, r() * 3300 - 1650, r() * 15, 0, 2 * pi)
+      c.fill()
+    }
+    // Bake contact shadows for distant planting into the same site map.
+    for (let i = 0; i < site.trees.length; i += 3) {
+      const x = site.trees[i],
+        z = site.trees[i + 1],
+        h = site.trees[i + 2]
+      c.fillStyle = '#0f211d73'
+      c.beginPath()
+      c.ellipse(x + h * 0.16, z, h * 0.49, h * 0.36, -0.4, 0, pi * 2)
       c.fill()
     }
     // Roads and trees continue across the vacant parcels along the boulevard.
@@ -227,23 +238,33 @@ void main(){
  vec3 dir=normalize(cameraPosition-world);
  normal*=dot(dir,normal)<0.?-1.:1.;
  vec2 tile=p/vec2(kind>1.5?2.33:3.8,kind>1.5?4.1:3.35);
- vec2 f=fract(tile);
+ vec2 f=fract(tile);vec2 aa=smoothstep(vec2(.18),vec2(.86),fwidth(tile));
  float pick=hash(floor(tile)+seed*124.);
  float row=hash(vec2(floor(tile.y),seed*97.));
- float sun=.44+.56*max(0.,dot(normal,normalize(vec3(-.71,.54,.31))));
+ float sun=.32+.68*max(0.,dot(normal,normalize(vec3(-.71,.54,.31))));
  vec3 stone=mix(vec3(.34,.315,.261),vec3(.68,.68,.65),seed)*sun;
- vec3 glass=mix(vec3(.036,.087,.125),vec3(.35,.49,.58),.16+.64*abs(normal.z)+.11*row+.09*pick);
+ vec3 glass=mix(vec3(.012,.049,.083),vec3(.24,.35,.45),.11+.64*abs(normal.z)+.16*row+.09*pick);
+ glass*=mix(vec3(.85,1.,1.),vec3(1.34,1.12,.88),seed);
  float glazing=step(.13,f.x)*step(.27,f.y)*step(f.y,.89);
  if(kind>1.5)glazing=step(.038,f.x)*step(.06,f.y);
+ glazing=mix(glazing,kind>1.5?.91:.54,max(aa.x,aa.y));
  vec3 ray=reflect(-dir,normal);
  float glow=smoothstep(-.1,.33,ray.y+seed*.14);
  glass*=.38+.49*glow;
  glass+=vec3(.142,.072,.02)*glow*pow(abs(ray.x),8.);
  float slit=smoothstep(.39,.46,abs(f.x-.5));
  float slab=smoothstep(.295,.46,abs(f.y-.5));
+ slit=mix(slit,.15,aa.x);slab=mix(slab,.25,aa.y);
  vec3 col=mix(stone,glass,glazing);
  if(kind>1.5)col=glass*(1.-slit*.43-slab*.28)+.036*step(.93,f.x);
- if(kind==5.)col*=.67+.28*step(.51,fract(p.x*.127));
+ if(kind==5.)col*=.70+.29*smoothstep(.42,.58,fract(p.x*.127));
+ if(kind==2.||kind==5.){
+   float rib=abs(fract(tile.x*.5)-.5);
+   col*=.74+.33*smoothstep(.02,.09,rib);
+   col+=vec3(.048,.059,.074)*smoothstep(.46,.5,rib);
+   col*=.87+.34*world.y/max(1.,spec.z);
+ }
+ if(kind==0.||kind==1.)col*=.58+.49*row+.25*pick;
  if(kind==1.)col+=vec3(.16,.125,.086)*step(.85,f.y);
  if(kind==3.)col+=vec3(.12,.16,.19)*step(.89,f.y);
  if(kind==4.||kind<0.)col=stone;
@@ -255,18 +276,19 @@ void main(){
  if(kind<0.||kind==4.)light=vec3(0.);
  if(kind==5.)light+=vec3(1.,.54,.25)*step(.943,fract(p.x/9.5))*.49;
  if(kind>1.5&&abs(spec.z-world.y)<.78)light+=vec3(.88,.74,.53);
- col*=.54+.46*smoothstep(0.,55.,world.y);
+ light*=1.-max(aa.x,aa.y)*.42;col*=.54+.46*smoothstep(0.,55.,world.y);
  col=mix(col,col*.164+light*.74,night);
  float dist=length(cameraPosition-world);
  // Gently retain contrast in the distant Landmark 81 cluster.
  if(world.z>1850.)dist*=.71;
- col=mix(col,airColor,1.-exp(-dist*dist*mix(.00000021,.00000014,night)));
+ col=mix(col,airColor,1.-exp(-dist*dist*mix(.000000158,.00000012,night)));
  gl_FragColor=vec4(col,1.);
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
 }`
+let terrainMap: T.CanvasTexture | undefined
 export function District({ night, fog }: { night: number; fog: T.Color }) {
-  const map = useMemo(ground, [])
+  const map = useMemo(() => (terrainMap ??= ground()), [])
   const detail = useMemo(
     () =>
       paint(256, 256, (c) => {
@@ -284,9 +306,11 @@ export function District({ night, fog }: { night: number; fog: T.Color }) {
     detail.colorSpace = T.NoColorSpace
     const m = new T.MeshLambertMaterial({ map, alphaTest: 0.51 })
     m.onBeforeCompile = (s) => {
+      s.uniforms.turf = { value: maps.grass }
+      s.uniforms.dirt = { value: maps.earth }
       s.uniforms.grain = { value: detail }
       s.fragmentShader =
-        'uniform sampler2D grain;\n' +
+        'uniform sampler2D grain,turf,dirt;\n' +
         s.fragmentShader.replace(
           '#include <map_fragment>',
           `
@@ -298,7 +322,11 @@ export function District({ night, fog }: { night: number; fog: T.Color }) {
      float fine=texture2D(grain,meters/80.).r;
      float modulation=mid*.42+broad*.42+.16*fine;
      diffuseColor.rgb*=1.+(.16+grass*.88)*(modulation-.5);
-     diffuseColor.rgb+=grass*vec3(.075,.038,.012)*smoothstep(.51,.79,modulation);
+     vec3 meadow=texture2D(turf,meters*.022).rgb;
+     vec3 soil=texture2D(dirt,meters*.0058).rgb;
+     diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.52,.81,.72)+(meadow*vec3(.32,.35,.47)+soil*.29)*(.27+modulation*.49),grass);
+     float cleared=smoothstep(.46,.72,modulation+.08*soil.r);
+     diffuseColor.rgb=mix(diffuseColor.rgb,soil*.74+vec3(.041,.04,.022),grass*cleared*.85);
     `,
         )
       s.fragmentShader = s.fragmentShader.replace(
@@ -325,7 +353,12 @@ export function District({ night, fog }: { night: number; fog: T.Color }) {
         <planeGeometry args={[extent, extent]} />
         <primitive object={surface} attach="material" />
       </mesh>
-      <mesh geometry={mesh}>
+      <mesh
+        geometry={mesh}
+        ref={(m) => {
+          m?.layers.enable(6)
+        }}
+      >
         <shaderMaterial
           side={T.DoubleSide}
           uniforms={uniforms}

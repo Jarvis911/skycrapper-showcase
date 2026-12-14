@@ -2,61 +2,75 @@ import * as T from 'three'
 import { paint, pi, random } from './kit'
 
 export function cityMaterial(k: string) {
-  const r = random(151 + Number(k.at(-1)) * 871)
-  const night = k.includes('night'),
-    n = Number(k.at(-1)),
-    rows = [10, 22, 31, 44][n]
-  const map = paint(512, 1024, (c) => {
-    c.fillStyle = night ? '#172332' : ['#decbb9', '#c5c1b8', '#abc4ce', '#7996a8'][n]
-    c.fillRect(0, 0, 512, 1024)
-    const w = 512 / (10 + n * 3),
+  const n = Number(k.at(-1)),
+    night = k.includes('night')
+  const r = random(312 + n * 937)
+  const rows = [9, 21, 4, 20, 21][n],
+    cols = [12, 16, 20, 14, 4][n]
+  const retail = n === 2
+  const map = paint(1024, 1024, (ctx) => {
+    const w = 1024 / cols,
       h = 1024 / rows
-    for (let y = 0; y < 1023; y += h) {
-      c.fillStyle = '#05182864'
-      c.fillRect(0, y, 512, h * 0.21)
-      for (let x = 0; x < 511; x += w) {
-        const lit = night && r() > 0.74 + 0.145 * Math.sin((0.65 * y) / h + n)
-        c.fillStyle = lit
-          ? r() > 0.25
-            ? '#ffdca3'
-            : '#fff6d5'
-          : night
-            ? '#0b1420'
-            : r() > 0.7
-              ? '#668091'
-              : '#294354'
-        c.fillRect(x + 1, y + h * 0.2, w * (n >= 2 ? 0.94 : 0.75), h * (n >= 2 ? 0.72 : 0.59))
-        if (r() > 0.6) {
-          c.fillStyle = '#fef5e94a'
-          c.fillRect(x + 1, y + h * 0.2, w * 0.65, h * r() * 0.57)
+    const rect = (x: number, y: number, w: number, h: number, color: string) => {
+      ctx.fillStyle = color
+      ctx.fillRect(x, y, w, h)
+    }
+    rect(0, 0, 1024, 1024, night ? '#443f3c' : '#988877')
+    for (let j = 0; j < rows; j++) {
+      const y = j * h
+      const level = r()
+      let bright = false
+      for (let i = 0; i < cols; i++) {
+        const x = i * w
+        if (i % 2 === 0 || r() < 0.31) bright = r() > (retail ? 0.31 : 0.78)
+        const lit = bright && night
+        const hall = ctx.createLinearGradient(0, y, 0, y + h)
+        hall.addColorStop(0, lit ? '#ab805a' : night ? '#182029' : '#263640')
+        hall.addColorStop(0.29, lit ? (r() < 0.71 ? '#ffe1af' : '#f0f7fa') : night ? '#38404d' : '#8397a5')
+        hall.addColorStop(0.78, lit ? '#ba8d69' : night ? '#192435' : '#334953')
+        hall.addColorStop(1, lit ? '#795241' : '#263540')
+        ctx.fillStyle = hall
+        ctx.fillRect(x, y, w, h)
+        // Deep reveals, sheers and furniture silhouettes below a lit soffit.
+        const curtain = r() ** 2 * 0.7
+        if (!retail) {
+          rect(x, y, w * curtain, h * 0.82, lit ? '#ffedc9b2' : '#ccc5ad4a')
+          for (let l = 0; l < curtain; l += 0.073) rect(x + l * w, y, w * 0.018, h * 0.83, '#31251c43')
+          if (r() < 0.46) rect(x, y, w, h * (0.15 + r() * 0.54), '#e8d9bd79')
         }
-        if (lit) {
-          c.fillStyle = r() > 0.36 ? '#44322995' : '#23444591'
-          c.fillRect(x + 1, y + h * (0.34 + r() * 0.31), w * (0.41 + r() * 0.52), h * 0.31)
-          c.fillStyle = '#161e2ab5'
-          c.fillRect(x + w * 0.47, y + h * 0.18, 2, h * 0.72)
+        if (lit || retail) {
+          rect(x + w * 0.32, y + h * 0.17, w * 0.31, h * 0.049, lit ? '#fffeeb' : '#dbceac95')
+          for (let k = 0; k < 6; k++)
+            rect(
+              x + k * 0.16 * w,
+              y + h * 0.78,
+              w * 0.148,
+              -h * (0.07 + r() * 0.38),
+              r() > 0.63 ? '#242128ae' : '#40281c67',
+            )
         }
-        c.fillStyle = '#14243560'
-        c.fillRect(x + 2, y + h * 0.2, 2, h * 0.6)
+        rect(x, y, w * 0.062, h, '#101925a9')
+        rect(x + w * 0.52, y, w * 0.033, h, '#0f202bd7')
+        rect(x + w * 0.56, y, w * 0.012, h, '#e9e6d28f')
+        rect(x, y, w, h * 0.11, '#14212b99')
+        rect(x, y + h * 0.65, w, h * 0.271, retail ? '#34404d3c' : '#1727387f')
+        rect(x, y + h * 0.64, w, h * 0.023, '#0e1a21d5')
+        rect(x, y + h * 0.93, w, h * 0.07, night ? '#846f58' : '#cbbbaa')
+        if (level < 0.31) rect(x, y, w, h, '#25354335')
       }
     }
-    for (let x = 0; x < 512; x += 128) {
-      c.fillStyle = '#1021337f'
-      c.fillRect(x, 0, 9, 1024)
-      c.fillStyle = '#fff4df66'
-      c.fillRect(x + 9, 0, 5, 1024)
-    }
-    const fog = c.createLinearGradient(0, 0, 0, 1024)
-    fog.addColorStop(0, night ? '#06152618' : '#cde8f446')
-    fog.addColorStop(1, '#081c31a3')
-    c.fillStyle = fog
-    c.fillRect(0, 0, 512, 1024)
+    const reflected = ctx.createLinearGradient(0, 0, 480, 1024)
+    reflected.addColorStop(0, night ? '#a6bcf137' : '#cce7ff67')
+    reflected.addColorStop(0.6, '#30405704')
+    reflected.addColorStop(1, '#15182059')
+    ctx.fillStyle = reflected
+    ctx.fillRect(0, 0, 1024, 1024)
   })
   return new T.MeshLambertMaterial({
     map,
     emissiveMap: map,
-    emissive: night ? '#ffdfbe' : '#000',
-    emissiveIntensity: 0.51,
+    emissive: night ? '#ffefe1' : '#000',
+    emissiveIntensity: night ? 0.76 : 0,
   })
 }
 

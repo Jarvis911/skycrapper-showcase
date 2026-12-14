@@ -3,11 +3,22 @@ import { existsSync } from 'node:fs'
 const browser = await chromium.launch({
   executablePath:
     process.env.CHROME_PATH || (existsSync('/usr/bin/chromium') ? '/usr/bin/chromium' : undefined),
-  args: ['--enable-unsafe-swiftshader', '--no-sandbox'],
+  args:
+    process.env.MESA_EGL === '1'
+      ? [
+          '--use-gl=angle',
+          '--use-angle=gl-egl',
+          '--ignore-gpu-blocklist',
+          '--disable-vulkan',
+          '--no-sandbox',
+        ]
+      : ['--enable-unsafe-swiftshader', '--no-sandbox'],
 })
 try {
   for (const [name, query] of Object.entries({
     Orbit: '',
+    River: '?view=skyline&hour=15',
+    Counter: '?mode=walk&room=Hot%20food%20counter',
     Office: '?mode=walk&floor=18',
     GS25: '?mode=walk&room=GS25',
     Shop: '?mode=walk&room=GS25%20aisles',

@@ -1,3 +1,4 @@
+import { grove, twilight, siteMaterial } from './Landscape'
 import { shopGlass } from './CurtainGlass'
 import { arcSeat, floorCushion } from './LoungeGeometry'
 import { retailGraphics } from './RetailGraphics'
@@ -55,7 +56,7 @@ const geo = {
   basin,
   blade,
   box: new T.BoxGeometry(),
-  cushion: new RoundedBoxGeometry(1, 1, 1, 2, 0.16),
+  cushion: new RoundedBoxGeometry(1, 1, 1, 1, 0.16),
   bevel: new RoundedBoxGeometry(1, 1, 1, 1, 0.046),
   orb: new T.SphereGeometry(0.5, 12, 8),
   leaf: new T.IcosahedronGeometry(0.5, 0),
@@ -81,13 +82,29 @@ export function paint(w: number, h: number, draw: (c: CanvasRenderingContext2D) 
 }
 const lightMats = new Set<T.MeshBasicMaterial>()
 export function nightLights(t: number) {
+  twilight.value = t
   for (const m of lightMats) m.color.copy(m.userData.base).multiplyScalar(1.32 + 2.5 * t)
 }
 function material(k: string) {
   if (mats.has(k)) return mats.get(k)!
   let m: T.Material
-  if (k === 'mesh' || k === 'fabric') m = fabric(k === 'mesh')
-  else if (k === 'gilt') {
+  if (k === 'grove') m = grove()
+  else if (['asphalt', 'pavers', 'field'].includes(k)) m = siteMaterial(k)
+  else if (k === 'mesh' || k === 'fabric') m = fabric(k === 'mesh')
+  else if (k === 'wake') {
+    const r = random(211)
+    const map = paint(128, 256, (c) => {
+      for (let i = 0; i < 6100; i++) {
+        const t = r(),
+          side = r() > 0.5 ? 1 : -1
+        const x = 64 + side * (14 + t * 43) + (r() - 0.5) * (t * 21 + 5)
+        c.fillStyle = 'rgba(206,224,220,' + (1 - t) * r() * 0.6 + ')'
+        c.fillRect(x, 256 * t, 1 + r() * 4, 2 + r() * 5)
+        c.fillRect(64 + (r() - 0.5) * (16 + t * 15), 256 * t, 1, 3)
+      }
+    })
+    m = new T.MeshBasicMaterial({ map, transparent: true, depthWrite: false, opacity: 0.75 })
+  } else if (k === 'gilt') {
     const gilded = new T.MeshStandardMaterial({
       roughness: 0.33,
       metalness: 0.52,
@@ -197,6 +214,8 @@ function material(k: string) {
       c.fillText('Ho Chi Minh City     /     Vietnam', 63, 493)
     })
     m = new T.MeshBasicMaterial({ map })
+  } else if (k === 'standby') {
+    m = new T.MeshStandardMaterial({ color: '#192631', metalness: 0.59, roughness: 0.235 })
   } else if (k === 'monitor') {
     const tex = paint(512, 288, (c) => {
       c.fillStyle = '#203b53'
@@ -360,6 +379,7 @@ function material(k: string) {
   if (
     (m instanceof T.MeshStandardMaterial || m instanceof T.MeshLambertMaterial) &&
     !k.startsWith('skyline') &&
+    !m.userData.groundShader &&
     k !== 'streets'
   ) {
     m.userData.room = true
@@ -472,6 +492,7 @@ export class Draw {
         mesh.setColorAt(i, b.colors[i])
       })
       mesh.castShadow =
+        b.key !== 'grove' &&
         b.key !== 'glass' &&
         b.key !== 'frost' &&
         !key.endsWith('detail') &&

@@ -1,4 +1,5 @@
 import { identity } from './Identity'
+import { skies } from './Atmosphere'
 import { cityReflection, glassVertex, glassFragment, sunVector } from './CurtainGlass'
 import * as T from 'three'
 import { height, type View } from '../model'
@@ -55,6 +56,7 @@ function Glass({
         vertexShader={glassVertex}
         fragmentShader={glassFragment}
         uniforms={{
+          ...skies,
           panorama: { value: cityReflection() },
           sun: { value: sunVector(time) },
           secondary: { value: secondary },

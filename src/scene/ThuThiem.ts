@@ -13,14 +13,30 @@ export function riverfront(b: Draw, night: boolean) {
   // Continuous retail floors and a projecting pool terrace. The residential
   // cores above sit on pilotis set back from the edge of each deck.
   function deck(w: number, d: number, h: number, levels: number, col: string) {
-    b.wall(0, h * 0.5, 0, w - 1, h, d - 1, '#64747c', facade(0))
+    b.wall(0, h * 0.5, 0, w - 1, h, d - 1, '#e2dfdc', facade(2))
     b.shade(0, 0.022, 0, w * 1.48, d * 1.64)
     for (let j = 1; j <= levels; j++) {
       const y = (j * h) / levels
-      b.box(0, y, 0, w, 0.55, d, col)
+      b.box(0, y, 0, w, 0.45, d, col)
+      b.box(0, y - 0.33, 0, w - 0.16, 0.18, d - 0.16, '#393a3c')
       if (night) b.box(0, y - 0.34, 0, w - 0.13, 0.083, d - 0.1, col, strip)
     }
     for (const s of [-1, 1]) {
+      for (let x = -w / 2 + 4; x < w / 2 - 2; x += 8) {
+        b.box(x, 3.33, s * (d * 0.5 + 0.42), 7.36, 0.17, 1.92, '#4d4846')
+        b.box(x, 3.21, s * (d * 0.5 + 1.33), 7.19, 0.088, 0.11, cream, strip)
+        if (night && r() > 0.28)
+          b.box(
+            x,
+            1.66,
+            s * (d * 0.5 - 0.45),
+            3.38,
+            2.98,
+            0.05,
+            '#d0bca7',
+            'shopWindow' + Math.floor(r() * 4),
+          )
+      }
       for (let i = 1; i < w / 4; i++) b.box(i * 4 - w / 2, h * 0.5, s * (d / 2 - 0.4), 0.27, h, 0.67, col)
       for (let i = 1; i < d / 4; i++) b.box(s * (w / 2 - 0.4), h * 0.5, i * 4 - d / 2, 0.67, h, 0.27, col)
       for (let x = -w / 2 + 3; x < w / 2; x += 7)
@@ -72,7 +88,7 @@ export function riverfront(b: Draw, night: boolean) {
   function opera(w: number, mirror: number) {
     const base = 16.1,
       h = 72
-    b.box(0, base + h / 2, 0, w - 1, h, 21.9, '#a8bac1', facade(1))
+    b.box(0, base + h / 2, 0, w - 1, h, 21.9, '#d5dbdf', facade(1))
     b.box(0, base + h + 0.17, 0, w + 0.6, 0.53, 23.66, cream)
     roof(w - 1, 22, base + h + 0.49)
     for (const s of [-1, 1]) {
@@ -80,7 +96,14 @@ export function riverfront(b: Draw, night: boolean) {
         const y = base + (k * h) / 21
         b.box(0, y, s * 11.62, w + 0.33, 0.28, 1.65, champagne)
         b.box(0, y + 0.66, s * 12.34, w - 0.25, 0.88, 0.13, rail, 'shiny')
-        if (k % 4 === 0) b.box(0, y + 0.98, s * 12.46, w, 0.09, 0.12, cream)
+        b.box(0, y + 1.18, s * 12.46, w, 0.072, 0.12, '#a7a39c')
+        for (let i = -3; i <= 3; i++) {
+          const x = ((i + 0.5) * (w - 1)) / 9
+          if (r() < 0.21) {
+            b.box(x, y + 0.43, s * 11.87, 2.34, 0.62, 0.59, '#887764')
+            b.shape('plane', [x, y + 0.61, s * 11.91], [2.73, 1.33, 1], '#b8d289', 'grove')
+          }
+        }
       }
       for (let i = -4; i <= 4; i++) {
         const x = (i * (w - 1)) / 9
@@ -89,21 +112,35 @@ export function riverfront(b: Draw, night: boolean) {
       }
       b.at(s * w * 0.5, 0, 0, (s * pi) / 2, () => {
         const flip = mirror * s
-        b.box(-5.2 * flip, base + h / 2, 0, 11.2, h, 0.75, '#7b7670', facade(1))
-        b.box(6.1 * flip, base + h / 2, 0, 8.2, h, 1.47, '#baa48c')
+        b.box(-5.2 * flip, base + h / 2, 0, 11.2, h, 0.75, '#dfdfdc', facade(4))
+        b.box(5.2 * flip, base + h / 2, 0, 10.6, h, 1.47, '#c5c2bc', facade(4))
+        b.box(7.42 * flip, base + h / 2, 0.83, 2.68, h, 0.54, '#a79a86')
+        for (let i = 0; i < 7; i++)
+          b.box((6.23 + i * 0.4) * flip, base + h / 2, 1.18, 0.12, h, 0.27, champagne)
+        for (let i = 0; i <= 21; i++) {
+          const y = base + (i * h) / 21
+          b.box(5.2 * flip, y, 0.96, 10.7, 0.155, 0.36, cream)
+          if (i % 3 === 0) b.box(7.44 * flip, y, 1.33, 2.72, 0.085, 0.2, frame)
+        }
+        for (const side of [-1, 1]) b.box(side * 10.54, base + h * 0.5, 0.78, 0.48, h, 1.16, cream)
         for (let j = 0; j < 6; j++) {
           const u = (j * 0.85 - 2.12) * flip
           for (const [x1, y1, x2, y2] of [
-            [1, 0, 4, 20],
-            [4, 20, -3, 57],
-            [-3, 57, -3.2, 72],
+            [0.8, 0, 2.69, 9],
+            [2.69, 9, 3.55, 16],
+            [3.55, 16, 3.42, 21],
+            [3.42, 21, 2.35, 28],
+            [2.35, 28, -1.91, 49],
+            [-1.91, 49, -2.97, 56],
+            [-2.97, 56, -3.13, 62],
+            [-3.13, 62, -3.18, 72],
           ]) {
             const slope = (x2 - x1) * flip
             b.shape(
               'box',
               [u + flip * (x2 + x1) * 0.5, base + (y1 + y2) * 0.5, 1.28],
-              [0.71, Math.hypot(slope, y2 - y1) + 0.17, 1.26],
-              j % 2 ? champagne : cream,
+              [0.66, Math.hypot(slope, y2 - y1) + 0.149, 1.62],
+              j % 2 ? '#afa08e' : '#c6b39e',
               'matte',
               [0, 0, -Math.atan2(slope, y2 - y1)],
             )
@@ -125,7 +162,7 @@ export function riverfront(b: Draw, night: boolean) {
     opera(75, -1)
   })
   b.at(104, 0, -125, 0.078, () => {
-    b.wall(0, 6.71, 0, 80, 13.42, 42, '#6b6359', facade(0))
+    b.wall(0, 6.71, 0, 80, 13.42, 42, '#f9eee8', facade(2))
     b.box(0, 13.47, 0, 80, 0.32, 42, champagne)
     for (let i = 0; i <= 4; i++) b.box(0, 3.31 * i + 0.22, 0, 81, 0.28, 42.3, champagne)
     for (let i = -4; i < 5; i++) b.box(-40.26, 6.75, i * 4.56, 0.79, 13.5, 0.31, cream)
@@ -140,7 +177,7 @@ export function riverfront(b: Draw, night: boolean) {
     b.box(1, 18.79, -13.7, 68, 0.22, 3.9, '#4ca9b6', 'shiny')
     for (const x of [-29, -16, 0, 16, 27])
       for (const s of [-1, 1]) b.box(x, 20, s * 8, 1.12, 4, 1.12, cream)
-    b.box(-1, 55, 0, 60, 67, 19.5, '#a5bac9', facade(1))
+    b.box(-1, 55, 0, 60, 67, 19.5, '#c6d8e6', facade(3))
     for (const s of [-1, 1]) {
       for (const x of [-29, -18, -6, 6, 18, 27]) b.box(x, 54.7, s * 10.55, 1.28, 68.3, 2.92, cream)
       for (const x of [-23, -12, 0, 12, 23]) {
@@ -148,10 +185,17 @@ export function riverfront(b: Draw, night: boolean) {
           const y = 21.62 + j * 3.35
           b.box(x, y, s * 10.83, 10.67, 0.3, 2.2, cream)
           b.box(x, y + 0.62, s * 11.9, 10.54, 0.94, 0.122, rail, 'shiny')
+          b.box(x, y + 1.14, s * 11.93, 10.57, 0.072, 0.139, '#c7c2bd')
+          if (x === -12 || x === 12) {
+            // Flush glazed winter gardens alternate with open terraces.
+            b.box(x, y + 1.73, s * 11.7, 7.31, 3.03, 0.43, j % 3 ? '#475c68' : '#596e79', 'shiny')
+            for (const k of [-3.62, 0, 3.62]) b.box(x + k, y + 1.73, s * 12.01, 0.13, 3.34, 0.21, cream)
+          } else if (r() < 0.32)
+            b.shape('plane', [x + 2, y + 0.59, s * 11.17], [2.8, 1.49, 1], '#c1c79a', 'grove')
         }
       }
       b.box(s * 30 - 1, 54.85, 0, 1.21, 67.62, 21, cream)
-      b.box(s * 30.34 - 1, 55, 0.5, 1.19, 67, 11, '#a6bec8', facade(1))
+      b.box(s * 30.34 - 1, 55, 0.5, 1.19, 67, 11, '#daecfb', facade(4))
       for (let i = -2; i <= 2; i++) b.box(i * 12, 55, s * 12, 0.29, 67, 0.23, '#b3aca4', 'metal')
     }
     b.box(-1, 88.83, 0, 62, 0.56, 24, cream)

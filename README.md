@@ -1,6 +1,6 @@
 # The Hallmark
 
-Interactive architectural concept for 15 Tran Bach Dang, Thu Thiem, Ho Chi Minh City. All geometry, surface textures and illustrations are generated locally. Fonts are bundled. No API keys are required.
+Interactive architectural concept for 15 Tran Bach Dang, Thu Thiem, Ho Chi Minh City. The application bundles its geometry, image assets and fonts. No API keys are required.
 
 [City orbit](https://the-hallmark-3d.vercel.app/) · [Reception](https://the-hallmark-3d.vercel.app/?mode=walk&room=Reception) · [Bare floor](https://the-hallmark-3d.vercel.app/?mode=walk&floor=18&layout=bare) · [Fitted concept](https://the-hallmark-3d.vercel.app/?mode=walk&floor=18) · [Boardroom](https://the-hallmark-3d.vercel.app/?mode=walk&room=Boardroom)
 
@@ -10,7 +10,7 @@ Interactive architectural concept for 15 Tran Bach Dang, Thu Thiem, Ho Chi Minh 
 
 Open Quick travel and choose City views. The model also supports [the bridge approach](https://the-hallmark-3d.vercel.app/?view=bridge&hour=10), [the aerial view](https://the-hallmark-3d.vercel.app/?view=aerial&hour=11), [The Metropole from the river](https://the-hallmark-3d.vercel.app/?view=river&hour=15), [District 1](https://the-hallmark-3d.vercel.app/?view=skyline&hour=15) and [the direction of Landmark 81](https://the-hallmark-3d.vercel.app/?view=east&hour=18.55).
 
-The local origin is near 10.777996° N, 106.713826° E at The Hallmark. One unit represents one metre. The X axis follows the bridge toward District 1. The positive Z direction points toward The METT. The distant city is assembled from 747 simplified polygons. A height estimate is used where source height is absent. Overlapping parts at equal height may be combined. Very small buildings are omitted. Site trees, roof equipment, window patterns, ground finishes and lighting are illustrative. A simplified river crossing and approach replace individual engineering details.
+The local origin is near 10.777996° N, 106.713826° E at The Hallmark. One unit represents one metre. The X axis follows the bridge toward District 1. The positive Z direction points toward The METT. The distant city is assembled from 1,408 simplified polygons. A height estimate is used where source height is absent. Overlapping parts at equal height may be combined. Very small buildings are omitted. Site trees, roof equipment, window patterns, ground finishes and lighting are illustrative. A simplified river crossing and approach replace individual engineering details.
 
 | Area | Sources | Interpretation |
 | --- | --- | --- |
@@ -22,11 +22,17 @@ The local origin is near 10.777996° N, 106.713826° E at The Hallmark. One unit
 
 © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), via [OpenFreeMap](https://openfreemap.org/) and [OpenMapTiles](https://openmaptiles.org/). The adapted database in [src/scene/saigon.json](src/scene/saigon.json) is available under [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). The Help panel also provides the data file. The application uses a bundled extract and needs no runtime map service.
 
-The optional script `scripts/derive-site.py` documents the projection, source edition and simplification. With Python 3.12, Shapely and mapbox-vector-tile installed, run `python3 scripts/derive-site.py` to rebuild the file while that OpenFreeMap edition is available. Arrays contain alternating local x and z coordinates. Land and vegetation polygons contain an exterior ring followed by any holes. Road and construction line arrays start with a width. Building arrays start with height.
+The optional script `scripts/derive-site.py` documents the projection, source edition and simplification. With Python 3.12, Shapely and mapbox-vector-tile installed, run `python3 scripts/derive-site.py` to rebuild the file while that OpenFreeMap edition is available. The 6,202 background planting points in this edition use seeded clusters within mapped vegetation areas, banks and selected open land. The generator masks water, road buffers and mapped buildings. The `trees` array stores x, z and height in metres for each point. Other coordinate arrays contain alternating local x and z coordinates. Land and vegetation polygons contain an exterior ring followed by any holes. Road and construction line arrays start with a width. Building arrays start with height.
 
 ## Architectural references
 
-The public photographs guided the proportions, finishes and viewpoints. The app draws its own geometry and textures without loading or redistributing the reference images.
+The architectural reference photos guided the proportions, finishes and viewpoints. They are not redistributed in the app.
+
+### Bundled surface and landscape assets
+
+The two sky panoramas, asphalt, paving, oak, grass, soil and two tree models come from [Poly Haven under CC0](https://polyhaven.com/license). See [the credits and links](THIRD-PARTY-NOTICES.txt) for authors and individual sources. The panoramas provide atmospheric lighting references and do not depict the actual site. The upper halves of the panoramas, 512 px material maps and a four-view tree atlas rendered with Blender Cycles are bundled as WebP. The background trees use camera-facing instances. Foreground trees add modeled branches and overlapping foliage. Trees represent planting character and scale, with no claim of botanical identification or surveyed placement.
+
+The Sài Gòn River mirrors the merged district mesh through a reflected camera and a cached 768 × 432 render target. The water shader adds ripples, sky reflection and an approximation of the bridge. Nearby vessels and individual street details are outside that reflection pass.
 
 | Area | Sources | Changes in the model |
 | --- | --- | --- |
@@ -50,7 +56,7 @@ npm run dev
 
 Visit http://localhost:3000/ in a WebGL2 browser. Use `npm run build` for type checking and the optimized static files in `dist/`. To serve the optimized build, stop the dev server and use `npm run preview`.
 
-Run `npm run standalone` to build `The-Hallmark.html` with the scripts, fonts and styles embedded. This file needs a browser with WebGL2. If local HTML files are blocked, use the HTTP preview or the npm commands above.
+Run `npm run standalone` to build `The-Hallmark.html` with the scripts, fonts, map data, images and styles embedded. This file needs a browser with WebGL2. If local HTML files are blocked, use the HTTP preview or the npm commands above.
 
 ## Exploring
 
@@ -63,13 +69,15 @@ Run `npm run standalone` to build `The-Hallmark.html` with the scripts, fonts an
 
 ## Rendering
 
-The glass shader combines a generated skyline panorama with view-dependent reflection, interior parallax and animated sunlight. At dusk it simulates individual tenancies, desks and lights behind the glazing. The 28 moving vehicles share instanced geometry. Their light trails follow the same paths. The renderer reuses shadow maps when the orbit camera and lighting are still and skips outdoor scenery when the shop blocks the view. Interior finishes use procedural textures and a shared lighting shader for light pools, window shadows and bounced color. A generated HDR room environment supplies reflections of windows and ceiling lights on metal fixtures and foil insulation. The lobby floor, lift hall and vanity mirrors use planar render targets near the viewer. Small objects are instanced and culled by batch. The quality override also applies to direct room links.
+The glass shader combines a generated skyline and two panoramic skies with view-dependent reflection, interior parallax and animated sunlight. At dusk it simulates individual tenancies, desks and lights behind the glazing. The 28 moving vehicles share instanced geometry. Their light trails follow the same paths. The renderer reuses shadow maps when the orbit camera and lighting are still and skips outdoor scenery when the shop blocks the view. Interior finishes use photographic oak grain, procedural textures and a shared lighting shader for light pools, window shadows and bounced color. A generated HDR room environment supplies reflections of windows and ceiling lights on metal fixtures and foil insulation. The lobby floor, lift hall and vanity mirrors use planar render targets near the viewer. Small objects are instanced and culled by batch. The quality override also applies to direct room links.
 
 ## Testing
 
 Start the server and run `npm test` in a second terminal. Playwright uses /usr/bin/chromium when present, or a Playwright Chromium install. Override with CHROME_PATH or set BASE to the server URL including the trailing slash. The test exercises the floor and layout selectors, viewing draft, measurement, lift trip, quick travel, café and lighting. For screenshots run `node tests/capture.mjs city cut walk`.
 
-Run `node tests/profile.mjs` against the same server to sample WebGL draw calls and triangle counts for City Orbit, Floor 18, the shopfront and the aisles. Set `SCENES=Orbit,Office` to select views. The default viewport is 920 × 580. Compare runs using the same browser, renderer and viewport. Software WebGL timing is sensitive to other workloads.
+Use `MESA_EGL=1` for Chromium on a host with Mesa EGL. The smoke test accepts `TEST_TIMEOUT` in milliseconds for slow software renderers.
+
+Run `node tests/profile.mjs` against the same server to sample WebGL draw calls and triangle counts for City Orbit, the river, the hot food counter, Floor 18, the shopfront and the aisles. Set `SCENES=Orbit,Office` to select views. The default viewport is 920 × 580. Compare runs using the same browser, renderer and viewport. Software WebGL timing is sensitive to other workloads.
 
 ## Scope and data
 

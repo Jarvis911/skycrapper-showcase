@@ -1,3 +1,24 @@
+Poly Haven assets, CC0 1.0 Universal
+https://polyhaven.com/license
+https://creativecommons.org/publicdomain/zero/1.0/
+Kloppenheim 06 Pure Sky by Greg Zaal and Jarod Guest (day panorama)
+https://polyhaven.com/a/kloppenheim_06_puresky
+Industrial Sunset Pure Sky by Sergej Majboroda and Jarod Guest (dusk panorama)
+https://polyhaven.com/a/industrial_sunset_puresky
+Island Tree 01 and 02 by Rob Tuytel and Rico Cilliers (rendered in Blender)
+https://polyhaven.com/a/island_tree_01
+https://polyhaven.com/a/island_tree_02
+Clean Asphalt by Dimitrios Savva
+https://polyhaven.com/a/clean_asphalt
+Concrete Pavers 02 by Amal Kumar
+https://polyhaven.com/a/concrete_pavers_02
+Grass Ground by Charlotte Baglioni
+https://polyhaven.com/a/grass_ground
+Dirt Aerial 02 by Rob Tuytel
+https://polyhaven.com/a/dirt_aerial_02
+Black Oak Veneer by Jenelle van Heerden
+https://polyhaven.com/a/black_oak_veneer
+
 Map data © OpenStreetMap contributors, via OpenFreeMap and OpenMapTiles. Adapted database under ODbL 1.0.
 https://www.openstreetmap.org/copyright
 https://openfreemap.org/

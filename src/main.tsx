@@ -1,3 +1,4 @@
+import { ready } from './scene/Atmosphere'
 import { FramePacing } from './controls/FramePacing'
 import { Interior } from './scene/Interior'
 import { createRoot } from 'react-dom/client'
@@ -58,6 +59,9 @@ function App() {
         camera={{ near: 0.55, far: 3200, fov: 39, position: [147, 87, 205] }}
         gl={{ antialias: true, powerPreference: 'high-performance', toneMapping: T.ACESFilmicToneMapping }}
         onCreated={({ gl }) => {
+          requestAnimationFrame(() =>
+            requestAnimationFrame(() => document.getElementById('arrival')?.remove()),
+          )
           const ctx = gl.getContext(),
             ext = ctx.getExtension('WEBGL_debug_renderer_info')
           const gpu = ext ? ctx.getParameter(ext.UNMASKED_RENDERER_WEBGL) : ''
@@ -88,4 +92,4 @@ function App() {
     </main>
   )
 }
-createRoot(document.getElementById('root')!).render(<App />)
+ready.then(() => createRoot(document.getElementById('root')!).render(<App />))

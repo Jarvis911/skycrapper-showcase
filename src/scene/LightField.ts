@@ -49,6 +49,15 @@ export function addIndoorLighting(mat: T.Material) {
       float lamp=pow(.5+.5*cos((retail.y+1.)*3.14159),7.);
       vec3 fill=vec3(.89,.972,1.03)*(.55+.17*lamp+.16*ceiling+.34*cooler);
       fill+=vec3(.43,.226,.064)*checkout;
+      // Warm strips within the heated case, darker shelf recesses below.
+      vec3 rack=vec3(retail.x-5.52,p.y,retail.y+4.62);
+      if(rack.x<.28 && rack.x> -2.97 && abs(rack.z)<.41 && rack.y>1.07 && rack.y<1.84){
+         float emitter=fract((rack.y-1.064)/.255);
+         fill+=vec3(1.32,.69,.25)*(.41+emitter);
+      }
+      if(abs(rack.x)<3.11&&abs(rack.z)<.66&&p.y<1.) {
+         outgoingLight*=.56+.39*fract((p.y-.105)/.219);
+      }
       outgoingLight=outgoingLight*.59+fill*(.34*diffuseColor.rgb+.059*sqrt(diffuseColor.rgb));
       outgoingLight*=1.-floorMask*(.57*shelf+.33*checkout+.32*cooler);
       if(floorMask>.9){
@@ -135,7 +144,16 @@ export function addIndoorLighting(mat: T.Material) {
      outgoingLight*=bounce*occlusion;
      outgoingLight+=diffuseColor.rgb*(pool*.14+.064)*vec3(1.,.87,.7);
      // Diffuse fill from the carpet and ceiling on shadowed furniture.
-     if(office)outgoingLight+=sqrt(diffuseColor.rgb)*(.041+.032*pool)*vec3(.94,.99,1.0);
+     if(office&&p.z>8.25&&p.z<17.2&&abs(p.x)<13.7){
+        vec2 table=vec2(mod(abs(p.x)-1.24,1.74)-.87,min(abs(p.z-9.8),abs(p.z-15.1)));
+        float ambient=exp(-table.y*1.43);
+        if(isGround>.8)outgoingLight*=1.-.35*ambient;
+        if(p.y>.759&&p.y<.774) {
+          float reading=exp(-dot((table-vec2(-.46,.60))*vec2(7.,6.),(table-vec2(-.46,.60))*vec2(7.,6.)));
+          outgoingLight=outgoingLight*(1.-ambient*.53)+vec3(.29,.17,.075)*reading;
+        }
+      }
+      if(office)outgoingLight+=sqrt(diffuseColor.rgb)*(.041+.032*pool)*vec3(.94,.99,1.0);
      if(room.y==1.){
        // Warm diffuse bounce from the limestone and the backlit bronze screen.
        float wash=exp(-abs(p.z-13.45)*.6)*(.57+.43*cos(p.x*2.39));

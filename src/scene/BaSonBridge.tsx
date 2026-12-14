@@ -72,7 +72,7 @@ export function BaSonBridge({ night }: { night: boolean }) {
                 slope,
               ])
             slab(0, -1.39, 23.6, 2.44, '#93989a')
-            slab(0, -0.178, 26.3, 0.35, '#505559')
+            slab(0, -0.178, 26.3, 0.35, '#ebeae7', 'asphalt')
             slab(0, 0.204, 0.86, 0.41, pearl)
             for (const s of [-1, 1]) {
               slab(s * 11.9, 0.111, 2.68, 0.22, '#b4b5ab')
@@ -163,7 +163,16 @@ export function BaSonBridge({ night }: { night: boolean }) {
                 b.box(0, 1.54, 0, 4.9, 1.69, 17, '#183b50')
                 b.box(0, 2.53, 0, 5.1, 0.42, 17.4, '#f5edda')
                 for (let j = -8; j <= 8; j += 2) b.box(0, 1.6, j, 5, 1.8, 0.16, 'white')
-                for (let j = 1; j < 16; j++) b.box(0, 0.13, -11 - j, 5 + j * 0.52, 0.022, 0.22, '#b5d8d9')
+                b.box(0, 2.84, 4.2, 3.92, 0.24, 4.37, '#dfb64e')
+                b.box(0, 1.49, 8.54, 4.62, 1.23, 0.16, '#254356')
+                b.box(0, 1.34, 8.65, 0.13, 1.58, 0.12, '#efe4d4')
+                for (const side of [-1, 1]) {
+                  b.box(side * 2.51, 0.77, 0, 0.11, 0.24, 19.6, '#323338')
+                  b.box(side * 2.53, 0.98, 0, 0.07, 0.22, 19.2, '#ffca37')
+                  b.box(side * 1.97, 1.16, 9.51, 0.11, 0.12, 2.18, '#fffada')
+                  b.cyl(side * 1.97, 0.86, 10.5, 0.061, 0.66, '#fffada')
+                }
+                b.shape('plane', [0, 0.16, -22.7], [17, 29, 1], 'white', 'wake', [-pi / 2, 0, 0])
               })
             }
           />
