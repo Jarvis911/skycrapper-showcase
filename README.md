@@ -108,7 +108,7 @@ The glass shader combines a cylindrical projection of the mapped district, the l
 
 ## Testing
 
-Run `node tests/sources.mjs` with Node 24 to check coordinates, height joins, bridge length, photo residuals and lift ranges. Run `node tests/selection.mjs` for ray selection against mapped building walls and roofs in every registered view. Run `node tests/district.mjs` and `node tests/waterfront.mjs` to verify street observations, distant outlines, waterfront geometry and the camera controls. Start the server and run `node tests/records.mjs` to check both data-page widths with WebGL disabled. Run `npm test` in a second terminal. Playwright uses /usr/bin/chromium when present, or a Playwright Chromium install. Override with CHROME_PATH or set BASE to the server URL including the trailing slash. The test exercises the floor and layout selectors, viewing draft, measurement, lift trip, quick travel, café and lighting. For screenshots run `node tests/capture.mjs city cut walk`.
+Run `node tests/sources.mjs` with Node 24 to check coordinates, height joins, bridge length, photo residuals and lift ranges. Run `node tests/selection.mjs` for ray selection against mapped building walls and roofs in every registered view. Run `node tests/district.mjs` and `node tests/waterfront.mjs` to verify street observations, distant outlines, waterfront geometry and the camera controls. Start the server and run `node tests/records.mjs` to check both data-page widths with WebGL disabled. Run `npm run test:smoke` in a second terminal. Playwright uses /usr/bin/chromium when present, or a Playwright Chromium install. Override with CHROME_PATH or set BASE to the server URL including the trailing slash. The test exercises the floor and layout selectors, viewing draft, measurement, lift trip, quick travel, café and lighting. For screenshots run `node tests/capture.mjs city cut walk`.
 
 Run `node tests/leasing.mjs` to check the public rate calculation and the local-only viewing request. It validates percent-encoding, a mobile viewport, the requested area and the ability to edit a draft. It never sends a message.
 
@@ -125,3 +125,9 @@ Run `node tests/profile.mjs` against the same server to sample WebGL draw calls 
 ## Scope and data
 
 The map, architectural visualization and interior studies have different levels of detail. Measurements are model distances. Walkthrough and Cutaway reuse design layouts and assume circulation routes. No live tenancy, unit area, rent, stock, menu or traffic feed is provided. The viewing form creates a draft locally. Visitors can download a text copy or review a message in their own email client. The site does not send it or reserve a slot.
+
+## Release
+
+[Live application](https://the-hallmark-3d.vercel.app/)
+
+Run `npm run release` on Node 24 to verify the scene, build the site and package the offline HTML and application ZIP in `dist/`. The full data preparation scripts and additional tests are in this repository.

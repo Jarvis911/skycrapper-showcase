@@ -3,9 +3,9 @@ import { type Way, perimeter } from './Footprints'
 import profiles from './metropole-profiles.json'
 import { observedLight } from './ObservedLight'
 
-const returnLighting=profiles.north.glass.projection
-const warmSpill='#'+observedLight(returnLighting.spill).getHexString()
-const returnTrim='#'+observedLight(returnLighting.colour).getHexString()
+const returnLighting = profiles.north.glass.projection
+const warmSpill = '#' + observedLight(returnLighting.spill).getHexString()
+const returnTrim = '#' + observedLight(returnLighting.colour).getHexString()
 
 type Wall = ReturnType<typeof perimeter>[number]
 const dark = '#253238'
@@ -29,36 +29,36 @@ function endWall(b: Draw, id: Way, w: Wall, y: number, h: number, night: boolean
   const [fixed, rib, reveal] = mark.fixed.map(pos)
   const glass = night ? '#263046' : '#416885'
   const concrete = night ? '#5b5353' : '#b6b3ae'
-  const nearReturn=id==='1347034688'&&w.x<100
-  const reading=profiles.north.glass
-  const right=span/2
-  const end=nearReturn?right-reading.offsets[0]:right
-  const joint=(x:number)=>b.box(x,y+h*.5,.116,.092,h,.118,dark,'metal')
-  const joints=Math.round((end+right)/2.32)
-  b.box(0, y + h / 2, 0, span, h, 0.18,nearReturn?'#000000':glass,nearReturn?'endGlass':'shiny')
-  for(let i=0;i<=joints;i++)joint((end+right)*i/joints-right)
-  const floorBar=(x:number,width:number,level:number)=>{
-    b.box(x, level, 0.109, width, 0.147, 0.163, dark)
-    b.box(x, level-0.232, .11, width, .312, .133, night?'#313445':'#305168')
+  const nearReturn = id === '1347034688' && w.x < 100
+  const reading = profiles.north.glass
+  const right = span / 2
+  const end = nearReturn ? right - reading.offsets[0] : right
+  const joint = (x: number) => b.box(x, y + h * .5, .116, .092, h, .118, dark, 'metal')
+  const joints = Math.round((end + right) / 2.32)
+  b.box(0, y + h / 2, 0, span, h, .18, nearReturn ? '#000000' : glass, nearReturn ? 'endGlass' : 'shiny')
+  for (let i = 0; i <= joints; i++) joint((end + right) * i / joints - right)
+  const floorBar = (x: number, width: number, level: number) => {
+    b.box(x, level, .109, width, .147, .163, dark)
+    b.box(x, level - .232, .11, width, .312, .133, night ? '#313445' : '#305168')
   }
-  for (const t of profiles.opera.slabs) floorBar((end-right)*.5,end+right,y+h*t)
-  if(nearReturn){
-    for(const distance of reading.offsets.slice(1))joint(right-distance)
-    const mid=(end+right)*.5
-    for(const level of reading.seamLevels)floorBar(mid,right-end,level)
-    // Four pane columns are legible at the very left of 0323. These are
-    // measured warm areas. Their purpose and occupancy are unknown.
-    const tones=['#000000','#402d1a','#593f2a','#755338','#986f50']
-    for(const {heights:[bottom,top],glow} of reading.panels){
-      glow.forEach((grade,i)=>{
-        if(!grade)return
-        const left=right-reading.offsets[i], limit=right-reading.offsets[i+1]
-        b.box((left+limit)*.5,(top+bottom)*.5,.102,limit-left-.075,top-bottom,.022,tones[grade],'endGlass')
+  for (const t of profiles.opera.slabs) floorBar((end - right) * .5, end + right, y + h * t)
+  if (nearReturn) {
+    for (const distance of reading.offsets.slice(1)) joint(right - distance)
+    const mid = (end + right) * .5
+    for (const level of reading.seamLevels) floorBar(mid, right - end, level)
+    // Four pane columns at the edge of 0323. This records amber light
+    // without inferring room use or occupancy.
+    const tones = ['#000000', '#402d1a', '#593f2a', '#755338', '#986f50']
+    for (const { heights: [bottom, top], glow } of reading.panels) {
+      glow.forEach((grade, i) => {
+        if (!grade) return
+        const left = right - reading.offsets[i], limit = right - reading.offsets[i + 1]
+        b.box((left + limit) * .5, (top + bottom) * .5, .102, limit - left - .075, top - bottom,
+          .022, tones[grade], 'endGlass')
       })
     }
-    b.box(right-.073,y+h*.5,.14,.146,h,.29,'#856d57','metal')
+    b.box(right - .073, y + h * .5, .14, .146, h, .29, '#856d57', 'metal')
   }
-
   if (w.x < 100) {
     b.box(
       (rib + reveal) * 0.5,
@@ -92,7 +92,7 @@ function endWall(b: Draw, id: Way, w: Wall, y: number, h: number, night: boolean
     }
   }
   b.box(0, y + h - 0.214, 0.242, span, 0.4, 0.68, night ? '#352e33' : '#657178', 'metal')
-  if (night) b.box(0, y + h - 0.213, 0.638, span, nearReturn?.235:.123, 0.153, 'white', lamp)
+  if (night) b.box(0, y + h - .213, .638, span, nearReturn ? .235 : .123, .153, 'white', lamp)
 }
 
 // Visible projecting balconies with a recessed dark glass rail and metal lip.
@@ -108,7 +108,7 @@ function balconies(
   night: boolean,
   deep: number,
   linear: boolean,
-  litReturn=false,
+  litReturn = false,
 ) {
   for (const t of levels) {
     const base = y + h * t
@@ -128,15 +128,15 @@ function balconies(
     for (const s of [-1, 1])
       b.box(x + s * (width - 0.109) * 0.5, base + 0.651, deep * 0.49, 0.093, 1.06, deep - 0.12, dark)
     if (night && linear) b.box(x, base - 0.089, deep + 0.062, width, 0.074, 0.113, 'white', lamp)
-    if(litReturn){
-      // Narrow end of the balcony visible from the R12 median. Wrap
-      // a bronze sill around the railing and return the light strip.
-      const left=x-width*.5
-      b.box(left,base+.37,deep*.48,.066,.71,deep,night?warmSpill:'#b7b5ae',night?'metered':'matte')
-      b.box(left-.029,base+1.12,deep*.50,.08,.084,deep,night?warmSpill:'#918675',night?'metered':'metal')
-      if(night){
-       b.box(left,base-.078,deep*.51,.149,.237,deep+.125,returnTrim,'lit#fff6d9')
-       b.box(left+.045,base-.285,deep*.51,.185,.175,deep,warmSpill,'metered')
+    if (litReturn) {
+      const left = x - width * .5
+      b.box(left, base + .37, deep * .48, .066, .71, deep,
+        night ? warmSpill : '#b7b5ae', night ? 'metered' : 'matte')
+      b.box(left - .029, base + 1.12, deep * .50, .08, .084, deep,
+        night ? warmSpill : '#918675', night ? 'metered' : 'metal')
+      if (night) {
+        b.box(left, base - .078, deep * .51, .149, .237, deep + .125, returnTrim, 'lit#fff6d9')
+        b.box(left + .045, base - .285, deep * .51, .185, .175, deep, warmSpill, 'metered')
       }
     }
   }
@@ -168,15 +168,14 @@ function opera(b: Draw, id: Way, w: Wall, y: number, h: number, night: boolean) 
     const [a, c] = bays[i]
     const centre = mirror * span * ((a + c) * 0.5 - 0.5)
     const width = span * (c - a)
-    const adjacent=id==='1347034688'&&z>-85
-    const depth=adjacent?profiles.north.glass.rail:1.47
-    const rails=adjacent?returnLighting.levels.map(level=>(level-y)/h):bands
-    balconies(b, centre, width, y, h, rails, adjacent?'#ab9f93':metal, night, depth, z > -100, adjacent)
+    const adjacent = id === '1347034688' && z > -85
+    const depth = adjacent ? profiles.north.glass.rail : 1.47
+    const rails = adjacent ? returnLighting.levels.map(level => (level - y) / h) : bands
+    balconies(b, centre, width, y, h, rails, adjacent ? '#ab9f93' : metal, night, depth, z > -100, adjacent)
     for (const s of [-1, 1]) {
-      if (adjacent && !i && s<0){
-        // The first jamb sits behind the returning light strips. Its
-        // visible depth at the end wall is about two source pixels.
-        b.box(centre-width*.5-.172,y+h*.5,.072,.338,h,.16,metal,'metal')
+      if (adjacent && !i && s < 0) {
+        // The first jamb is behind the measured return lights.
+        b.box(centre - width * .5 - .172, y + h * .5, .072, .338, h, .16, metal, 'metal')
         continue
       }
       b.box(centre + (width * 0.5 + 0.137) * s, y + h * 0.5, 0.445, 0.338, h, 0.91, dark, 'metal')

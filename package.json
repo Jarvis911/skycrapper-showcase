@@ -3,11 +3,13 @@
   "version": "1.0.0",
   "description": "Interactive 3D leasing concept for The Hallmark, Thu Thiem",
   "scripts": {
-    "test": "node tests/smoke.mjs",
+    "test": "node tests/check.mjs",
     "dev": "vite",
     "build": "tsc && vite build && node scripts/notices.mjs",
     "preview": "vite preview",
-    "standalone": "npm run build && node scripts/standalone.mjs"
+    "standalone": "npm run build && node scripts/standalone.mjs",
+    "release": "npm test && npm run standalone && node scripts/release.mjs",
+    "test:smoke": "node tests/smoke.mjs"
   },
   "type": "module",
   "dependencies": {

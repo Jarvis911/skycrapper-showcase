@@ -14,9 +14,9 @@ export const hallTop = 120
 // fronts share a ground line near y=477. Compare their roof lines at
 // y=225 and y=164. This is a proportional estimate, not a survey.
 export const mettTop = Math.round((hallTop * (477 - 225)) / (477 - 164))
-// The survey panel keeps the original OSM outline. The roof, glazing
-// and raycast shell share the measured inset on the side facing R12.
-export const ring = (id: Way) => id==='1347034688'?profiles.north.glass.outline:site.shapes[id].ring
+// The evidence map keeps the original OSM outline. The roof, glass and
+// raycast shell share the observed setback on the side facing R12.
+export const ring = (id: Way) => id === '1347034688' ? profiles.north.glass.outline : site.shapes[id].ring
 // Use only the specific observed wings. The other two Galleria roofs
 // have no independent height check at the calibrated camera positions.
 export const mapHeight = (id: Way) => {

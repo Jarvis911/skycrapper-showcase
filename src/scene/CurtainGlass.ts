@@ -363,20 +363,20 @@ export function shopGlass() {
 
 // End-wall measurements from the Opera return. The colour transition
 // follows the reflected ray when orbiting. Warm strips are separate
-// instances based on the measured light grades, never a photo decal.
+// instances based on the measured light grades.
 export function endGlass() {
- const samples=neighbour.north.glass
- return new T.ShaderMaterial({
-  uniforms:{
-    panorama:{value:cityReflection()},
-    sitePlan:{value:reflectedSite()},
-    ...skies,
-    dusk:twilight,
-    upperBand:{value:observedLight(samples.sky)},
-    centreBand:{value:observedLight(samples.horizon)},
-    lowerBand:{value:observedLight(samples.low)},
-  },
-  vertexShader:`
+  const samples = neighbour.north.glass
+  return new T.ShaderMaterial({
+    uniforms: {
+      panorama: { value: cityReflection() },
+      sitePlan: { value: reflectedSite() },
+      ...skies,
+      dusk: twilight,
+      upperBand: { value: observedLight(samples.sky) },
+      centreBand: { value: observedLight(samples.horizon) },
+      lowerBand: { value: observedLight(samples.low) },
+    },
+    vertexShader: `
     varying vec3 point,face,emission;
     varying vec2 st;
     void main(){
@@ -388,7 +388,7 @@ export function endGlass() {
      emission=instanceColor;
      gl_Position=projectionMatrix*viewMatrix*p;
     }`,
-  fragmentShader:`
+    fragmentShader: `
    ${atmosphere}
    uniform sampler2D panorama,sitePlan;
    uniform vec3 upperBand,centreBand,lowerBand;
@@ -416,7 +416,6 @@ export function endGlass() {
     gl_FragColor=vec4(color,1.);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
-   }`
- })
+   }`,
+  })
 }
-
