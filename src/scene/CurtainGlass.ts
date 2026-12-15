@@ -1,11 +1,14 @@
-import { atmosphere } from './Atmosphere'
+import neighbour from './metropole-profiles.json'
+import { observedLight } from './ObservedLight'
+import { twilight } from './Landscape'
+import { atmosphere, skies } from './Atmosphere'
 import * as T from 'three'
 import { paint } from './kit'
 import photos from './photography.json'
 import front from './frontage.json'
 import district from './saigon.json'
 import local from './mapped.json'
-import { base, hall, mett, mettTop, mapHeight, type Way } from './Footprints'
+import { base, hall, mett, mettTop, mapHeight, ring, type Way } from './Footprints'
 
 // Cylindrical projection of the actual district data at a fixed 45 m
 // reference eye. Sort wall strips back to front and wrap the western seam.
@@ -53,7 +56,7 @@ export function cityReflection() {
       )
     for (const id of Object.keys(local.shapes) as Way[]) {
       if (id !== hall && id !== base && local.shapes[id].levels)
-        add(local.shapes[id].ring, id === mett ? mettTop : mapHeight(id))
+        add(ring(id), id === mett ? mettTop : mapHeight(id))
     }
     c.fillStyle = '#354538'
     c.fillRect(0, 519, 4096, 505)
@@ -357,3 +360,63 @@ export function shopGlass() {
  }`,
   })
 }
+
+// End-wall measurements from the Opera return. The colour transition
+// follows the reflected ray when orbiting. Warm strips are separate
+// instances based on the measured light grades, never a photo decal.
+export function endGlass() {
+ const samples=neighbour.north.glass
+ return new T.ShaderMaterial({
+  uniforms:{
+    panorama:{value:cityReflection()},
+    sitePlan:{value:reflectedSite()},
+    ...skies,
+    dusk:twilight,
+    upperBand:{value:observedLight(samples.sky)},
+    centreBand:{value:observedLight(samples.horizon)},
+    lowerBand:{value:observedLight(samples.low)},
+  },
+  vertexShader:`
+    varying vec3 point,face,emission;
+    varying vec2 st;
+    void main(){
+     mat4 m=modelMatrix*instanceMatrix;
+     vec4 p=m*vec4(position,1.);
+     st=uv;
+     point=p.xyz;
+     face=normalize(mat3(m)*normal);
+     emission=instanceColor;
+     gl_Position=projectionMatrix*viewMatrix*p;
+    }`,
+  fragmentShader:`
+   ${atmosphere}
+   uniform sampler2D panorama,sitePlan;
+   uniform vec3 upperBand,centreBand,lowerBand;
+   uniform float dusk;
+   varying vec3 point,face,emission;
+   varying vec2 st;
+   void main(){
+    vec3 eye=normalize(point-cameraPosition);
+    vec3 n=normalize(face+vec3(0.,.0025*sin(point.y*1.83),.003*sin(point.z*5.55)));
+    vec3 ray=reflect(eye,n);
+    vec2 uv=vec2(atan(ray.z,ray.x)/6.283185+.5,clamp(.5+ray.y*.94,.02,.995));
+    vec4 city=texture2D(panorama,uv);
+    vec3 sky=skyLight(ray,0.,.45*dusk);
+    vec3 ground=texture2D(sitePlan,(point.xz+ray.xz*point.y/max(.01,-ray.y))/512.*vec2(1.,-1.)+.5).rgb;
+    vec3 backdrop=mix(mix(sky,city.rgb,city.a),ground,smoothstep(.025,.19,-ray.y));
+    float fres=pow(1.-abs(dot(eye,n)),3.);
+    vec3 noon=vec3(.035,.086,.136)+backdrop*vec3(.135,.26,.39);
+    vec3 band=mix(lowerBand,centreBand,smoothstep(-.074,.052,ray.y));
+    band=mix(band,upperBand,smoothstep(.053,.23,ray.y));
+    band*=.56+.44*smoothstep(-.17,-.064,ray.y);
+    float bevel=smoothstep(0.,.108,min(st.x,1.-st.x));
+    vec3 warm=emission*(.87+.33*bevel)*(1.-.46*smoothstep(.9,1.,st.y));
+    vec3 evening=band*(.945+.148*backdrop)+warm;
+    vec3 color=mix(noon,evening,dusk)+backdrop*(.019+.18*fres);
+    gl_FragColor=vec4(color,1.);
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
+   }`
+ })
+}
+

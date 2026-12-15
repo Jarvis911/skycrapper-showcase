@@ -7,7 +7,9 @@ slab pitch counts visible repeats, not floors or units in a building.
 
 from pathlib import Path
 from math import hypot, cos, sin
-import json
+import json, sys, hashlib
+from PIL import Image
+from scipy.signal import find_peaks
 import numpy as np
 
 folder = Path(__file__).resolve().parents[1] / "src/scene"
@@ -151,8 +153,98 @@ crest = levels(
         455,
     ],
 )
+
+def return_glass(filename):
+    """Intersect visible joints with the short wall, without moving the map."""
+    image=Path(filename)
+    assert hashlib.sha256(image.read_bytes()).hexdigest()=="225b4634b9aaab37e8df3e8ce5872ff569e20cc4e22dc8500425a7b49cb6f98a"
+    pixel=np.asarray(Image.open(image).convert('RGB'),float)
+    record=json.loads((folder/'photography.json').read_text())['tower']
+    eye,y,z,angle,lens,horizon=record['camera']
+    block=site['1347034688']['ring']
+    A,B=np.array(block[0]), np.array(block[3])
+    axis=(B-A)/np.linalg.norm(B-A)
+    length=np.linalg.norm(B-A)
+    def plane(u):
+        t=(u-750-record['shift'])/lens
+        ray=np.array([cos(angle)-t*sin(angle),sin(angle)+t*cos(angle)])
+        return np.linalg.solve(np.stack([axis,-ray],axis=1),np.array([eye,z])-A)
+    # Edge under the roof trim, then the outer balcony noses. Both coordinates
+    # are read at the nearest end. Repeat the offset along the parallel face.
+    edge,depth=plane(49)
+    rail=plane(64)[0]-edge
+    inset=length-edge
+    assert 1<inset<3 and 1<rail<inset
+    outline=block[:2]+[
+      [round(float(a),4) for a in np.array(p)-inset*axis] for p in block[2:]
+    ]
+    # Minima of the mean luminance profile across the upper glass. The
+    # bright row below this strip contains a reflection and is excluded.
+    strip=pixel[305:513,:51].mean((0,2))
+    joints=find_peaks(-strip,distance=6,prominence=2.6)[0].tolist()
+    assert len(joints)==5
+    offsets=[round(float(edge-plane(u)[0]),3) for u in joints]
+    # Derive the horizontal joints separately. A visible lit balcony can
+    # be offset vertically from the line across the adjacent glass.
+    lows=find_peaks(-pixel[308:680,:42].mean((1,2)),distance=12,prominence=6.5)[0]+308
+    seams=[int(q) for q in lows if q<=546 or q>=593]
+    # Grades of amber light, without assigning rooms or inferring occupancy.
+    panels=[]
+    for top,bottom in [(531,545),(620,636),(639,654)]:
+        grades=[]
+        for l,r in zip(joints,joints[1:]):
+            red,green,blue=np.median(pixel[top:bottom,l+2:r-1],(0,1))
+            grade=0 if red<63 or red-blue<19 else np.searchsorted([92,128,166],red)+1
+            grades.append(int(grade))
+        panels.append(dict(top=top,bottom=bottom,glow=grades))
+    # Convert image rows to relative heights between the two observed ends.
+    # The roof heights are independent readings in roof-observations.json.
+
+    # The first balcony stack turns towards the camera. Its illuminated
+    # return cuts across the sightline. Read the 19 regular maxima and
+    # the vertical falloff over the repeated lower group. Exclude the
+    # extra lights between 349 and 373 where the top bay has two lines.
+    scan=pixel[:,51:64,0].mean(axis=1)
+    marks=np.rint(696-(696-294)*np.array(opera['slabs'])).astype(int)
+    peaks=np.array([i-2+int(scan[i-2:i+3].argmax()) for i in marks])
+    assert len(peaks)==19 and np.all(abs(peaks-marks)<=2)
+    P=outline[3]
+    Q=outline[2]
+    direction=np.subtract(Q,P)
+    rail_centre=np.array(P)+direction*along(310)+axis*rail/2
+    reach=(rail_centre[0]-eye)*cos(angle)+(rail_centre[1]-z)*sin(angle)
+    grades=np.median(pixel[peaks[1:-2],53:61],axis=(0,1))
+    bleed=np.median(pixel[peaks[1:-2]-2,53:61],axis=(0,1))
+    floor_height=y+(horizon-peaks)*reach/lens
+    projection=dict(
+        u=[49,64], v=peaks.tolist(),
+        levels=np.round(floor_height,3).tolist(),
+        colour=np.rint(grades).astype(int).tolist(),
+        spill=np.rint(bleed).astype(int).tolist(),
+    )
+    def heightAt(row):
+        return round(float(y+(horizon-row)*depth/lens),3)
+    for band in panels:
+        band['heights']=[heightAt(band['bottom']),heightAt(band['top'])]
+
+
+    return dict(
+        projection=projection,
+        seamLevels=[heightAt(row) for row in seams],
+        outline=outline,
+        inset=round(float(inset),3),rail=round(float(rail),3),joints=joints,offsets=offsets,
+        seams=seams,panels=panels,
+        top=294,bottom=700,
+        sky=[int(n)for n in np.median(pixel[305:392,:45],(0,1))],
+        horizon=[int(n)for n in np.median(pixel[456:513,:45],(0,1))],
+        low=[int(n)for n in np.median(pixel[585:618,:45],(0,1))],
+    )
+
+
+
 result = {
     "north": dict(
+        glass=return_glass(sys.argv[1]),
         edge=northern, fixed=normalized([(u - 206) / 78 for u in (250, 253, 262)])
     ),
     "south": dict(

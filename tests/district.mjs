@@ -207,6 +207,39 @@ try {
   }
   const { bridgeLine, riseAt } = await server.ssrLoadModule('/src/scene/Alignment.ts')
   const { projectPoint } = await server.ssrLoadModule('/src/controls/framing.ts')
+  const {ring,perimeter}=await server.ssrLoadModule('/src/scene/Footprints.ts')
+  const reading=profiles.north.glass
+  const facade=ring('1347034688')
+  const [lo,far,next,edge]=facade
+  const axis=lo.map((c,i)=>edge[i]-c)
+  const length=Math.hypot(...axis)
+  const across=(r)=>edge.map((p,i)=>p+axis[i]*r/length)
+  const col=([x,z])=>projectPoint('tower',[x,0,z])[0]
+  assert.deepEqual(facade,reading.outline)
+  assert.ok(checkRing(facade.flat())<checkRing(require('../src/scene/mapped.json').shapes['1347034688'].ring.flat()))
+  assert.ok(reading.inset>reading.rail && reading.rail>1.4)
+  close(col(edge),49,.01)
+  close(col(across(reading.rail)),64,.02)
+  assert.equal(reading.joints.length,5)
+  for (const [i,distance] of reading.offsets.entries())close(col(across(-distance)),reading.joints[i],.01)
+  const lit=reading.projection
+  const middle=across(reading.rail/2).map((p,i)=>p+(next[i]-edge[i])*profiles.opera.bays[0][0])
+  assert.equal(lit.levels.length,19)
+  for(const [i,y] of lit.levels.entries()){
+    const [x,z]=middle
+    close(projectPoint('tower',[x,y,z])[1],lit.v[i],.014)
+  }
+  for(const {heights:[a,b],top,bottom,glow} of reading.panels){
+    assert.ok(b>a && glow.length===4)
+    close(projectPoint('tower',[edge[0],a,edge[1]])[1],bottom,.01)
+    close(projectPoint('tower',[edge[0],b,edge[1]])[1],top,.01)
+  }
+  assert.ok(perimeter('1347034688').every(w=>w.span>21))
+  const {observedLight}=await server.ssrLoadModule('/src/scene/ObservedLight.ts')
+  for(const sample of [reading.sky,reading.low,lit.colour,lit.spill]){
+    assert.ok(observedLight(sample).toArray().every(c=>Number.isFinite(c)&&c>0))
+  }
+
   const error = (name, x, y, z, u, v) => {
     const p = projectPoint(name, [x, y, z])
     return Math.hypot(p[0] - u, p[1] - v)

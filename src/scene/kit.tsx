@@ -1,7 +1,7 @@
 import { streetForms } from './StreetGeometry'
 import { body, cabin, fairing } from './VehicleProfiles'
 import { grove, groveDepth, twilight, siteMaterial, stayMaterial } from './Landscape'
-import { shopGlass } from './CurtainGlass'
+import { shopGlass, endGlass } from './CurtainGlass'
 import { arcSeat, floorCushion } from './LoungeGeometry'
 import { retailGraphics } from './RetailGraphics'
 import { addIndoorLighting } from './LightField'
@@ -315,6 +315,8 @@ function material(k: string) {
     m = l
   } else if (k === 'chrome')
     m = new T.MeshStandardMaterial({ metalness: 0.965, roughness: 0.166, envMapIntensity: 1.51 })
+  else if (k === 'metered') m = new T.MeshBasicMaterial()
+  else if (k === 'endGlass') m = endGlass()
   else if (k === 'shopGlass') m = shopGlass()
   else if (k === 'glass' || k === 'frost')
     m = new T.MeshStandardMaterial({
