@@ -296,6 +296,11 @@ export function LeasingHUD({ view: v, patch }: { view: View; patch: Patch }) {
           <Camera /> Compare photos
         </button>
       )}
+      {city && !v.panel && !v.measure && !popup && !v.marina2024 && !v.labels && (
+        <a className="compareTrigger stageTrigger glass floorTour" href="?tour=18">
+          <Layers size={16} /> Tour floor 18
+        </a>
+      )}
       {(frame === 'tower' || frame === 'corner') && v.marina2024 && !v.panel && !v.measure && !popup && (
         <button
           className="compareTrigger glass stageTrigger"

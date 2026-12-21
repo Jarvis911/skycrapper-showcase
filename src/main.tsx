@@ -3,7 +3,7 @@ import { ready } from './scene/Atmosphere'
 import { FramePacing } from './controls/FramePacing'
 import { Interior } from './scene/Interior'
 import { createRoot } from 'react-dom/client'
-import { useState, useRef } from 'react'
+import { useState, useRef, useEffect } from 'react'
 import { Canvas } from '@react-three/fiber'
 import * as T from 'three'
 import { Environment } from './scene/Environment'
@@ -13,6 +13,8 @@ import { CameraRig, startRoom } from './controls/CameraRig'
 import { LeasingHUD } from './ui/LeasingHUD'
 import { viewpoints, viewTime, defaultView, type Patch } from './model'
 import './style.css'
+import { FloorReveal, DraftingBackdrop } from './scene/FloorReveal'
+import { MapCredit } from './ui/MapCredit'
 const params = new URLSearchParams(location.search)
 const start = params.get('mode')
 const initial = {
@@ -37,7 +39,24 @@ startRoom(params.get('room'), initial)
 initial.time = initial.mode === 'City Orbit' ? viewTime(initial.viewpoint) : 11.25
 const queryHour = Number(params.get('hour'))
 if (queryHour >= 6 && queryHour <= 22) initial.time = queryHour
+const landing = params.get('tour') === '18'
+if (landing) {
+  initial.floor = 18
+  initial.mode = 'Cutaway'
+  initial.layout = 'Fitted Office'
+  initial.compare = false
+  initial.time = 11.25
+}
 function App() {
+  const [tour, showTour] = useState(landing && !matchMedia('(prefers-reduced-motion: reduce)').matches)
+  useEffect(() => {
+    if (!tour) return
+    const skip = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') showTour(false)
+    }
+    window.addEventListener('keydown', skip)
+    return () => window.removeEventListener('keydown', skip)
+  }, [tour])
   const [view, set] = useState(initial)
   const userHour = useRef(queryHour >= 6 && queryHour <= 22)
   const patch: Patch = (changes) =>
@@ -81,14 +100,34 @@ function App() {
         }}
       >
         {soft && view.mode !== 'Cutaway' && <FramePacing />}
-        <Environment view={view} quality={quality} />
+        <Environment view={view} quality={quality && !tour} />
         <HallmarkExterior view={view} />
         {view.mode !== 'Cutaway' && view.floor > 0 && <MappedMett time={view.time} />}
         {view.mode === 'Walkthrough' && view.floor === 1 && <TheMettAndGS25 walk />}
         {view.mode !== 'City Orbit' && <Interior view={view} />}
-        <CameraRig view={view} patch={patch} />
+        {tour ? (
+          <FloorReveal done={() => showTour(false)} />
+        ) : (
+          <>
+            {view.mode === 'Cutaway' && <DraftingBackdrop />}
+            <CameraRig view={view} patch={patch} />
+          </>
+        )}
       </Canvas>
-      <LeasingHUD view={view} patch={patch} />
+      {tour ? (
+        <div className="hud" data-tour="18">
+          <div className="top flex items-center justify-between">
+            <span className="tourHead">THE HALLMARK</span>
+            <button className="glass skipTour" onClick={() => showTour(false)}>
+              Skip intro →
+            </button>
+          </div>
+          <div className="glass tourCaption">Floor 18 · Interior concept</div>
+          <MapCredit />
+        </div>
+      ) : (
+        <LeasingHUD view={view} patch={patch} />
+      )}
     </main>
   )
 }

@@ -213,7 +213,9 @@ export function CameraRig({ view: v, patch }: { view: View; patch: Patch }) {
         }
       }
       const distance =
-        pos.length() * Math.max(1, (city ? 0.7 : 1.25) / ratio) * (size.width <= 800 ? 1.17 : 1)
+        !city && v.floor >= 6
+          ? Math.max(33, 35.5 / ratio) / Math.tan(Math.PI / 10)
+          : pos.length() * Math.max(1, (city ? 0.7 : 1.25) / ratio) * (size.width <= 800 ? 1.17 : 1)
       if (photo) {
         const [x, y, z, t] = photo.camera
         const radius = Math.hypot(x, z)

@@ -145,108 +145,116 @@ export function OfficeFloorplate({ layout, cut }: { layout: Layout; cut: boolean
               }
           }
           restroomWC(b)
-
-          meeting(b, -16, 16, 0)
-          meeting(b, -2.5, 11, 1)
-          meeting(b, 8.5, 11, 2)
-          pantry(b)
-          for (const s of [-1, 1]) {
-            for (let j = 0; j < 10; j++) {
-              const x = s * (2.34 + j * 1.11)
-              b.wall(x, 0.311, 18.99, 1.104, 0.622, 0.485, '#887c6e', 'wood')
-              b.box(x, 0.649, 18.99, 1.108, 0.051, 0.514, '#eae2cd', 'marble')
-              for (const side of [-1, 1])
-                b.box(x + side * 0.275, 0.33, 18.74, 0.538, 0.552, 0.022, '#dbd6c9')
-              if (j % 3 === 0) {
-                b.cyl(x, 0.777, 18.99, 0.121, 0.22, '#8b6f4a', 'metal')
-                tree(b, x, 0.89, 18.99, 0.52, false, true)
-              } else
-                for (let i = 0; i < 3; i++)
-                  b.box(
-                    x,
-                    0.705 + i * 0.054,
-                    18.94,
-                    0.31,
-                    0.049,
-                    0.24,
-                    ['#7c533d', '#c8c0af', '#323e43'][i],
-                    'matte',
-                    false,
-                    i * 0.15,
-                  )
-            }
-          }
-          for (let j = 0; j < 4; j++) phone(b, -23.8, 4 + j * 1.94)
-          windowLounge(b, cut)
-          // Fluted panels line the lift core. Leave the three openings clear.
-          for (const s of [-1, 1]) {
-            for (const j of [1, 2, 3]) {
-              const x = s * (1.33 + 2.66 * j)
-              for (let k = -8; k <= 8; k++) {
-                b.box(x + k * 0.155, 1.358, 8.267, 0.117, 2.676, 0.064, '#b1977f', 'wood')
-              }
-              b.box(x, 2.68, 8.307, 2.63, 0.022, 0.057, 'white', 'lit#ffe4c0')
-              b.box(x, 0.072, 8.304, 2.653, 0.139, 0.062, '#4c433c', 'metal')
-            }
-            for (const z of [9.8, ...(layout === 'Fitted Office' ? [15.1] : [])]) {
-              b.box(s * 1.052, 0.413, z, 0.311, 0.827, 1.698, '#d0cec1', 'stone', true)
-              b.box(s * 1.052, 0.842, z, 0.327, 0.032, 1.722, '#42382c', 'metal')
-              for (let i = -4; i <= 4; i++) {
-                for (let j = 0; j < 5; j++)
-                  b.at(s * 1.052, 0.847, z + i * 0.173, j * 2.4 + i * 0.62, () => {
-                    const h = 0.231 + 0.084 * Math.sin(i * 1.8 + j)
-                    b.shape(
-                      'blade',
-                      [0, h * 0.391, 0.082],
-                      [0.109, h, 0.086],
-                      ['#30482b', '#89a444', '#426b2e'][(i + j + 6) % 3],
-                      'botanical',
-                      [0.633, 0, 0.269],
-                    )
-                  })
-              }
-            }
-          }
-          if (!cut) {
-            for (let k = 0; k < 11; k++)
-              b.box(-0.224, 2.631, 11.734 + k * 0.155, 26.97, 0.213, 0.058, '#c39468', 'wood')
-            for (let k = 0; k < 10; k++)
-              b.box(k * 1.38 + 0.62, 2.721, 18.223, 0.024, 0.054, 2.946, '#7d7b71', 'metal')
-          }
-          for (const s of [-1, 1]) {
-            if (s < 0) lounge(b, s * 19.49, 15.4)
-            for (const j of [7, 17]) {
-              indoorPlant(b, s * 15, j, 2.23)
-            }
-            planter(b, s * 14.8, 0, 11.93, 1.08, 4)
-          }
-          if (layout === 'Co-working') {
-            for (const s of [-1, 1])
-              for (let j = 0; j < 3; j++) {
-                const x = s * (3 + j * 4.4)
-                b.cyl(x, 0.4, 15.3, 0.13, 0.8, dark)
-                b.cyl(x, 0.82, 15.3, 1.21, 0.081, 'white', 'wood', true)
-                for (let k = 0; k < 5; k++) b.at(x, 0, 15.3, k * pi * 0.4, () => chair(b, 0, 1.47, pi))
-              }
-            sofa(b, 20, 6)
-          } else
-            for (let i = 0; i < 3; i++)
-              for (const s of [-1, 1]) station(b, 18 + i * 1.78, 7 + s * 0.444, s === 1 ? 0 : pi)
         }}
         deps={[cut, layout]}
       />
-      {layout !== 'Bare Shell' &&
-        [9.8, ...(layout === 'Fitted Office' ? [15.1] : [])].map((z) => (
+      <group name="fitOut">
+        {layout !== 'Bare Shell' && (
           <Model
-            key={z}
             make={(b) => {
-              for (const side of [-1, 1])
-                for (let i = 0; i < 7; i++)
-                  for (const s of [-1, 1])
-                    station(b, side * (2.11 + 1.74 * i), z + s * 0.44, s === 1 ? 0 : pi)
+              meeting(b, -16, 16, 0)
+              meeting(b, -2.5, 11, 1)
+              meeting(b, 8.5, 11, 2)
+              pantry(b)
+              for (const s of [-1, 1]) {
+                for (let j = 0; j < 10; j++) {
+                  const x = s * (2.34 + j * 1.11)
+                  b.wall(x, 0.311, 18.99, 1.104, 0.622, 0.485, '#887c6e', 'wood')
+                  b.box(x, 0.649, 18.99, 1.108, 0.051, 0.514, '#eae2cd', 'marble')
+                  for (const side of [-1, 1])
+                    b.box(x + side * 0.275, 0.33, 18.74, 0.538, 0.552, 0.022, '#dbd6c9')
+                  if (j % 3 === 0) {
+                    b.cyl(x, 0.777, 18.99, 0.121, 0.22, '#8b6f4a', 'metal')
+                    tree(b, x, 0.89, 18.99, 0.52, false, true)
+                  } else
+                    for (let i = 0; i < 3; i++)
+                      b.box(
+                        x,
+                        0.705 + i * 0.054,
+                        18.94,
+                        0.31,
+                        0.049,
+                        0.24,
+                        ['#7c533d', '#c8c0af', '#323e43'][i],
+                        'matte',
+                        false,
+                        i * 0.15,
+                      )
+                }
+              }
+              for (let j = 0; j < 4; j++) phone(b, -23.8, 4 + j * 1.94)
+              windowLounge(b, cut)
+              // Fluted panels line the lift core. Leave the three openings clear.
+              for (const s of [-1, 1]) {
+                for (const j of [1, 2, 3]) {
+                  const x = s * (1.33 + 2.66 * j)
+                  for (let k = -8; k <= 8; k++) {
+                    b.box(x + k * 0.155, 1.358, 8.267, 0.117, 2.676, 0.064, '#b1977f', 'wood')
+                  }
+                  b.box(x, 2.68, 8.307, 2.63, 0.022, 0.057, 'white', 'lit#ffe4c0')
+                  b.box(x, 0.072, 8.304, 2.653, 0.139, 0.062, '#4c433c', 'metal')
+                }
+                for (const z of [9.8, ...(layout === 'Fitted Office' ? [15.1] : [])]) {
+                  b.box(s * 1.052, 0.413, z, 0.311, 0.827, 1.698, '#d0cec1', 'stone', true)
+                  b.box(s * 1.052, 0.842, z, 0.327, 0.032, 1.722, '#42382c', 'metal')
+                  for (let i = -4; i <= 4; i++) {
+                    for (let j = 0; j < 5; j++)
+                      b.at(s * 1.052, 0.847, z + i * 0.173, j * 2.4 + i * 0.62, () => {
+                        const h = 0.231 + 0.084 * Math.sin(i * 1.8 + j)
+                        b.shape(
+                          'blade',
+                          [0, h * 0.391, 0.082],
+                          [0.109, h, 0.086],
+                          ['#30482b', '#89a444', '#426b2e'][(i + j + 6) % 3],
+                          'botanical',
+                          [0.633, 0, 0.269],
+                        )
+                      })
+                  }
+                }
+              }
+              if (!cut) {
+                for (let k = 0; k < 11; k++)
+                  b.box(-0.224, 2.631, 11.734 + k * 0.155, 26.97, 0.213, 0.058, '#c39468', 'wood')
+                for (let k = 0; k < 10; k++)
+                  b.box(k * 1.38 + 0.62, 2.721, 18.223, 0.024, 0.054, 2.946, '#7d7b71', 'metal')
+              }
+              for (const s of [-1, 1]) {
+                if (s < 0) lounge(b, s * 19.49, 15.4)
+                for (const j of [7, 17]) {
+                  indoorPlant(b, s * 15, j, 2.23)
+                }
+                planter(b, s * 14.8, 0, 11.93, 1.08, 4)
+              }
+              if (layout === 'Co-working') {
+                for (const s of [-1, 1])
+                  for (let j = 0; j < 3; j++) {
+                    const x = s * (3 + j * 4.4)
+                    b.cyl(x, 0.4, 15.3, 0.13, 0.8, dark)
+                    b.cyl(x, 0.82, 15.3, 1.21, 0.081, 'white', 'wood', true)
+                    for (let k = 0; k < 5; k++) b.at(x, 0, 15.3, k * pi * 0.4, () => chair(b, 0, 1.47, pi))
+                  }
+                sofa(b, 20, 6)
+              } else
+                for (let i = 0; i < 3; i++)
+                  for (const s of [-1, 1]) station(b, 18 + i * 1.78, 7 + s * 0.444, s === 1 ? 0 : pi)
             }}
+            deps={[cut, layout]}
           />
-        ))}
+        )}
+        {layout !== 'Bare Shell' &&
+          [9.8, ...(layout === 'Fitted Office' ? [15.1] : [])].map((z) => (
+            <Model
+              key={z}
+              make={(b) => {
+                for (const side of [-1, 1])
+                  for (let i = 0; i < 7; i++)
+                    for (const s of [-1, 1])
+                      station(b, side * (2.11 + 1.74 * i), z + s * 0.44, s === 1 ? 0 : pi)
+              }}
+            />
+          ))}
+      </group>
     </>
   )
 }
