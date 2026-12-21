@@ -14,6 +14,7 @@ import { LeasingHUD } from './ui/LeasingHUD'
 import { viewpoints, viewTime, defaultView, type Patch } from './model'
 import './style.css'
 import { FloorReveal, DraftingBackdrop } from './scene/FloorReveal'
+import { Interiors } from './ui/Interiors'
 import { MapCredit } from './ui/MapCredit'
 const params = new URLSearchParams(location.search)
 const start = params.get('mode')
@@ -143,4 +144,13 @@ const sheet = params.get('data')
 if (sheet && sheets.includes(sheet)) {
   document.getElementById('arrival')?.remove()
   root.render(<RecordsPage sheet={sheet} />)
+} else if (
+  params.has('interior') ||
+  (!start &&
+    !['view', 'compare', 'floor', 'layout', 'marina', 'room', 'hour', 'quality', 'data'].some((k) =>
+      params.has(k),
+    ))
+) {
+  document.getElementById('arrival')?.remove()
+  root.render(<Interiors start={params.get('interior')} />)
 } else ready.then(() => root.render(<App />))

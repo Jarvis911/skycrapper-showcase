@@ -71,7 +71,7 @@ export const defaultView: View = {
   layout: 'Fitted Office',
   time: photoHours.tower,
   measure: false,
-  occupants: true,
+  occupants: false,
   labels: false,
   panel: false,
   serial: 0,

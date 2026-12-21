@@ -1,0 +1,398 @@
+.interiors {
+  --edge: clamp(22px, 4vw, 90px);
+  --b: max(5vh, 28px);
+  background: #161616;
+  color: #fffbf3;
+  isolation: isolate;
+}
+.roomPhoto,
+.roomPhoto img,
+.roomPhoto canvas,
+.roomPhoto:after {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: inherit;
+  pointer-events: none;
+}
+.roomPhoto {
+  pointer-events: auto;
+  touch-action: pan-y;
+  user-select: none;
+  animation: roomIn 0.53s ease-out both;
+}
+@keyframes roomIn {
+  from {
+    opacity: 0.25;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.roomPhoto:after {
+  content: '';
+  background: linear-gradient(180deg, #0b0908ad, transparent 24%, transparent 54%, #090805b0 89%, #090805ce);
+}
+.quiet .roomPhoto:after {
+  display: none;
+}
+.interiors header,
+.roomLinks,
+.roomLinks a,
+.roomIndex,
+.roomIndex span,
+.roomThumbs,
+.roomInfo > div {
+  display: flex;
+  align-items: center;
+}
+.interiors header {
+  position: absolute;
+  inset: max(4.4vh, env(safe-area-inset-top), 18px) var(--edge) auto;
+  justify-content: space-between;
+}
+.roomLinks {
+  gap: 32px;
+  font-size: 14px;
+  font-weight: 650;
+}
+.roomLinks a {
+  gap: 9px;
+  text-shadow: 0 1px 8px #14100b;
+}
+.roomLinks a:hover {
+  color: var(--gold);
+}
+.roomLinks a:last-child {
+  background: #fff8e9;
+  color: #231a11;
+  padding: 13px 22px;
+  border-radius: 30px;
+  text-shadow: none;
+}
+.roomLinks a:last-child:hover {
+  background: var(--gold);
+}
+.roomInfo {
+  position: absolute;
+  left: var(--edge);
+  bottom: var(--b);
+  text-shadow: 0 2px 15px #0006;
+}
+.roomInfo > div:first-child {
+  color: #ffe1ad;
+  font-weight: 700;
+  font-size: 11px;
+  letter-spacing: 0.23em;
+  gap: 16px;
+  text-transform: uppercase;
+}
+.roomInfo i,
+.roomIndex i {
+  width: 30px;
+  height: 1px;
+  background: currentColor;
+  opacity: 0.75;
+}
+.roomInfo h1 {
+  font:
+    normal clamp(44px, min(6vw, 10vh), 116px)/1.12 Georgia,
+    serif;
+  letter-spacing: -0.04em;
+  margin-top: 10px;
+}
+.roomChoice {
+  margin-top: 21px;
+  gap: 4px;
+  background: #1b181590;
+  border: 1px solid #ffffff50;
+  border-radius: 30px;
+  padding: 4px;
+  width: fit-content;
+  backdrop-filter: blur(14px);
+}
+.roomChoice button {
+  min-height: 36px;
+  padding: 0 17px;
+  border-radius: 25px;
+  font-size: 13px;
+  font-weight: 650;
+}
+.roomChoice button:hover,
+.roomIndex button:hover,
+.roomExpand:hover {
+  background: #ffffff32;
+}
+.roomChoice button[aria-pressed='true'] {
+  background: #fff7e7;
+  color: #211a13;
+}
+.roomDock {
+  position: absolute;
+  bottom: var(--b);
+  right: var(--edge);
+  display: grid;
+  gap: 18px;
+  justify-items: end;
+}
+.roomThumbs {
+  gap: 10px;
+}
+.roomThumbs button {
+  width: clamp(48px, 4.7vw, 88px);
+  aspect-ratio: 0.8;
+  overflow: hidden;
+  opacity: 0.78;
+  border-radius: 7px;
+  transition: opacity 0.2s;
+}
+.roomThumbs img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.roomThumbs button:hover,
+.roomThumbs button[aria-current='true'] {
+  opacity: 1;
+}
+.roomThumbs button[aria-current='true'] {
+  outline: 2px solid #ffe0ad;
+  outline-offset: 3px;
+}
+.roomIndex {
+  gap: 14px;
+  padding-right: 52px;
+}
+.roomIndex span {
+  gap: 13px;
+  font-size: 12px;
+  letter-spacing: 0.12em;
+}
+.roomIndex button,
+.roomExpand {
+  height: 42px;
+  width: 42px;
+  border: 1px solid #ffffff80;
+  background: #0003;
+  backdrop-filter: blur(9px);
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+}
+.roomExpand {
+  position: absolute;
+  right: var(--edge);
+  bottom: calc(var(--b) + clamp(60px, 5.875vw, 110px) + 18px);
+}
+.quiet .roomExpand {
+  bottom: var(--b);
+}
+.divider {
+  position: absolute;
+  inset: 0 auto;
+  width: 1px;
+  background: linear-gradient(transparent, #fff9e7 31%, #fff9e7 62%, transparent 92%);
+  pointer-events: none;
+}
+.divider span {
+  position: absolute;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 54px;
+  height: 54px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  color: #211808;
+  background: #fff9e9;
+  box-shadow: 0 4px 18px #0004;
+}
+.divider svg {
+  width: 25px;
+  height: 25px;
+}
+.divider input {
+  appearance: none;
+  pointer-events: auto;
+  position: absolute;
+  top: calc(50% - 36px);
+  height: 72px;
+  cursor: ew-resize;
+  opacity: 0;
+  touch-action: none;
+  margin: 0;
+}
+.divider:focus-within span {
+  outline: 3px solid var(--gold);
+  outline-offset: 4px;
+}
+@media (max-width: 940px) {
+  .roomLinks {
+    gap: 17px;
+    font-size: 13px;
+  }
+  .roomInfo h1 {
+    font-size: 5.6vw;
+  }
+  .roomChoice button {
+    padding: 0 12px;
+  }
+}
+@media (max-width: 760px) and (orientation: portrait) {
+  .interiors {
+    --b: max(25px, env(safe-area-inset-bottom));
+    --edge: 6vw;
+  }
+  .interiors header {
+    display: block;
+  }
+  .roomLinks {
+    margin-top: 12px;
+  }
+  .roomLinks a:last-child {
+    position: absolute;
+    right: 0;
+    top: 0;
+    font-size: 12px;
+    padding: 9px 13px;
+    gap: 5px;
+  }
+  .roomPhoto:after {
+    background: linear-gradient(#100c09b5, transparent 25%, transparent 46%, #0a0805ad 74%, #090705e0);
+  }
+  .roomInfo {
+    bottom: calc(var(--b) + clamp(56px, 15vw, 80px) + 80px);
+  }
+  .roomInfo h1 {
+    font-size: clamp(32px, 10.8vw, 62px);
+    margin-top: 6px;
+  }
+  .roomInfo > div:first-child {
+    font-size: 9px;
+    letter-spacing: 0.2em;
+    gap: 10px;
+  }
+  .roomChoice {
+    margin-top: 12px;
+  }
+  .roomChoice button {
+    font-size: 12px;
+    min-height: 32px;
+  }
+  .roomDock {
+    left: var(--edge);
+    justify-items: start;
+    gap: 16px;
+  }
+  .roomIndex {
+    width: 100%;
+    padding-right: 0;
+  }
+  .roomIndex button:last-child {
+    margin-left: auto;
+    margin-right: 52px;
+  }
+  .roomThumbs {
+    width: 100%;
+    gap: 12px;
+  }
+  .roomThumbs button {
+    flex: 1;
+    width: auto;
+    min-width: 0;
+    height: clamp(56px, 15vw, 80px);
+  }
+  .roomExpand {
+    bottom: calc(var(--b) + clamp(56px, 15vw, 80px) + 16px);
+  }
+  .divider span {
+    width: 45px;
+    height: 45px;
+    top: 44%;
+  }
+  .divider input {
+    top: calc(44% - 36px);
+  }
+  .divider {
+    background: linear-gradient(transparent 6%, #fff9e7 31%, #fff9e7 50%, transparent 72%);
+  }
+}
+@media (max-height: 590px) and (orientation: landscape) {
+  .interiors {
+    --b: 16px;
+    --edge: 23px;
+  }
+  .roomLinks a:last-child {
+    padding: 8px 12px;
+  }
+  .roomInfo h1 {
+    font-size: 36px;
+    margin-top: 4px;
+  }
+  .roomInfo > div:first-child {
+    font-size: 9px;
+  }
+  .roomChoice {
+    margin-top: 6px;
+  }
+  .roomChoice button {
+    min-height: 26px;
+    font-size: 11px;
+  }
+  .roomThumbs button {
+    width: 40px;
+  }
+  .roomIndex button,
+  .roomExpand {
+    height: 36px;
+    width: 36px;
+  }
+  .roomIndex {
+    padding-right: 46px;
+  }
+  .roomDock {
+    gap: 10px;
+  }
+  .roomExpand {
+    bottom: 76px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .roomPhoto {
+    animation: none;
+  }
+}
+@media (max-width: 365px) and (orientation: portrait) {
+  .roomLinks a:last-child {
+    font-size: 11px;
+    padding: 8px 9px;
+  }
+  .roomIndex {
+    gap: 8px;
+  }
+  .roomIndex span {
+    gap: 7px;
+  }
+  .roomChoice button {
+    padding: 0 9px;
+  }
+}
+@media (max-height: 680px) and (orientation: portrait) {
+  .interiors {
+    --b: 16px;
+  }
+  .divider span {
+    top: 39%;
+  }
+  .divider input {
+    top: calc(39% - 36px);
+  }
+  .roomInfo h1 {
+    font-size: 32px;
+  }
+  .roomChoice {
+    margin-top: 6px;
+  }
+}

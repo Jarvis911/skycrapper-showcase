@@ -703,7 +703,7 @@ export function RecordsPage({ sheet }: { sheet: string }) {
       <article>
         <header className="flex items-center justify-between">
           <h1>The Hallmark</h1>
-          <a href={location.pathname}>
+          <a href="?mode=orbit">
             3D view <ArrowUpRight size={16} />
           </a>
         </header>

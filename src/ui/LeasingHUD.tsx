@@ -59,14 +59,14 @@ const modes = ['City Orbit', 'Cutaway', 'Walkthrough'] as Mode[]
 const modesIcon = [Drone, Layers, Footprints]
 function Brand() {
   return (
-    <div className="brand flex items-center">
+    <a href="?interior=studio" title="Floor 18 interiors" className="brand flex items-center">
       <svg width="45" height="50" viewBox="0 0 45 50" fill="none" stroke="currentColor" strokeWidth="2.2">
         <path d="M4 44V13L23 3v41M10 41V16l7-4v30M29 8l11 6v30M29 42V17l5 3v22M2 46h40" />
       </svg>
       <div>
         <div className="wordmark">The Hallmark</div>
       </div>
-    </div>
+    </a>
   )
 }
 function Plan({ type }: { type: number }) {
@@ -395,10 +395,7 @@ export function LeasingHUD({ view: v, patch }: { view: View; patch: Patch }) {
                   <Moon size={14} />
                 </div>
                 {walk && floor >= 6 && v.layout !== 'Bare Shell' && (
-                  <button
-                    aria-pressed={v.occupants}
-                    onClick={() => patch({ occupants: !v.occupants })}
-                  >
+                  <button aria-pressed={v.occupants} onClick={() => patch({ occupants: !v.occupants })}>
                     Show people
                     {v.occupants && <Check />}
                   </button>
@@ -473,11 +470,7 @@ export function LeasingHUD({ view: v, patch }: { view: View; patch: Patch }) {
                   <span className="eyebrow">Select a floor</span>
                   <div className="floorGrid">
                     {floors.map((f) => (
-                      <button
-                        className={floor === f ? 'active' : ''}
-                        key={f}
-                        onClick={() => selectFloor(f)}
-                      >
+                      <button className={floor === f ? 'active' : ''} key={f} onClick={() => selectFloor(f)}>
                         {level(f)}
                       </button>
                     ))}
@@ -617,6 +610,10 @@ export function LeasingHUD({ view: v, patch }: { view: View; patch: Patch }) {
       </nav>
       {popup === 'jump' && (
         <div className="popover destinations">
+          <span className="jumpTitle">Floor 18 interiors</span>
+          <button onClick={() => (location.search = '?interior=studio')}>Studio comparison</button>
+          <button onClick={() => (location.search = '?interior=window')}>Window seat</button>
+          <button onClick={() => (location.search = '?interior=boardroom')}>Evening boardroom</button>
           <span className="jumpTitle">City views</span>
           {(Object.keys(viewpoints) as (keyof typeof viewpoints)[]).map((key) => (
             <button
@@ -736,8 +733,8 @@ export function LeasingHUD({ view: v, patch }: { view: View; patch: Patch }) {
       {modal === 'help' && (
         <Dialog title="Explore The Hallmark" close={close}>
           <p>
-            Drag to orbit, pinch or scroll to zoom, and right-drag to pan. Select a level on the tower or
-            use the floor menu. Tap the eye for landmarks. Choose a layout to see the cutaway.
+            Drag to orbit, pinch or scroll to zoom, and right-drag to pan. Select a level on the tower or use
+            the floor menu. Tap the eye for landmarks. Choose a layout to see the cutaway.
           </p>
           <p>
             In Walkthrough, drag to look around. Move with WASD or the arrow keys and hold Shift to sprint.

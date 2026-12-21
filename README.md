@@ -6,17 +6,23 @@ Interactive site atlas and architectural studies for 15 Tran Bach Dang, Thu Thie
 
 The data pages work with WebGL disabled. Select an outline or the GS25 point to inspect the original OpenStreetMap record. The Towers tab lists 59 architectural heights and three records with floor counts. [River](https://the-hallmark-3d.vercel.app/?data=river) identifies landings, ferry routes, piers and ramps. [Photos](https://the-hallmark-3d.vercel.app/?data=photos) gives the errors at 100 control points. [Sources](https://the-hallmark-3d.vercel.app/?data=sources) links to the references and eight downloads. See [rebuilding the data](DATA.md) for source editions, licenses, assumptions and scripts. Open the 3D view to explore architectural interpretations. Walkthrough and Design contain optional interior concepts.
 
-[City orbit](https://the-hallmark-3d.vercel.app/) · [Reception](https://the-hallmark-3d.vercel.app/?mode=walk&room=Reception) · [Bare floor](https://the-hallmark-3d.vercel.app/?mode=walk&floor=18&layout=bare) · [Fitted concept](https://the-hallmark-3d.vercel.app/?mode=walk&floor=18) · [Boardroom](https://the-hallmark-3d.vercel.app/?mode=walk&room=Boardroom)
+[City orbit](https://the-hallmark-3d.vercel.app/?mode=orbit) · [Reception](https://the-hallmark-3d.vercel.app/?mode=walk&room=Reception) · [Bare floor](https://the-hallmark-3d.vercel.app/?mode=walk&floor=18&layout=bare) · [Fitted concept](https://the-hallmark-3d.vercel.app/?mode=walk&floor=18) · [Boardroom](https://the-hallmark-3d.vercel.app/?mode=walk&room=Boardroom)
 
 [Window lounge](https://the-hallmark-3d.vercel.app/?mode=walk&room=Window%20lounge) · [Workstations](https://the-hallmark-3d.vercel.app/?mode=walk&room=Workstations) · [GS25 entrance](https://the-hallmark-3d.vercel.app/?mode=walk&room=GS25) · [Aisles](https://the-hallmark-3d.vercel.app/?mode=walk&room=GS25%20aisles) · [Hot food counter](https://the-hallmark-3d.vercel.app/?mode=walk&room=Hot%20food%20counter)
 
+## Floor 18 interiors
+
+The [studio comparison](https://the-hallmark-3d.vercel.app/) opens with an empty-to-furnished reveal. Drag the divider or focus it and use the arrow keys. Choose a thumbnail, swipe or use the arrows outside the slider to explore five scenes. Play cycles through the views. **Walk in 3D** opens the corresponding area in the interactive floor model. Select The Hallmark in the model to return to the comparison.
+
+The people, fit-out and window views in these six images are original AI-generated concepts. They illustrate design ideas for Floor 18. Actual tenancies, layouts and sightlines may differ. The images do not use the map layers. Desktop pointer movement uses depth estimates from [Depth Anything V2 Small](https://huggingface.co/onnx-community/depth-anything-v2-small) projected onto a perspective mesh. Only the estimated depths and WebP images ship with the site. Touch devices, reduced motion and browsers without WebGL use the same compositions without camera movement.
+
 ## Floor 18 tour
 
-[Open the floor reveal](https://the-hallmark-3d.vercel.app/?tour=18) to see the tower separate and an illustrative office fit-out appear. The opening uses a dusk render from this model projected onto the tower envelope. The separation illustrates the selected floor. It is not a construction drawing. Choose **Skip intro** or press Escape to go straight to Design. The intro is also skipped when reduced motion is preferred. Switch layouts in Design or enter Walkthrough to explore at eye level.
+[Open the floor reveal](https://the-hallmark-3d.vercel.app/?tour=18&mode=cutaway) to see the tower separate and an illustrative office fit-out appear. The opening uses a dusk render from this model projected onto the tower envelope. The separation illustrates the selected floor. It is not a construction drawing. Choose **Skip intro** or press Escape to go straight to Design. The intro is also skipped when reduced motion is preferred. Switch layouts in Design or enter Walkthrough to explore at eye level.
 
 ### Inside the office
 
-[Visit the workstations](https://the-hallmark-3d.vercel.app/?mode=walk&floor=18&room=Workstations) or [see the window counter](https://the-hallmark-3d.vercel.app/?mode=walk&floor=18&room=Window%20lounge). The office walkthrough opens at 16:45 local time. Use the lighting menu to change the hour or switch **Show people** off to inspect the furniture. The bare floor and design view stay empty of people. Reduced motion keeps the figures still.
+[Visit the workstations](https://the-hallmark-3d.vercel.app/?mode=walk&floor=18&room=Workstations) or [see the window counter](https://the-hallmark-3d.vercel.app/?mode=walk&floor=18&room=Window%20lounge). The office walkthrough opens at 16:45 local time. Use the lighting menu to change the hour or turn on **Show people** to add schematic figures for scale. The bare floor and design view stay empty of people. Reduced motion keeps the figures still.
 
 The occupants, poses and seating assignments illustrate possible use of the space. They do not represent tenants, occupancy or available desks. Lighting uses the site's reference sun position and approximate light falloff through the glazing.
 
