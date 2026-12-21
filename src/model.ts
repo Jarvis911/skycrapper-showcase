@@ -57,6 +57,7 @@ export type View = {
   layout: Layout
   time: number
   measure: boolean
+  occupants: boolean
   labels: boolean
   panel: boolean
   serial: number
@@ -70,6 +71,7 @@ export const defaultView: View = {
   layout: 'Fitted Office',
   time: photoHours.tower,
   measure: false,
+  occupants: true,
   labels: false,
   panel: false,
   serial: 0,

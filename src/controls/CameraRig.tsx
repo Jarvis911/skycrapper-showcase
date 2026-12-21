@@ -18,7 +18,7 @@ const points: Record<string, V> = {
   'Window lounge': [18.417, 12.94, -2.415],
   'Ba Son Bridge': [158, -24, -1.4],
   'Sky Terrace Café': [1.5, 16.36, 0.288],
-  Workstations: [0, 17.65, -1.11],
+  Workstations: [0.56, 12.4, -pi / 2],
   Boardroom: [-15.1, -11.34, 0.23],
   'Phone booths': [-19, 7, pi / 2],
   Pantry: [-19, -5, pi / 2],
@@ -140,7 +140,7 @@ export function CameraRig({ view: v, patch }: { view: View; patch: Patch }) {
                   ? [0, 21, 0]
                   : v.layout === 'Bare Shell'
                     ? [-15.3, 12.47, -1.535]
-                    : [0, 17.65, -1.11])
+                    : points.Workstations)
       lens.current =
         pending === 'Reception' && size.width >= size.height
           ? 45

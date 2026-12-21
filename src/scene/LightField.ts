@@ -31,7 +31,11 @@ export function addIndoorLighting(mat: T.Material) {
         '#include <project_vertex>',
         `
  #include <project_vertex>
- sitePos=(modelMatrix*instanceMatrix*vec4(transformed,1.)).xyz;`,
+ #ifdef USE_INSTANCING
+   sitePos=(modelMatrix*instanceMatrix*vec4(transformed,1.)).xyz;
+ #else
+   sitePos=(modelMatrix*vec4(transformed,1.)).xyz;
+ #endif`,
       )
     shader.fragmentShader =
       'uniform vec4 room; uniform vec3 roomSun; varying vec3 sitePos;\n' +
@@ -91,7 +95,8 @@ export function addIndoorLighting(mat: T.Material) {
      float t=min(rayToGlass.x,rayToGlass.y);
      float rayHeight=p.y+t*roomSun.y;
      vec2 pane=p.xz+t*roomSun.xz;
-     float frameDistance=abs(fract((rayToGlass.x<rayToGlass.y?pane.y:pane.x)/1.51)-.5);
+     float glassAxis=rayToGlass.x<rayToGlass.y?pane.y:pane.x;
+     float frameDistance=abs(fract(office?(glassAxis+(rayToGlass.x<rayToGlass.y?20.:25.))/2.:glassAxis/1.51)-.5);
      float sunlit=(1.-smoothstep(ceiling-.4,ceiling-.18,rayHeight))*step(.19,rayHeight)*smoothstep(.018,.068,.5-frameDistance);
      sunlit*=smoothstep(.0,.12,roomSun.y)*(1.-room.w)*step(0.,room.y)*(1.-isCeiling);
      vec3 glare=mix(vec3(.85,.9,1.),vec3(1.45,.84,.44),smoothstep(13.,17.,room.z));
@@ -103,10 +108,10 @@ export function addIndoorLighting(mat: T.Material) {
        float carpetShadow=1.-isGround*(.32*row+.43*screen);
        bounce*=vec3(.799,.867,.944)*carpetShadow;
        bounce+=row*vec3(.51,.45,.34)*smoothstep(.49,.9,p.y)*(1.-reveal);
-       sunlit*=.63;
+       sunlit*=.92;
        if(p.x>15.&&p.z>10.){
         bounce*=.72-.29*reveal;
-        sunlit*=.27;
+        sunlit*=.85;
         bounce+=vec3(.13,.159,.195)*nearWindow;
         float carpet=step(.01,p.y)*(1.-smoothstep(.03,.36,p.y));
         bounce*=1.-.31*carpet;
@@ -181,6 +186,32 @@ export function addIndoorLighting(mat: T.Material) {
        outgoingLight*=vec3(.88,.90,.934)*(.46+.23*poolX+.38*faceLight);
        outgoingLight+=vec3(.98,.77,.48)*uplight*.283;
        outgoingLight+=vec3(1.,.89,.72)*.28*faceLight*smoothstep(2.14,2.56,p.y);
+     }
+     // Broad sources along each pendant and the copper light that grazes
+     // the floor through the west glazing as the sun approaches the river.
+     if(office&&room.y<100.){
+       float west=smoothstep(14.,16.6,room.z)*(1.-smoothstep(17.4,18.25,room.z));
+       vec3 nWorld=inverseTransformDirection(normal,viewMatrix);
+       float glassLight=exp(-max(0.,wall)*.255);
+       float ceilingWash=exp(-abs(ceiling-p.y)*4.);
+       float fromGlass=max(0.,dot(nWorld,roomSun));
+       float bay=smoothstep(13.,18.,p.x)*smoothstep(8.,11.,p.z);
+       float deskRow=abs(abs(p.z-12.45)-2.65);
+       float desks=1.-smoothstep(12.7,13.85,abs(p.x));
+       float pendant=exp(-deskRow*1.31)*desks;
+       float slats=(1.-smoothstep(.72,1.,abs(p.z-12.51)))*desks;
+       float worktop=exp(-abs(p.y-.785)*3.95);
+       float lamp=exp(-7.*abs(mod(abs(p.x)-.825,1.74)-.87))*worktop*pendant;
+       float gridShadow=1.-.52*isGround*desks*exp(-deskRow*1.07);
+       float feet=1.-.55*isGround*bay*exp(-abs(p.x-23.58)*2.7);
+       float fill=(.49+.26*glassLight+.12*pool+.065*pendant);
+       outgoingLight*=vec3(.92,1.,1.1)*fill*feet*gridShadow;
+       outgoingLight+=diffuseColor.rgb*(vec3(1.0,.69,.37)*(.29*pendant+.98*lamp+.19*slats*ceilingWash)
+          +vec3(.63,.79,1.)*.24*glassLight*(1.-room.w));
+       float strip=exp(-pow(abs(deskRow)*1.5,2.))*desks;
+       outgoingLight+=vec3(.21,.125,.058)*strip*ceilingWash;
+       outgoingLight+=diffuseColor.rgb*vec3(1.,.49,.17)*west*(sunlit*(.8+1.2*fromGlass)+glassLight*(.18+.51*fromGlass));
+       outgoingLight+=vec3(.052,.029,.012)*west*glassLight;
      }
      if(room.y==1.&&isGround>.99){
        outgoingLight+=diffuseColor.rgb*vec3(.44,.39,.34);

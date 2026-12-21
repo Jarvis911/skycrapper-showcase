@@ -14,6 +14,12 @@ The data pages work with WebGL disabled. Select an outline or the GS25 point to 
 
 [Open the floor reveal](https://the-hallmark-3d.vercel.app/?tour=18) to see the tower separate and an illustrative office fit-out appear. The opening uses a dusk render from this model projected onto the tower envelope. The separation illustrates the selected floor. It is not a construction drawing. Choose **Skip intro** or press Escape to go straight to Design. The intro is also skipped when reduced motion is preferred. Switch layouts in Design or enter Walkthrough to explore at eye level.
 
+### Inside the office
+
+[Visit the workstations](https://the-hallmark-3d.vercel.app/?mode=walk&floor=18&room=Workstations) or [see the window counter](https://the-hallmark-3d.vercel.app/?mode=walk&floor=18&room=Window%20lounge). The office walkthrough opens at 16:45 local time. Use the lighting menu to change the hour or switch **Show people** off to inspect the furniture. The bare floor and design view stay empty of people. Reduced motion keeps the figures still.
+
+The occupants, poses and seating assignments illustrate possible use of the space. They do not represent tenants, occupancy or available desks. Lighting uses the site's reference sun position and approximate light falloff through the glazing.
+
 ## Comparing photographs and geometry
 
 Use [Compare photos](https://the-hallmark-3d.vercel.app/?compare=1) or open the comparison from the 3D view. Choose a camera, including [the river view](https://the-hallmark-3d.vercel.app/?view=profile&compare=1) and [the boulevard](https://the-hallmark-3d.vercel.app/?view=front&compare=1). Drag the divider over the portion covered by the original photograph. The control-points button shows gold rings at the source landmarks and blue dots at the projected model coordinates. Escape or the 3D button returns to orbit. A comparison resets the view and time to the matching camera. Select the main tower to inspect a floor. Selecting a neighbouring envelope opens its mapped record.

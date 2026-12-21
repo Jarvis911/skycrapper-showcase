@@ -394,6 +394,15 @@ export function LeasingHUD({ view: v, patch }: { view: View; patch: Patch }) {
                   />
                   <Moon size={14} />
                 </div>
+                {walk && floor >= 6 && v.layout !== 'Bare Shell' && (
+                  <button
+                    aria-pressed={v.occupants}
+                    onClick={() => patch({ occupants: !v.occupants })}
+                  >
+                    Show people
+                    {v.occupants && <Check />}
+                  </button>
+                )}
               </div>
             )}
           </section>

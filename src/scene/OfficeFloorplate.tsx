@@ -1,3 +1,5 @@
+import { banks, deskX } from './Seating'
+import { StudioTeam } from './StudioTeam'
 import { windowLounge, indoorPlant } from './WindowLounge'
 import { services } from './ShellServices'
 import type { Layout } from '../model'
@@ -118,10 +120,19 @@ function ceiling(b: Draw) {
       }
     }
 }
-export function OfficeFloorplate({ layout, cut }: { layout: Layout; cut: boolean }) {
+export function OfficeFloorplate({
+  layout,
+  cut,
+  occupants,
+}: {
+  layout: Layout
+  cut: boolean
+  occupants: boolean
+}) {
   return (
     <>
       {!cut && <VanityMirrors />}
+      {occupants && !cut && layout !== 'Bare Shell' && <StudioTeam layout={layout} />}
       <Model
         make={(b) => {
           b.box(0, -0.28, 0, 50, 0.45, 40, '#d4d4d4')
@@ -243,14 +254,21 @@ export function OfficeFloorplate({ layout, cut }: { layout: Layout; cut: boolean
           />
         )}
         {layout !== 'Bare Shell' &&
-          [9.8, ...(layout === 'Fitted Office' ? [15.1] : [])].map((z) => (
+          banks.slice(0, layout === 'Fitted Office' ? 2 : 1).map(({ z, front, back }) => (
             <Model
               key={z}
               make={(b) => {
                 for (const side of [-1, 1])
                   for (let i = 0; i < 7; i++)
                     for (const s of [-1, 1])
-                      station(b, side * (2.11 + 1.74 * i), z + s * 0.44, s === 1 ? 0 : pi)
+                      station(
+                        b,
+                        side * deskX(i),
+                        z + s * 0.44,
+                        s === 1 ? 0 : pi,
+                        false,
+                        (s === 1 ? front : back).includes(i),
+                      )
               }}
             />
           ))}

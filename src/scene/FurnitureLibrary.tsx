@@ -1,3 +1,4 @@
+import { chairOffset } from './Seating'
 import { Draw, pi, random, type V } from './kit'
 const black = '#242c32',
   steel = '#bbc2c2',
@@ -100,7 +101,7 @@ export function chair(b: Draw, x: number, z: number, a = 0, leather = false) {
     }
   })
 }
-export function station(b: Draw, x: number, z: number, a = 0, reception = false) {
+export function station(b: Draw, x: number, z: number, a = 0, reception = false, occupied = false) {
   b.at(x, 0, z, a, () => {
     if (!reception) {
       b.shade(0, 0, 0, 2.9, 1.68)
@@ -142,7 +143,7 @@ export function station(b: Draw, x: number, z: number, a = 0, reception = false)
             [0, 0, 0.022],
             [0.572, 0.33, 1],
             'white',
-            mode < 2
+            mode < 2 && !occupied
               ? 'standby'
               : s > 0
                 ? mode < 5
@@ -222,7 +223,8 @@ export function station(b: Draw, x: number, z: number, a = 0, reception = false)
       }
       if (r() < 0.38) b.box(-0.45, 0.809, 0.197, 0.08, 0.016, 0.159, '#28292a', 'shiny', false, 0.21)
     }
-    chair(b, r() * 0.12 - 0.06, 0.793 + r() * 0.309, pi + (r() - 0.5) * 0.71)
+    if (occupied) chair(b, 0, chairOffset, pi)
+    else chair(b, r() * 0.12 - 0.06, 0.793 + r() * 0.309, pi + (r() - 0.5) * 0.71)
   })
 }
 export function stool(b: Draw, x: number, z: number) {

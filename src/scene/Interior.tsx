@@ -23,7 +23,7 @@ export function Interior({ view: v }: { view: View }) {
       ) : f < 5 ? (
         <Retail cut={cut} />
       ) : (
-        <OfficeFloorplate cut={cut} layout={v.layout} />
+        <OfficeFloorplate occupants={v.occupants} cut={cut} layout={v.layout} />
       )}
       <Elevators cut={cut} floor={f} />
     </group>

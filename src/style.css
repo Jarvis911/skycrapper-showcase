@@ -651,6 +651,8 @@ nav i {
   gap: 1px;
 }
 .daylight .popover {
+  max-height: calc(100dvh - 115px);
+  overflow-y: auto;
   top: calc(100% + 10px);
   left: auto;
   right: 0;

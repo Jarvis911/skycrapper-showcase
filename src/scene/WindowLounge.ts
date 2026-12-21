@@ -1,3 +1,4 @@
+import { counterSeats } from './Seating'
 import { pi, random, type Draw } from './kit'
 const black = '#312f2a'
 function tray(b: Draw, x: number, z: number, h: number) {
@@ -6,9 +7,7 @@ function tray(b: Draw, x: number, z: number, h: number) {
     b.shape('polishedPost', [0, h, 0], [0.591, 0.047, 0.591], '#f8ddd2', 'matte', [0, 0, 0], true)
     b.shape('ring', [0, h + 0.031, 0], [0.63, 0.63, 0.112], '#e9cfc1', 'matte', [pi / 2, 0, 0])
     for (let j = 0; j < 3; j++)
-      b.at(0, 0, 0, (j * pi * 2) / 3, () =>
-        b.beam([0, 0.01, 0.233], [0, h, 0.124], 0.023, '#c89560', 'wood'),
-      )
+      b.at(0, 0, 0, (j * pi * 2) / 3, () => b.beam([0, 0.01, 0.233], [0, h, 0.124], 0.023, '#c89560', 'wood'))
   })
 }
 export function indoorPlant(b: Draw, x: number, z: number, h: number) {
@@ -139,6 +138,23 @@ export function windowLounge(b: Draw, cut: boolean) {
     for (let i = -3; i <= 3; i++) {
       const x = i * 0.859,
         c = i % 2 ? '#ecad40' : '#50595b'
+      if (counterSeats.includes(i)) {
+        b.box(x, 1.103, 0.08, 0.39, 0.017, 0.268, '#9b9f9d', 'metal')
+        b.box(x, 1.114, 0.11, 0.337, 0.006, 0.132, '#27303b')
+        b.shape('bevel', [x, 1.236, -0.083], [0.39, 0.256, 0.014], '#282627', 'matte', [-0.16, 0, 0])
+        b.shape(
+          'plane',
+          [x, 1.237, -0.074],
+          [0.368, 0.228, 1],
+          'white',
+          i === 1 ? 'design' : 'code',
+          [-0.16, 0, 0],
+        )
+        b.cyl(x - 0.307, 1.156, 0.057, 0.043, 0.123, '#eeebdf')
+        b.cyl(x - 0.307, 1.22, 0.057, 0.04, 0.005, '#4b2b19')
+        b.shape('ring', [x - 0.354, 1.156, 0.057], [0.044, 0.069, 0.082], '#eeebdf')
+        b.shade(x, 0, 0.55, 1.354, 1.42)
+      }
       b.shade(x, 0, 0.673, 0.9, 1)
       b.shape('cushion', [x, 0.758, 0.711], [0.425, 0.103, 0.431], c, 'fabric', [0, 0, 0], true)
       b.soft(x, 0.94, 0.899, 0.439, 0.348, 0.102, c, 'fabric', 0.112)

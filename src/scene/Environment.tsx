@@ -301,7 +301,7 @@ export function Environment({ view: v, quality }: { view: View; quality: boolean
   useEffect(() => {
     gl.shadowMap.autoUpdate = quality && walk
     gl.shadowMap.needsUpdate = true
-  }, [quality, v.time, v.mode, v.floor, v.layout, v.viewpoint])
+  }, [quality, v.time, v.mode, v.floor, v.layout, v.viewpoint, v.occupants])
   const reflection = useMemo(
     () =>
       new Effect('Reflections', ssr, {
