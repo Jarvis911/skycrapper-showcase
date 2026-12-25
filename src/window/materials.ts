@@ -14,7 +14,9 @@ varying vec2 st;
 const float PI=3.14159265;
 vec3 viewCity(vec3 d,float offset,float elevation){
  vec2 q=vec2(atan(d.x,-d.z)/(2.*PI)+offset,.5+asin(clamp(d.y,-1.,1.))/PI+elevation);
- vec3 c=texture2D(city,q).rgb;
+ // Longitude jumps by one turn at the rear meridian. Use a fixed
+ // panorama level so implicit derivatives never blur a vertical stripe.
+ vec3 c=textureLod(city,q,0.).rgb;
  float mist=smoothstep(.39,.53,q.y);
  c=mix(c,vec3(dot(c,vec3(.29,.58,.13))),.26);
  return c*mix(vec3(.69,.65,.68),vec3(.8,.83,.86),mist)+vec3(.023,.041,.067)*mist;
@@ -84,7 +86,8 @@ varying vec2 st;
 varying vec3 p;
 void main(){
  st=uv;
- float d=texture2D(depthMap,uv).r;
+ float seam=smoothstep(0.,.05,min(uv.x,1.-uv.x));
+ float d=mix(texture2D(depthMap,vec2(0.,uv.y)).r,texture2D(depthMap,uv).r,seam);
  float radius=1./(.135+.64*d);
  float a=(uv.x-.5)*6.283185;
  float arc=a-.30*sin(a);

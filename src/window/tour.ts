@@ -385,7 +385,7 @@ export async function startTour(
         e.key === 'Enter'
       )
         return
-      if (e.key === 'Escape') leave()
+      if (e.key === 'Escape' || e.key.toLowerCase() === 'q') leave()
       if (!active && e.key === 'Enter') el('enterTour').click()
       if (active && travel === 1 && e.key.toLowerCase() === 'c') act('curtains')
       move.add(e.key.toLowerCase())
@@ -465,7 +465,11 @@ export async function startTour(
       chair: [board ? 0.345 : 0.341, 0.37, seated ? 'Stand up' : 'Take a seat'],
       tv: [board ? 0.255 : 0.207, 0.52, tv ? 'Turn screen off' : 'Turn screen on'],
       lamp: [board ? 0.785 : 0.724, 0.54, lit ? 'Dim the lights' : 'Turn lights on'],
-      curtains: [open ? 0.944 : 1, open ? 0.402 : 0.49, open ? 'Close curtains' : 'Open curtains'],
+      curtains: [
+        open ? (camera.aspect < 0.8 ? 0.98 : 0.944) : 1,
+        open ? 0.402 : 0.49,
+        open ? 'Close curtains' : 'Open curtains',
+      ],
     } as const
     camera.updateProjectionMatrix()
     camera.updateMatrixWorld()
