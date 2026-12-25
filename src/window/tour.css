@@ -1,0 +1,180 @@
+.windowTour {
+  background: #111b26;
+  font-family: 'Manrope Variable', sans-serif;
+  color: white;
+  user-select: none;
+}
+.windowTour canvas,
+#tourUI {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+#tourUI {
+  pointer-events: none;
+  --pad: clamp(19px, 3.3vw, 55px);
+  text-shadow: 0 2px 12px #04080fa6;
+  background: linear-gradient(0deg, #04091480, transparent 31%, transparent 77%, #09162b42);
+}
+#tourUI button,
+#tourUI nav,
+#tourUI a {
+  pointer-events: auto;
+}
+#tourUI button {
+  font: inherit;
+  color: inherit;
+  text-shadow: inherit;
+}
+.wtBrand,
+.wtMenu,
+.wtIntro,
+.wtRoom > *,
+#windowHint,
+#tourUI nav {
+  position: absolute;
+}
+.wtBrand,
+.wtMenu,
+#outside,
+.wtHelp {
+  top: var(--pad);
+}
+.wtBrand,
+.wtIntro,
+#outside,
+.wtFloor {
+  left: var(--pad);
+}
+.wtBrand {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  font-size: clamp(16px, 1.9vw, 30px);
+  font-weight: 650;
+  letter-spacing: -0.05em;
+  line-height: 36px;
+}
+.wtBrand i {
+  width: 20px;
+  height: 21px;
+  border-inline: 3px solid white;
+  background: linear-gradient(
+    90deg,
+    transparent 22%,
+    white 22% 41%,
+    transparent 41% 59%,
+    white 59% 78%,
+    transparent 78%
+  );
+  transform: skewY(-19deg);
+}
+.wtMenu,
+#cityView,
+#tourUI nav {
+  right: var(--pad);
+}
+#tourUI .wtPill,
+#tourUI nav {
+  background: #0d1520aa;
+  backdrop-filter: blur(14px);
+  padding: 9px 16px;
+  border: 1px solid #fff4;
+  font-size: clamp(12px, 1.24vw, 15px);
+  border-radius: 22px;
+  font-weight: 600;
+}
+#tourUI button.wtPill:hover {
+  background: #0d1520de;
+}
+#tourUI nav {
+  top: calc(var(--pad) + 50px);
+  width: 235px;
+  z-index: 2;
+  border-radius: 18px;
+  padding: 14px 19px;
+}
+#tourUI nav a {
+  display: block;
+  padding: 9px 0;
+}
+#tourUI nav a:hover {
+  text-decoration: underline;
+}
+#tourUI nav p {
+  font-size: 12px;
+  color: #d7dce4;
+  margin: 10px 0;
+}
+.wtIntro,
+.wtFloor,
+#cityView {
+  bottom: var(--pad);
+}
+#tourUI #enterTour {
+  text-align: left;
+  font-weight: 510;
+  letter-spacing: -0.055em;
+  line-height: 1.04;
+  font-size: clamp(32px, min(4.45vw, 7.7vh), 76px);
+}
+.wtIntro p,
+.wtFloor {
+  font-size: clamp(12px, 1.38vw, 18px);
+  margin: 14px 0 0;
+}
+.wtFloor {
+  line-height: 38px;
+}
+.wtHelp {
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+#tourUI .wtSpot {
+  transform: translate(-50%, -50%);
+  border-radius: 8px;
+  padding: 8px 11px;
+  white-space: nowrap;
+}
+.wtSpot:before {
+  content: '';
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin: 0 8px 2px 0;
+  border-radius: 50%;
+  background: white;
+  box-shadow: 0 0 9px #fff;
+}
+#tourUI #windowHint {
+  border-radius: 7px;
+  white-space: pre;
+  padding: 7px 12px;
+  font-size: clamp(13px, 1.55vw, 18px);
+}
+#tourUI:not([data-mode='tower']) :is(.wtIntro, .wtBrand),
+#tourUI:not([data-mode='room']) .wtRoom,
+#tourUI[data-mode='flying'] .wtMenu {
+  display: none;
+}
+@media (max-width: 710px) {
+  .wtHelp {
+    display: none;
+  }
+  .wtFloor {
+    font-size: 11px;
+  }
+  #tourUI .wtPill {
+    padding: 8px 12px;
+  }
+}
+@media (max-aspect-ratio: 3/4) {
+  .wtIntro {
+    bottom: 5vh;
+  }
+  #tourUI #enterTour {
+    font-size: clamp(29px, 4vh, 45px);
+  }
+}

@@ -1,3 +1,4 @@
+import { WindowTour } from './window/WindowTour'
 import { RecordsPage, sheets } from './ui/Evidence'
 import { ready } from './scene/Atmosphere'
 import { FramePacing } from './controls/FramePacing'
@@ -90,7 +91,11 @@ function App() {
         shadows
         dpr={soft ? Math.min(1, 1250 / innerWidth) : [1, 1.5]}
         camera={{ near: 0.55, far: 3200, fov: 39, position: [147, 87, 205] }}
-        gl={{ antialias: true, powerPreference: 'high-performance', toneMapping: T.ACESFilmicToneMapping }}
+        gl={{
+          antialias: true,
+          powerPreference: 'high-performance',
+          toneMapping: T.ACESFilmicToneMapping,
+        }}
         onCreated={({ gl }) => {
           requestAnimationFrame(() =>
             requestAnimationFrame(() => document.getElementById('arrival')?.remove()),
@@ -144,13 +149,14 @@ const sheet = params.get('data')
 if (sheet && sheets.includes(sheet)) {
   document.getElementById('arrival')?.remove()
   root.render(<RecordsPage sheet={sheet} />)
-} else if (
-  params.has('interior') ||
-  (!start &&
-    !['view', 'compare', 'floor', 'layout', 'marina', 'room', 'hour', 'quality', 'data'].some((k) =>
-      params.has(k),
-    ))
-) {
+} else if (params.has('interior') || (!start && landing)) {
   document.getElementById('arrival')?.remove()
   root.render(<Interiors start={params.get('interior')} />)
+} else if (
+  !start &&
+  !['view', 'compare', 'floor', 'layout', 'marina', 'room', 'hour', 'quality', 'data'].some((k) =>
+    params.has(k),
+  )
+) {
+  root.render(<WindowTour />)
 } else ready.then(() => root.render(<App />))

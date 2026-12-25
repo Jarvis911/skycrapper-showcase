@@ -10,9 +10,15 @@ The data pages work with WebGL disabled. Select an outline or the GS25 point to 
 
 [Window lounge](https://the-hallmark-3d.vercel.app/?mode=walk&room=Window%20lounge) · [Workstations](https://the-hallmark-3d.vercel.app/?mode=walk&room=Workstations) · [GS25 entrance](https://the-hallmark-3d.vercel.app/?mode=walk&room=GS25) · [Aisles](https://the-hallmark-3d.vercel.app/?mode=walk&room=GS25%20aisles) · [Hot food counter](https://the-hallmark-3d.vercel.app/?mode=walk&room=Hot%20food%20counter)
 
+## Pick a window
+
+[Open the interactive tour](https://the-hallmark-3d.vercel.app/). Drag to rotate the tower, then scroll or pinch to zoom. Hover over a window for a floor and room label. Click or tap a pane to enter it. Enter selects the center of the screen. In the room, drag to look around, use WASD for short steps and Shift to move faster. Try the chair, TV, lamp and curtains. C toggles the curtains and Escape returns to the tower. **Explore** links to floor plans, the studio, sources and the city model. The tour respects reduced motion for entry and exit. The studio is also accessible if WebGL is unavailable.
+
+The tower uses a simplified 55 × 35 m envelope, 24 office floors above a five-level podium, and the model’s typical floor spacing. The five podium bays have equal display heights. The façade texture, skyline and two furnished panoramas are generated architectural illustrations. The same lounge and boardroom concepts repeat across floors. Each façade sets a different direction for the view. The tour does not establish actual tenancy, availability, room layouts or exact views. Depth Anything V2 Small supplied the depth estimates for limited motion within each panorama. The full city model and design tools remain separate.
+
 ## Floor 18 interiors
 
-The [studio comparison](https://the-hallmark-3d.vercel.app/) opens with an empty-to-furnished reveal. Drag the divider or focus it and use the arrow keys. Choose a thumbnail, swipe or use the arrows outside the slider to explore five scenes. Play cycles through the views. **Walk in 3D** opens the corresponding area in the interactive floor model. Select The Hallmark in the model to return to the comparison.
+The [studio comparison](https://the-hallmark-3d.vercel.app/?interior=studio) opens with an empty-to-furnished reveal. Drag the divider or focus it and use the arrow keys. Choose a thumbnail, swipe or use the arrows outside the slider to explore five scenes. Play cycles through the views. **Walk in 3D** opens the corresponding area in the interactive floor model. Select The Hallmark in the model to return to the site.
 
 The people, fit-out and window views in these six images are original AI-generated concepts. They illustrate design ideas for Floor 18. Actual tenancies, layouts and sightlines may differ. The images do not use the map layers. Desktop pointer movement uses depth estimates from [Depth Anything V2 Small](https://huggingface.co/onnx-community/depth-anything-v2-small) projected onto a perspective mesh. Only the estimated depths and WebP images ship with the site. Touch devices, reduced motion and browsers without WebGL use the same compositions without camera movement.
 

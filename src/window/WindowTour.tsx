@@ -1,0 +1,76 @@
+import { useEffect, useRef, useState } from 'react'
+import { startTour } from './tour'
+import './tour.css'
+export function WindowTour() {
+  const canvas = useRef<HTMLCanvasElement>(null)
+  const [room, setRoom] = useState({ name: '', floor: 18 })
+  const [menu, show] = useState(false)
+  const [error, fail] = useState(false)
+  useEffect(() => {
+    let cleanup: (() => void) | undefined
+    startTour(canvas.current!, (name, floor) => setRoom({ name, floor }))
+      .then((stop) => (cleanup = stop))
+      .catch((e) => {
+        console.error(e)
+        document.getElementById('arrival')?.remove()
+        fail(true)
+      })
+    return () => cleanup?.()
+  }, [])
+  return (
+    <main className="windowTour">
+      <canvas ref={canvas} aria-label="The Hallmark interactive window tour" tabIndex={0} />
+      <div id="tourUI" data-mode="tower">
+        <div className="wtBrand">
+          <i />
+          The Hallmark
+        </div>
+        <button className="wtMenu wtPill" aria-expanded={menu} onClick={() => show(!menu)}>
+          {menu ? 'Close ×' : 'Explore  ☰'}
+        </button>
+        {menu && (
+          <nav aria-label="Explore The Hallmark">
+            <a href={'?mode=cutaway&floor=' + room.floor}>Floor {room.floor} plan</a>
+            <a href="?interior=studio">Design studio</a>
+            <a href="?mode=orbit">3D city map</a>
+            <a href="?data=sources">Sources</a>
+            <p>
+              The skyline and two furnished rooms are illustrative concepts. Window selections do not
+              indicate availability.
+            </p>
+          </nav>
+        )}
+        <div className="wtIntro">
+          {error ? (
+            <a href="?interior=studio">Open the photo tour →</a>
+          ) : (
+            <>
+              <button id="enterTour">
+                Pick a window.
+                <br />
+                Step inside.
+              </button>
+              <p>Drag to orbit · Scroll or pinch to zoom</p>
+            </>
+          )}
+        </div>
+        <span hidden id="windowHint" className="wtPill" />
+        <div className="wtRoom">
+          <button id="outside" className="wtPill">
+            ← Tower
+          </button>
+          <div className="wtHelp wtPill">Drag to look around · WASD to move · Click to interact</div>
+          <span className="wtFloor">
+            Floor {room.floor} · {room.name} concept
+          </span>
+          <button id="cityView" className="wtPill">
+            Window view
+          </button>
+          {['chair', 'tv', 'lamp', 'curtains'].map((id) => (
+            <button hidden className="wtSpot wtPill" id={id} key={id} />
+          ))}
+        </div>
+      </div>
+    </main>
+  )
+}
