@@ -227,3 +227,41 @@
     display: none;
   }
 }
+
+#tourUI #playGuide {
+  display: block;
+  margin-top: 18px;
+}
+#tourUI #stopGuide {
+  display: none;
+  position: absolute;
+  top: var(--pad);
+  right: var(--pad);
+  font-size: 21px;
+  width: 42px;
+  padding: 6px;
+}
+#tourUI[data-mode='guide'] #stopGuide {
+  display: block;
+}
+#tourUI[data-mode='guide'] :is(.wtMenu, nav) {
+  display: none;
+}
+#guideCursor {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: white;
+  box-shadow: 0 1px 6px #0009;
+}
+#guideCursor::after {
+  content: '';
+  position: absolute;
+  inset: -4px;
+  border: 1px solid white;
+  border-radius: inherit;
+  opacity: var(--pulse, 0);
+  transform: scale(var(--ring, 1));
+}

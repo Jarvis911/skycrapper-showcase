@@ -58,12 +58,18 @@ int main(){
   };
   V axis=fabsf(normal.y)<.8f?V{0,1,0}:V{1,0,0};
   V a=axis.cross(normal).unit(),b=normal.cross(a);
-  float ao=0;
-  constexpr int samples=128;
+  float ao=0, skylight=0;
+  constexpr int samples=192;
   for(int j=0;j<samples;j++){
    float u=(.5f+j)/samples,t=j*2.39996323f;
    V dir=normal*sqrtf(1-u)+(a*cosf(t)+b*sinf(t))*sqrtf(u);
-   ao+=visible(dir,.043f+.97f*float((j*43)%samples)/samples);
+   ao+=visible(dir,.03f+1.35f*float((j*43)%samples)/samples);
+   // Cosine-weighted solid angle of the glazing, with furniture occlusion.
+   if(dir.z>.001f){
+    float dist=(3.45f-origin.z)/dir.z;
+    V q=origin+dir*dist;
+    if(dist>0 && q.x>-4 && q.x<12 && q.y>0 && q.y<3 && visible(dir,dist)) skylight++;
+   }
   }
   ao/=samples;
   float direct=0;
@@ -82,10 +88,12 @@ int main(){
    }
    direct+=lamp.power*sum/(num*(r2+lamp.radius*lamp.radius+.065f));
   }
-  float bounced=(.29f+.045f*pos[i].y)*ao;
-  float intensity=.035f+bounced+direct*.65f*(.43f+.57f*ao);
+  float bounced=(.21f+.039f*pos[i].y)*ao*ao;
+  float intensity=.019f+bounced+direct*.73f*(.33f+.67f*ao);
   unsigned char lum=std::clamp(int(134*sqrtf(intensity)),0,255);
-  pixels[3*i]=pixels[3*i+1]=pixels[3*i+2]=lum;
+  pixels[3*i]=lum;
+  pixels[3*i+1]=std::clamp(int(255*sqrtf(skylight/samples)),0,255);
+  pixels[3*i+2]=std::clamp(int(255*ao),0,255);
  }
  unsigned char *data=nullptr;
  auto len=WebPEncodeLosslessRGB(pixels.data(),1024,height,3072,&data);

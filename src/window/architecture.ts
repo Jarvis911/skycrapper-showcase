@@ -12,7 +12,13 @@ export function buildOffice() {
   const fixtures = new Map<string, Fixture>()
   const groups = new Map<
     string,
-    { pos: number[]; norm: number[]; uv: number[]; tint: number[]; index: number[] }
+    {
+      pos: number[]
+      norm: number[]
+      uv: number[]
+      tint: number[]
+      index: number[]
+    }
   >()
   let key = 'structure',
     matrix = new T.Matrix4(),
@@ -166,30 +172,10 @@ export function buildOffice() {
       m,
     )
   }
-  function cyl(
-    x: number,
-    y: number,
-    z: number,
-    r: number,
-    h: number,
-    c: number,
-    m = 0,
-    top = r,
-    n = 24,
-  ) {
+  function cyl(x: number, y: number, z: number, r: number, h: number, c: number, m = 0, top = r, n = 24) {
     add(new T.CylinderGeometry(top, r, h, n, Math.max(1, Math.ceil(h / 0.14))).translate(x, y, z), c, m)
   }
-  function ball(
-    x: number,
-    y: number,
-    z: number,
-    w: number,
-    h: number,
-    d: number,
-    c: number,
-    m = 0,
-    rz = 0,
-  ) {
+  function ball(x: number, y: number, z: number, w: number, h: number, d: number, c: number, m = 0, rz = 0) {
     add(new T.SphereGeometry(1, 18, 12).scale(w, h, d).rotateZ(rz).translate(x, y, z), c, m)
   }
   function rod(a: Point, b: Point, r: number, c: number, m = 0, top = r, n = 10) {
@@ -241,7 +227,7 @@ export function buildOffice() {
       const point: Point = [x + sin(a) * t * 0.55, y + s * (b - 0.14), z + cos(a) * t * 0.55]
       rod([x, y + 0.36 * s, z], point, 0.005 * s, 0x3a4729, 0, 0.003 * s, 5)
       at(...point, a, () => {
-        const g = new T.PlaneGeometry(1, 1, 6, 9)
+        const g = new T.PlaneGeometry(1, 1, 8, 14)
         const pos = g.attributes.position
         const w = (0.07 + 0.068 * rand()) * s,
           L = t * 0.95
@@ -251,7 +237,10 @@ export function buildOffice() {
           pos.setXYZ(
             j,
             u * w * Math.pow(sin(PI * v), 0.68),
-            L * (v * (1.7 - b) - 0.96 * v * v + 0.075 * Math.abs(u)),
+            L *
+              (v * (1.7 - b) -
+                0.96 * v * v +
+                sin(PI * v) * (0.105 * Math.abs(u) + 0.054 * u * sin(9 * v + a))),
             L * v,
           )
         }
@@ -264,9 +253,7 @@ export function buildOffice() {
     for (let i = 0; i < count; i++) {
       const width = 0.022 + rand() * 0.032,
         h = 0.19 + rand() * 0.1
-      const c = [0x603732, 0xdeb987, 0x282522, 0xa48161, 0x314344, 0x845337, 0xc8bdb0][
-        Math.floor(rand() * 7)
-      ]
+      const c = [0x603732, 0xdeb987, 0x282522, 0xa48161, 0x314344, 0x845337, 0xc8bdb0][Math.floor(rand() * 7)]
       box(x + width / 2, y + h / 2, z, width, h, 0.172, c)
       for (const v of [0.18, 0.78])
         box(x + width / 2, y + h * v, z + 0.087, width * 0.84, 0.004, 0.003, brass, bronze)
@@ -332,7 +319,10 @@ export function buildOffice() {
         add(g, 0xc5b7a9, drape)
       }
       part(name, make)
-      fixtures.set(name, { label: 'Open curtains', position: [x + sign * 0.32, 1.52, 3.15] })
+      fixtures.set(name, {
+        label: 'Open curtains',
+        position: [x + sign * 0.32, 1.52, 3.15],
+      })
     }
   }
   plane(-4, 1.62, -1.75, 10.5, 3.24, 0, PI / 2, cream, 0)
@@ -348,8 +338,7 @@ export function buildOffice() {
     block(x, -3.46, w, 0.14)
   }
   for (const x of [3.35, 11.35]) box(x, 2.97, -3.46, 1.3, 0.54, 0.16, walnut, wood)
-  for (const z of [-3.44, -2.38, -1.32, -0.26, 0.8, 2.66, 3.42])
-    box(4, 1.5, z, 0.081, 3, 0.052, dark, bronze)
+  for (const z of [-3.44, -2.38, -1.32, -0.26, 0.8, 2.66, 3.42]) box(4, 1.5, z, 0.081, 3, 0.052, dark, bronze)
   for (const y of [0.036, 2.64, 2.947]) box(4, y, 0, 0.08, 0.07, 7, dark, bronze)
   block(4, -1.32, 0.085, 4.36)
   block(4, 3.08, 0.085, 0.89)
@@ -385,7 +374,10 @@ export function buildOffice() {
         }
         if (mode === 3) {
           books(xx - 0.34, y + 0.022, -3.06, 5)
-          ball(xx + 0.14, y + 0.152, -3.04, 0.13, 0.13, 0.13, brass, bronze)
+          if (i === 1) ball(xx + 0.14, y + 0.126, -3.04, 0.104, 0.104, 0.104, brass, bronze)
+          else if (i === 2) plant(xx + 0.14, y + 0.023, -3.078, 0.291, 17)
+          else if (sign === 1) vase(xx + 0.134, y + 0.022, -3.09, 0.136, 0x345256, stone)
+          else stack(xx + 0.103, y + 0.022, -3.1)
         }
       }
     }
@@ -401,10 +393,43 @@ export function buildOffice() {
   }
   artwork(-0.6, 1.79, -3.05, 1.27, 1.59)
   // Upholstery and lounge furniture
+  // Two stitched faces meet along a pinched welt. The centre has a softer
+  // crown, with short tension folds where the fabric meets the corners.
+  function pillow(side: number, small: boolean) {
+    const w = small ? 0.207 : 0.282,
+      h = small ? 0.191 : 0.282
+    const fabric = small ? 0x706352 : side > 0 ? 0xa24c2d : 0x957552
+    const tilt = side * (small ? 0.26 : -0.19)
+    for (const sign of [-1, 1]) {
+      const shape = new T.PlaneGeometry(2, 2, 38, 38)
+      const v = shape.attributes.position
+      for (let j = 0; j < v.count; j++) {
+        const a = v.getX(j) * sign,
+          b = v.getY(j)
+        const fill = Math.pow(Math.max(0, (1 - a * a) * (1 - b * b)), 0.58)
+        const pleats =
+          0.016 * sin(25 * a + 5 * b + side) * Math.pow(Math.abs(b), 5) +
+          0.015 * sin(21 * b + 6 * a) * Math.pow(Math.abs(a), 6)
+        const crown = (small ? 0.094 : 0.126) * fill + pleats * Math.sqrt(fill)
+        v.setXYZ(
+          j,
+          w * a * (0.91 + 0.09 * b * b),
+          h * b * (0.914 + 0.086 * a * a) - 0.021 * (1 - a * a) * b * b,
+          sign * crown,
+        )
+      }
+      shape.computeVertexNormals()
+      shape
+        .rotateX(-0.26)
+        .rotateZ(tilt)
+        .translate(side * (small ? 0.746 : 1.075), small ? 0.782 : 0.866, small ? 0.171 : 0.016)
+      add(shape, fabric, cloth)
+    }
+  }
   function chair(id: string, x: number, z: number, angle: number, office = false) {
     at(x, 0, z, angle, () => {
       const w = office ? 0.54 : 0.755,
-        c = office ? 0x633e2d : 0xe8d4b4
+        c = office ? 0x4b3027 : 0xe8d4b4
       control(
         id,
         'Take a seat',
@@ -427,6 +452,7 @@ export function buildOffice() {
           }
           box(0, 0.358, 0, w, 0.085, 0.618, walnut, wood, 0.024)
           box(0, 0.465, 0, w * 0.937, 0.156, 0.65, c, cloth, 0.07)
+          box(0, 0.485, 0, w * 0.952, 0.009, 0.658, c, cloth, 0.004)
           box(0, 0.711, -0.29, w * 0.949, 0.537, 0.146, c, cloth, 0.071, -0.166)
           box(0, 0.686, -0.385, w, 0.463, 0.05, walnut, wood, 0.023, -0.166)
           if (!office) box(0, 0.606, -0.13, w * 0.74, 0.18, 0.161, 0xaf8a63, cloth, 0.074, -0.18)
@@ -439,8 +465,7 @@ export function buildOffice() {
   box(-0.11, 0.012, -0.12, 4.69, 0.024, 3.72, 0xad9179, cloth)
   box(-0.11, 0.026, -0.12, 4.5, 0.006, 3.54, 0xe2cdb4, cloth, 0, 0, 0, 0.04)
   for (let j = 0; j < 3; j++)
-    for (const s of [-1, 1])
-      box(-0.11, 0.031, s * (1.58 - j * 0.034) - 0.12, 4.5, 0.002, 0.007, 0x8a6d57)
+    for (const s of [-1, 1]) box(-0.11, 0.031, s * (1.58 - j * 0.034) - 0.12, 4.5, 0.002, 0.007, 0x8a6d57)
   chair('chair', -1.61, 0.727, 1.96)
   chair('armchair', -1.61, -0.95, 1.17)
   at(1.39, 0, -0.14, -PI / 2, () => {
@@ -456,24 +481,13 @@ export function buildOffice() {
         box(0, 0.646, -0.426, 3.065, 0.64, 0.247, cream, cloth, 0.114, -0.08)
         for (let i = -1; i <= 1; i++) {
           box(i * 0.889, 0.491, 0.073, 0.887, 0.203, 0.857, ivory, cloth, 0.098)
+          box(i * 0.889, 0.514, 0.074, 0.883, 0.008, 0.864, cream, cloth, 0.004)
           box(i * 0.887, 0.816, -0.227, 0.886, 0.667, 0.247, cream, cloth, 0.119, -0.214)
         }
         for (const sign of [-1, 1]) {
           box(sign * 1.458, 0.538, 0, 0.228, 0.67, 1.025, cream, cloth, 0.105)
-          box(
-            sign * 1.067,
-            0.863,
-            0.025,
-            0.548,
-            0.56,
-            0.217,
-            sign > 0 ? 0x9c4f2e : 0xa67648,
-            cloth,
-            0.104,
-            -0.191,
-            sign * -0.184,
-          )
-          box(sign * 0.76, 0.776, 0.105, 0.405, 0.384, 0.187, 0x716451, cloth, 0.088, -0.26, sign * 0.18)
+          pillow(sign, false)
+          pillow(sign, true)
         }
       },
       -PI / 2,
@@ -485,19 +499,19 @@ export function buildOffice() {
   ring(-0.137, 0.351, -0.051, 0.65, 0.006, brass, bronze)
   stack(-0.348, 0.423, 0.184)
   vase(0.012, 0.424, -0.216, 0.119, 0x504433, bronze)
-  for (let j = 0; j < 22; j++) {
+  for (let j = 0; j < 29; j++) {
     const a = j * 2.37,
       r = 0.235 * rand(),
       p: Point = [r * sin(a), 0.741 + 0.22 * rand(), -0.216 + r * cos(a)]
     rod([0.012, 0.59, -0.216], p, 0.0022, 0x62553b, 0, 0.001, 5)
-    for (let s = 0; s < 4; s++)
+    for (let s = 0; s < 6; s++)
       ball(
-        p[0] + 0.02 * sin(s * 1.5),
+        p[0] + 0.023 * sin(s * 1.047),
         p[1] + 0.023 * rand(),
-        p[2] + 0.021 * cos(s * 1.5),
-        0.025,
-        0.027,
-        0.021,
+        p[2] + 0.023 * cos(s * 1.047),
+        0.02,
+        0.011,
+        0.016,
         j % 2 ? 0xdbc29a : ivory,
       )
   }
@@ -560,10 +574,9 @@ export function buildOffice() {
   for (const s of [-1, 1]) {
     cyl(8, 0.39, 1.25 * s, 0.389, 0.74, walnut, wood, 0.35, 36)
     ring(8, 0.06, s * 1.25, 0.39, 0.012, brass, bronze)
-    for (let i = -1; i <= 1; i++)
-      chair('meeting' + s + ':' + i, 8 + 1.33 * s, i * 1.18, (-s * PI) / 2, true)
+    for (let i = -1; i <= 1; i++) chair('meeting' + s + ':' + i, 8 + 1.33 * s, i * 1.18, (-s * PI) / 2, true)
   }
-  box(8, 0.757, 0, 1.834, 0.085, 4.36, 0xdac4a3, stone, 0.04)
+  box(8, 0.757, 0, 1.834, 0.085, 4.36, 0xe3dace, stone, 0.04, 0, 0, 0.055)
   block(8, 0, 1.86, 4.41)
   for (let i = -1; i <= 1; i++) {
     for (const s of [-1, 1]) {

@@ -1,10 +1,12 @@
 import * as T from 'three'
+import skylineUrl from './saigon.webp'
 import cityUrl from './city.webp'
 import glassUrl from './glass.webp'
 import officeUrl from './office.webp'
 import boardUrl from './board.webp'
 import { makeOffice } from './office'
 import { exteriorVertex, plaza, glass, skyline } from './materials'
+import { events, guideAt } from './guide'
 import { height } from '../model'
 const { PI, cos, sin, exp } = Math
 const clamp = T.MathUtils.clamp
@@ -22,14 +24,15 @@ type Panel = {
 }
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
 
-export async function startTour(
-  canvas: HTMLCanvasElement,
-  setRoom: (name: string, floor: number) => void,
-) {
+export async function startTour(canvas: HTMLCanvasElement, setRoom: (name: string, floor: number) => void) {
   const el = (id: string) => document.getElementById(id)!
-  const renderer = new T.WebGLRenderer({ canvas, antialias: true, alpha: false })
-  const [city, windows, lounge, boardroom] = await Promise.all(
-    [cityUrl, glassUrl, officeUrl, boardUrl].map((url) => texture.loadAsync(url)),
+  const renderer = new T.WebGLRenderer({
+    canvas,
+    antialias: true,
+    alpha: false,
+  })
+  const [city, windows, lounge, boardroom, sunset] = await Promise.all(
+    [cityUrl, glassUrl, officeUrl, boardUrl, skylineUrl].map((url) => texture.loadAsync(url)),
   )
   city.wrapS = windows.wrapS = T.RepeatWrapping
   windows.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy())
@@ -40,6 +43,7 @@ export async function startTour(
     pixels: { value: pixels },
     bearing: { value: 0 },
     city: { value: city },
+    skyline: { value: sunset },
     windows: { value: windows },
     room: { value: lounge },
     arrival: { value: 0 },
@@ -130,7 +134,7 @@ export async function startTour(
     }
     if (side === 1) for (let i = 0; i < 4; i++) box(68.3, 5 * i + 4.98, 46.3, 0.19, '#a89171')
   }
-  const office = await makeOffice(indoor, city, lounge)
+  const office = await makeOffice(indoor, city, lounge, sunset)
   const ray = new T.Raycaster()
   let width = 0,
     h = 0,
@@ -145,7 +149,9 @@ export async function startTour(
     look = 0,
     elev = -0.08,
     vertical = elev,
-    stride = 0
+    stride = 0,
+    glide = 0
+  const velocity = new T.Vector2()
   let entered = false,
     travel = 0,
     active: Panel | undefined,
@@ -174,8 +180,12 @@ export async function startTour(
     renderer.setPixelRatio(Math.min(devicePixelRatio, 2, 2100 / Math.max(width, h)))
     renderer.setSize(width, h, false)
     renderer.getDrawingBufferSize(pixels)
-    portal.setSize(pixels.x, pixels.y)
-    portalDirty = true
+    // Keep the previous view intact during the reverse flight, even when
+    // a device rotates or the viewport resizes.
+    if (!active || entered) {
+      portal.setSize(pixels.x, pixels.y)
+      portalDirty = true
+    }
     range = Math.max(211, 119 / camera.aspect)
     dirty = true
   }
@@ -194,7 +204,14 @@ export async function startTour(
     const point = wall.localToWorld(
       new V(((col + 0.5) / n - 0.5) * w, ((row + 0.5) / rows - 0.5) * wallHeight, 0),
     )
-    return { wall, col, row, floor, board: (Math.floor(col / 6) + floor) % 2 === 1, point }
+    return {
+      wall,
+      col,
+      row,
+      floor,
+      board: (Math.floor(col / 6) + floor) % 2 === 1,
+      point,
+    }
   }
   function mark(p?: Panel) {
     walls.forEach((m) => m.material.uniforms.focus.value.set(-1, -1))
@@ -228,7 +245,9 @@ export async function startTour(
     canvas.style.cursor = 'grab'
     hud.dataset.mode = 'flying'
     portalDirty = true
+    portal.setSize(pixels.x, pixels.y)
     office.place(p.board, p.floor, p.wall.rotation.y)
+    office.capture(renderer)
     area = label(p)
     setRoom(area, p.floor)
     yaw = look = 0
@@ -236,7 +255,8 @@ export async function startTour(
     offset.copy(office.eye)
     view = false
     hintDirty = true
-    stride = 0
+    stride = glide = 0
+    velocity.set(0, 0)
   }
   function leave() {
     if (!active) return
@@ -244,7 +264,8 @@ export async function startTour(
     dirty = true
     move.clear()
     travel = Math.min(0.97, travel)
-    office.place(active.board, active.floor, active.wall.rotation.y)
+    // Pull out through the view the visitor actually left on screen.
+    if (travel >= 0.97) snapshot()
     stick.set(0, 0)
     hint.hidden = true
     hud.dataset.mode = 'flying'
@@ -328,6 +349,10 @@ export async function startTour(
     return a.distanceTo(b)
   }
   canvas.onpointerdown = (e) => {
+    if (guiding) {
+      stopGuide()
+      return
+    }
     canvas.setPointerCapture(e.pointerId)
     held.set(e.pointerId, new T.Vector2(e.clientX, e.clientY))
     drag = held.size > 1
@@ -336,6 +361,7 @@ export async function startTour(
   canvas.onpointermove = (e) => {
     const prev = held.get(e.pointerId)
     pointer.set(e.clientX, e.clientY)
+    if (guiding) return
     if (!prev) {
       if (!active) highlight()
       else if (travel === 1) {
@@ -371,13 +397,14 @@ export async function startTour(
   }
   canvas.onpointerleave = () => {
     pointer.x = -1
+    if (guiding) return
     if (!active) highlight()
     else if (travel === 1) {
       hintDirty = dirty = true
     }
   }
   canvas.onpointerup = (e) => {
-    held.delete(e.pointerId)
+    if (!held.delete(e.pointerId)) return
     if (!drag && travel === 1) act(pick(e.clientX, e.clientY))
     if (!drag && !active) {
       const hit = panel(e.clientX, e.clientY)
@@ -394,9 +421,10 @@ export async function startTour(
   }
   canvas.onwheel = (e) => {
     e.preventDefault()
+    if (guiding) stopGuide()
     if (!active) zoom = clamp(zoom * exp(e.deltaY * 0.00092), 0.315, 1.43)
     else if (travel === 1) {
-      office.walk(-sin(yaw) * clamp(e.deltaY * 0.003, -1, 1), cos(yaw) * clamp(e.deltaY * 0.003, -1, 1))
+      glide = clamp(glide - e.deltaY * 0.003, -1.4, 1.4)
     }
     dirty = true
   }
@@ -408,11 +436,14 @@ export async function startTour(
         e.key === 'Enter'
       )
         return
+      if (guiding) {
+        if (e.key !== 'Tab' && e.key !== 'Shift') stopGuide()
+        return
+      }
       if (e.key === 'Escape' || e.key.toLowerCase() === 'q') leave()
       if (!active && e.key === 'Enter') el('enterTour').click()
       if (active && !e.repeat && travel === 1 && e.key.toLowerCase() === 'c') act(office.viewKey())
-      if (travel === 1 && !e.repeat && e.key.toLowerCase() === 'e')
-        act(hovered || pick(width / 2, h / 2))
+      if (travel === 1 && !e.repeat && e.key.toLowerCase() === 'e') act(hovered || pick(width / 2, h / 2))
       move.add(e.key.toLowerCase())
       dirty = true
     },
@@ -423,6 +454,12 @@ export async function startTour(
   const cameraStart = new V(),
     target = new V(),
     normal = new V()
+  function snapshot() {
+    renderer.setRenderTarget(portal)
+    renderer.render(indoor, camera)
+    renderer.setRenderTarget(null)
+    portalDirty = false
+  }
   function exterior() {
     const r = range * distance
     cameraStart.set(
@@ -434,15 +471,13 @@ export async function startTour(
     common.bearing.value = orbit
     camera.fov = 43
     if (active) {
-      if (portalDirty && travel > 0.32) {
+      if (portalDirty && travel > 0.42) {
         portalDirty = false
         camera.position.copy(office.eye)
         camera.rotation.set(-0.119, 0, 0, 'YXZ')
-        camera.fov = camera.aspect < 1 ? 85 : 70
+        camera.fov = 85 - 15 * ease(clamp((camera.aspect - 0.6) / 0.9, 0, 1))
         camera.updateProjectionMatrix()
-        renderer.setRenderTarget(portal)
-        renderer.render(indoor, camera)
-        renderer.setRenderTarget(null)
+        snapshot()
         camera.fov = 43
       }
       const t = ease(travel),
@@ -469,17 +504,22 @@ export async function startTour(
     elev += (vertical - elev) * k
     forward -= stick.y
     right += stick.x
-    const amount = Math.hypot(right, forward)
-    const pace = (dt * (move.has('shift') ? 3.3 : 1.66)) / Math.max(1, amount)
+    const wheel = glide * (reduced ? 1 : 1 - exp(-9 * dt))
+    glide -= wheel
+    const speed = (move.has('shift') ? 3.3 : 1.66) / Math.max(1, Math.hypot(right, forward))
+    const response = reduced ? 1 : 1 - exp(-12 * dt)
+    velocity.x += (right * speed - velocity.x) * response
+    velocity.y += (forward * speed - velocity.y) * response
+    right = velocity.x * dt
+    forward = velocity.y * dt + wheel
+    const amount =
+      velocity.length() + Math.abs(glide) > 0.005 || Math.abs(wheel) > 0.0001 ? Math.hypot(right, forward) : 0
     if (amount) {
       office.stand()
       const x = office.eye.x,
         z = office.eye.z
-      office.walk(
-        pace * (right * cos(yaw) + forward * sin(yaw)),
-        pace * (right * sin(yaw) - forward * cos(yaw)),
-      )
-      if (!reduced) stride += Math.hypot(x - office.eye.x, z - office.eye.z) * 8.55
+      office.walk(right * cos(yaw) + forward * sin(yaw), right * sin(yaw) - forward * cos(yaw))
+      if (!reduced) stride += Math.hypot(x - office.eye.x, z - office.eye.z) * 8.16
     }
     const { x, z } = office.eye
     const next = z < -3.46 ? (x < 0 ? 'Study' : 'Coffee bar') : x > 4 ? 'Boardroom' : 'Lounge'
@@ -488,11 +528,16 @@ export async function startTour(
       setRoom(area, active!.floor)
     }
     office.target(position)
-    if (amount) position.y += 0.017 * sin(stride)
-    offset.lerp(position, reduced ? 1 : k * 0.73)
+    if (amount && !reduced) {
+      const gait = Math.min(1, velocity.length() * 0.63)
+      position.y += 0.013 * sin(stride) * gait
+      position.x += 0.012 * cos(stride * 0.5) * cos(yaw) * gait
+      position.z += 0.012 * cos(stride * 0.5) * sin(yaw) * gait
+    }
+    offset.lerp(position, reduced ? 1 : 1 - exp(-10 * dt))
     camera.position.copy(offset)
     camera.rotation.set(elev, -yaw, 0, 'YXZ')
-    camera.fov = camera.aspect < 1 ? 85 : 70
+    camera.fov = 85 - 15 * ease(clamp((camera.aspect - 0.6) / 0.9, 0, 1))
     camera.updateProjectionMatrix()
     camera.updateMatrixWorld()
     const animating = office.tick(dt, reduced)
@@ -504,9 +549,103 @@ export async function startTour(
     el('cityView').textContent = view ? 'Room view' : 'Window view'
     if (!drag && (hintDirty || !dirty || !!move.size || touch.matches)) showObject()
   }
+  const cursor = el('guideCursor')
+  let guiding = false,
+    elapsed = 0,
+    eventIndex = 0
+  function stopGuide() {
+    guiding = false
+    cursor.hidden = true
+    dirty = hintDirty = true
+    if (active && entered && travel >= 1) {
+      hud.dataset.mode = 'room'
+      offset.copy(office.eye)
+      return
+    }
+    active = hover = undefined
+    entered = false
+    common.arrival.value = travel = 0
+    mark()
+    pointer.x = -1
+    hud.dataset.mode = 'tower'
+  }
+  el('stopGuide').onclick = stopGuide
+  el('playGuide').onclick = () => {
+    move.clear()
+    guiding = dirty = true
+    pointer.x = -1
+    tip.hidden = true
+    elapsed = eventIndex = 0
+    then = performance.now()
+    hud.dataset.mode = 'guide'
+    el('stopGuide').focus({ preventScroll: true })
+  }
+  function indicate(point: T.Vector3, delta: number) {
+    const pos = point.clone().project(camera)
+    const alpha = ease(clamp((delta + 0.85) * 2, 0, 1)) * ease(clamp((0.56 - delta) * 3, 0, 1))
+    cursor.hidden = alpha === 0
+    if (cursor.hidden) return
+    cursor.style.left = (0.5 + 0.5 * pos.x - 0.103 * ease(clamp(-delta / 0.85, 0, 1))) * width + 'px'
+    cursor.style.top = (0.5 - 0.5 * pos.y + 0.093 * ease(clamp(-delta / 0.85, 0, 1))) * h + 'px'
+    cursor.style.opacity = String(alpha)
+    cursor.style.setProperty('--pulse', String(delta < 0 ? 0 : Math.max(0, 1 - delta * 2.5)))
+    cursor.style.setProperty('--ring', String(1 + 4 * Math.max(0, delta)))
+  }
+  function guide(dt: number) {
+    elapsed += dt
+    const t = elapsed
+    cursor.hidden = true
+    hud.dataset.mode = 'guide'
+    if (t >= 30) {
+      stopGuide()
+      return
+    }
+    if (t >= 3.18 && t < 28.06 && active) {
+      travel = 1
+      const [x, y, z, pan, pitch, fov] = guideAt(t)
+      office.eye.set(x, y, z)
+      yaw = look = pan
+      elev = vertical = pitch
+      camera.position.copy(office.eye)
+      camera.rotation.set(pitch, -pan, 0, 'YXZ')
+      camera.fov = fov - 15 * ease(clamp((camera.aspect - 0.6) / 0.9, 0, 1))
+      camera.updateProjectionMatrix()
+      camera.updateMatrixWorld()
+      while (eventIndex < events.length && events[eventIndex].time <= t) {
+        office.toggle(events[eventIndex++].id)
+      }
+      office.tick(dt, false)
+      renderer.render(indoor, camera)
+      const event = events.find((e) => t >= e.time - 0.85 && t <= e.time + 0.56)
+      if (event) indicate(new V().fromArray(event.at), t - event.time)
+      return
+    }
+    orbit = az = 0.52 - 0.34 * ease(clamp(t / 1.25, 0, 1)) + 0.34 * ease(clamp((t - 28.9) / 1.1, 0, 1))
+    distance = zoom = 1 - 0.24 * ease(clamp(t / 1.25, 0, 1)) + 0.24 * ease(clamp((t - 28.9) / 1.1, 0, 1))
+    pitch = tilt = 0.185
+    if (t >= 28.06 && entered) leave()
+    if (active) travel = clamp(t >= 28.06 ? (30 - t) / 1.94 : (t - 1.05) / 2.13, 0, 1)
+    exterior()
+    camera.updateProjectionMatrix()
+    camera.updateMatrixWorld()
+    if (!active) {
+      const pickPoint = new V(-3.618, height(18) + 2.1, 17.5)
+      const v = pickPoint.clone().project(camera)
+      const hit = panel(((v.x + 1) * width) / 2, ((1 - v.y) * h) / 2)
+      mark(t > 0.7 ? hit : undefined)
+      if (t >= 1.05 && hit) enter(hit)
+      indicate(pickPoint, t - 1.05)
+    } else if (t < 1.69) indicate(active.point, t - 1.05)
+    renderer.render(outdoor, camera)
+  }
   function frame(now: number) {
-    const dt = clamp((now - then) / 1000, 0, 0.065)
+    const delta = Math.max((now - then) / 1000, 0)
+    const dt = Math.min(delta, 0.065)
     then = now
+    if (guiding) {
+      guide(Math.min(delta, 0.5))
+      return
+    }
     if (!dirty && !move.size) return
     const k = reduced ? 1 : 1 - exp(-11 * dt)
     const axis = (a: string, b: string) => Number(move.has(a)) - Number(move.has(b))
@@ -542,8 +681,7 @@ export async function startTour(
       camera.updateMatrixWorld()
       if (!active && !drag) highlight()
       renderer.render(outdoor, camera)
-      dirty =
-        !!active || Math.abs(az - orbit) + Math.abs(tilt - pitch) + Math.abs(distance - zoom) > 0.00003
+      dirty = !!active || Math.abs(az - orbit) + Math.abs(tilt - pitch) + Math.abs(distance - zoom) > 0.00003
     }
     document.getElementById('arrival')?.remove()
   }
@@ -559,7 +697,7 @@ export async function startTour(
         }
       })
     office.dispose()
-    for (const t of [city, windows, lounge, boardroom]) t.dispose()
+    for (const t of [city, windows, lounge, boardroom, sunset]) t.dispose()
     portal.dispose()
     renderer.dispose()
   }

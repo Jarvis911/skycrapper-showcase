@@ -50,10 +50,17 @@ export function WindowTour() {
                 <br />
                 Step inside.
               </button>
+              <button id="playGuide" className="wtPill" onClick={() => show(false)}>
+                ▷ &nbsp; Play 30s tour
+              </button>
               <p>Drag to orbit · Scroll or pinch to zoom</p>
             </>
           )}
         </div>
+        <button id="stopGuide" className="wtPill" aria-label="End guided tour">
+          ×
+        </button>
+        <span id="guideCursor" hidden />
         <span hidden id="windowHint" className="wtPill" />
         <div className="wtRoom">
           <button id="outside" className="wtPill">

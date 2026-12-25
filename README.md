@@ -12,6 +12,8 @@ The data pages work with WebGL disabled. Select an outline or the GS25 point to 
 
 ## Pick a window
 
+Choose **Play 30s tour** for a continuous walkthrough of Floor 18. Click the scene or press Escape to take control. The tour uses the same WebGL scene and interactable furnishings as manual exploration.
+
 [Open the interactive tour](https://the-hallmark-3d.vercel.app/). Drag to orbit and scroll or pinch to zoom. Choose a window to fly into the lounge or boardroom. Enter selects the center pane.
 
 - Drag to look around. Walk with WASD, hold Shift to move faster or use the touch joystick. Arrow keys turn and tilt the camera.
@@ -19,11 +21,11 @@ The data pages work with WebGL disabled. Select an outline or the GS25 point to 
 - Open the curtains on either side of the partition. C operates the curtains in your current room. Use **Window view** to turn toward the glass. Escape, Q or **Tower** returns to the exterior.
 - Walk through the glass partition to reach the adjoining room. Both rear passages lead to the coffee bar and private study. **Explore** links to the selected floor plan, design studio, city model and sources.
 
-This is one furnished office concept shared across the tower. The suite uses connected, full-size 3D geometry with collision detection. The window selection sets the entry point, level and viewing direction. The façade, background skyline and reflections use illustrative imagery. They do not establish actual tenancy, exact views or availability. The simplified 55 × 35 m tower has 24 office floors above a five-level podium with equally spaced display rows. The studio remains available on systems without WebGL.
+This is one furnished office concept shared across the tower. The suite uses connected, full-size 3D geometry with collision detection. The window selection sets the entry point, level and viewing direction. The façade and surroundings combine illustrative imagery and photographs. The view through the front glazing is a Ho Chi Minh City photograph by News NH, used for atmosphere. The TV shows a riverfront photograph by Tran Van Ngoc. Neither photograph was taken from this suite. See the [asset credits](scripts/notices.mjs). They do not establish actual tenancy, exact views or availability. The simplified 55 × 35 m tower has 24 office floors above a five-level podium with equally spaced display rows. The studio remains available on systems without WebGL.
 
 ### Interior lighting and tests
 
-The [office mesh](src/window/architecture.ts) is built deterministically in metres. Poly Haven supplied the CC0 parquet, wool and walnut textures. The stored irradiance atlas combines occlusion and soft shadows from sampled area lights. The runtime adds view-dependent highlights, animated screens, glazing and light controls. Moving furniture and doors do not rebake static shadows.
+The [office mesh](src/window/architecture.ts) is built deterministically in metres. Poly Haven supplied the CC0 parquet, marble, wool and walnut textures. The stored atlas encodes area-light irradiance, visible sky and ambient occlusion separately. Two local reflection probes capture the furnished rooms when you enter. The curtain controls blend in the daylight contribution. The runtime adds view-dependent highlights, animated screens, glazing and light controls. Moving furniture and doors do not rebake static shadows.
 
 Run `npm run dev`, then `node tests/office.mjs` against the default dev server. Set `BASE` for a different local URL. This checks seat and screen actions, tap and drawer states, curtain independence, collision boundaries and walking routes between the rooms.
 
