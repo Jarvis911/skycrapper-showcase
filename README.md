@@ -12,9 +12,27 @@ The data pages work with WebGL disabled. Select an outline or the GS25 point to 
 
 ## Pick a window
 
-[Open the interactive tour](https://the-hallmark-3d.vercel.app/). Drag to rotate the tower, then scroll or pinch to zoom. Hover over a window for a floor and room label. Click or tap a pane to enter it. Enter selects the center of the screen. In the room, drag to look around, use WASD for short steps and Shift to move faster. Try the chair, TV, lamp and curtains. C toggles the curtains and Escape returns to the tower. **Explore** links to floor plans, the studio, sources and the city model. The tour respects reduced motion for entry and exit. The studio is also accessible if WebGL is unavailable.
+[Open the interactive tour](https://the-hallmark-3d.vercel.app/). Drag to orbit and scroll or pinch to zoom. Choose a window to fly into the lounge or boardroom. Enter selects the center pane.
 
-The tower uses a simplified 55 × 35 m envelope, 24 office floors above a five-level podium, and the model’s typical floor spacing. The five podium bays have equal display heights. The façade texture, skyline and two furnished panoramas are generated architectural illustrations. The same lounge and boardroom concepts repeat across floors. Each façade sets a different direction for the view. The tour does not establish actual tenancy, availability, room layouts or exact views. Depth Anything V2 Small supplied the depth estimates for limited motion within each panorama. The full city model and design tools remain separate.
+- Drag to look around. Walk with WASD, hold Shift to move faster or use the touch joystick. Arrow keys turn and tilt the camera.
+- Point at a model and click, tap or press E to use it. Try the lamps, lounge TV, chairs, sofa, TV console drawer, sliding glass door, study door, desk display and kitchen tap. Stand with the button or start walking.
+- Open the curtains on either side of the partition. C operates the curtains in your current room. Use **Window view** to turn toward the glass. Escape, Q or **Tower** returns to the exterior.
+- Walk through the glass partition to reach the adjoining room. Both rear passages lead to the coffee bar and private study. **Explore** links to the selected floor plan, design studio, city model and sources.
+
+This is one furnished office concept shared across the tower. The suite uses connected, full-size 3D geometry with collision detection. The window selection sets the entry point, level and viewing direction. The façade, background skyline and reflections use illustrative imagery. They do not establish actual tenancy, exact views or availability. The simplified 55 × 35 m tower has 24 office floors above a five-level podium with equally spaced display rows. The studio remains available on systems without WebGL.
+
+### Interior lighting and tests
+
+The [office mesh](src/window/architecture.ts) is built deterministically in metres. Poly Haven supplied the CC0 parquet, wool and walnut textures. The stored irradiance atlas combines occlusion and soft shadows from sampled area lights. The runtime adds view-dependent highlights, animated screens, glazing and light controls. Moving furniture and doors do not rebake static shadows.
+
+Run `npm run dev`, then `node tests/office.mjs` against the default dev server. Set `BASE` for a different local URL. This checks seat and screen actions, tap and drawer states, curtain independence, collision boundaries and walking routes between the rooms.
+
+Geometry edits that change the vertex order require a fresh lighting bake. Use Node 24 with Embree 4, libwebp and an OpenMP-capable C++ compiler. The committed bake works without native dependencies.
+
+```sh
+g++ -O3 -fopenmp scripts/office-light.cpp -lembree4 -lwebp -o /tmp/office-light
+node scripts/office-mesh.mjs | /tmp/office-light > src/window/lighting.webp
+```
 
 ## Floor 18 interiors
 

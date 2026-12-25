@@ -35,8 +35,8 @@ export function WindowTour() {
             <a href="?mode=orbit">3D city map</a>
             <a href="?data=sources">Sources</a>
             <p>
-              The skyline and two furnished rooms are illustrative concepts. Window selections do not
-              indicate availability.
+              Drag to look around. Use WASD to walk, Shift to hurry and E to interact. Press Q to return.
+              Furnishings and views are concepts.
             </p>
           </nav>
         )}
@@ -59,16 +59,21 @@ export function WindowTour() {
           <button id="outside" className="wtPill">
             ← Tower
           </button>
-          <div className="wtHelp wtPill">Drag to look around · WASD to move · Click to interact</div>
+          <div className="wtHelp wtPill">Drag to look · WASD to walk · Click to interact</div>
           <span className="wtFloor">
             Floor {room.floor} · {room.name} concept
           </span>
           <button id="cityView" className="wtPill">
             Window view
           </button>
-          {['chair', 'tv', 'lamp', 'curtains'].map((id) => (
-            <button hidden className="wtSpot wtPill" id={id} key={id} />
-          ))}
+          <span id="objectHint" hidden className="wtSpot wtPill" />
+          <button id="useObject" hidden className="wtPill" />
+          <button id="stand" hidden className="wtPill">
+            Stand up
+          </button>
+          <div id="pad" aria-label="Drag to walk">
+            <div id="knob" />
+          </div>
         </div>
       </div>
     </main>

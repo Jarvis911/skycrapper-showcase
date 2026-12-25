@@ -7,7 +7,7 @@ import assert from 'node:assert/strict'
 const names = [
   'index.html', 'package.json', 'package-lock.json', 'tsconfig.json', 'vite.config.ts',
   'README.md', 'THIRD-PARTY-NOTICES.txt', 'scripts/notices.mjs', 'scripts/standalone.mjs',
-  'scripts/release.mjs', 'tests/check.mjs', 'tests/render.mjs', '.gitignore',
+  'scripts/release.mjs', 'scripts/office-light.cpp', 'scripts/office-mesh.mjs', 'tests/office.mjs', 'tests/check.mjs', 'tests/render.mjs', '.gitignore',
   ...readdirSync('src', { recursive: true }).map(p => 'src/' + p.replaceAll('\\','/')).filter(p =>
     /^src\/(?:[A-Za-z0-9_-]+\/)*[A-Za-z0-9_.-]+\.(?:tsx?|json|css|webp)$/.test(p)),
 ].sort()

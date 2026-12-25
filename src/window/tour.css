@@ -178,3 +178,52 @@
     font-size: clamp(29px, 4vh, 45px);
   }
 }
+#stand {
+  bottom: var(--pad);
+  left: 50%;
+  transform: translateX(-50%);
+}
+#pad {
+  display: none;
+  pointer-events: auto;
+  touch-action: none;
+  width: 104px;
+  height: 104px;
+  bottom: 84px;
+  left: 20px;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #fff6;
+  border-radius: 50%;
+  background: #12151a54;
+}
+#knob {
+  width: 38px;
+  height: 38px;
+  background: #fff9;
+  border-radius: 50%;
+  border: 1px solid #fff;
+}
+#tourUI #useObject {
+  display: none;
+}
+@media (pointer: coarse), (max-width: 710px) {
+  #tourUI #useObject:not([hidden]) {
+    display: block;
+    bottom: 148px;
+    right: var(--pad);
+    max-width: calc(100vw - 158px);
+  }
+  #pad {
+    display: flex;
+  }
+  #stand {
+    bottom: 86px;
+    right: var(--pad);
+    left: auto;
+    transform: none;
+  }
+  #objectHint {
+    display: none;
+  }
+}

@@ -3,17 +3,14 @@ import cityUrl from './city.webp'
 import glassUrl from './glass.webp'
 import officeUrl from './office.webp'
 import boardUrl from './board.webp'
-import suiteDepth from './suite-depth.webp'
-import boardDepth from './board-depth.webp'
-import { exteriorVertex, plaza, glass, skyline, suite, roomVertex } from './materials'
+import { makeOffice } from './office'
+import { exteriorVertex, plaza, glass, skyline } from './materials'
 import { height } from '../model'
 const { PI, cos, sin, exp } = Math
 const clamp = T.MathUtils.clamp
 const V = T.Vector3
 const ease = (x: number) => x * x * (3 - 2 * x)
 const short = (angle: number) => Math.atan2(sin(angle), cos(angle))
-const actions = ['chair', 'lamp', 'tv', 'curtains'] as const
-export type Action = (typeof actions)[number]
 const texture = new T.TextureLoader()
 type Panel = {
   wall: T.Mesh<T.PlaneGeometry, T.ShaderMaterial>
@@ -31,10 +28,8 @@ export async function startTour(
 ) {
   const el = (id: string) => document.getElementById(id)!
   const renderer = new T.WebGLRenderer({ canvas, antialias: true, alpha: false })
-  const [city, windows, lounge, boardroom, loungeDepth, meetingDepth] = await Promise.all(
-    [cityUrl, glassUrl, officeUrl, boardUrl, suiteDepth, boardDepth].map((url) =>
-      texture.loadAsync(url),
-    ),
+  const [city, windows, lounge, boardroom] = await Promise.all(
+    [cityUrl, glassUrl, officeUrl, boardUrl].map((url) => texture.loadAsync(url)),
   )
   city.wrapS = windows.wrapS = T.RepeatWrapping
   windows.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy())
@@ -135,28 +130,7 @@ export async function startTour(
     }
     if (side === 1) for (let i = 0; i < 4; i++) box(68.3, 5 * i + 4.98, 46.3, 0.19, '#a89171')
   }
-  const u = {
-    ...common,
-    opening: { value: 0 },
-    lights: { value: 1 },
-    screen: { value: 0 },
-    heading: { value: 0 },
-    level: { value: 0 },
-    board: { value: 0 },
-    depthMap: { value: loungeDepth },
-  }
-  const sphere = new T.SphereGeometry(1, 240, 120, PI / 2).scale(-1, 1, 1)
-  const room = new T.Mesh(
-    sphere,
-    new T.ShaderMaterial({
-      uniforms: u,
-      vertexShader: roomVertex,
-      fragmentShader: suite,
-      side: T.DoubleSide,
-    }),
-  )
-  room.frustumCulled = false
-  indoor.add(room)
+  const office = await makeOffice(indoor, city, lounge)
   const ray = new T.Raycaster()
   let width = 0,
     h = 0,
@@ -171,17 +145,19 @@ export async function startTour(
     look = 0,
     elev = -0.08,
     vertical = elev,
-    walkX = 0,
-    walkZ = 0
+    stride = 0
   let entered = false,
     travel = 0,
     active: Panel | undefined,
     hover: Panel | undefined
-  let open = false,
-    lit = true,
-    tv = false,
-    seated = false,
-    view = false
+  let view = false,
+    hovered = '',
+    hintDirty = true,
+    portalDirty = true
+  const stick = new T.Vector2(),
+    hint = el('objectHint'),
+    pad = el('pad'),
+    knob = el('knob')
   let then = performance.now(),
     dirty = true
   const move = new Set<string>()
@@ -199,6 +175,7 @@ export async function startTour(
     renderer.setSize(width, h, false)
     renderer.getDrawingBufferSize(pixels)
     portal.setSize(pixels.x, pixels.y)
+    portalDirty = true
     range = Math.max(211, 119 / camera.aspect)
     dirty = true
   }
@@ -242,6 +219,7 @@ export async function startTour(
       tip.style.top = Math.max(8, pointer.y - 42) + 'px'
     }
   }
+  let area = ''
   function enter(p: Panel) {
     active = p
     entered = true
@@ -249,19 +227,16 @@ export async function startTour(
     tip.hidden = true
     canvas.style.cursor = 'grab'
     hud.dataset.mode = 'flying'
-    u.depthMap.value = p.board ? meetingDepth : loungeDepth
-    u.board.value = +p.board
-    u.level.value = p.floor / 29
-    u.heading.value = 0.988 - p.wall.rotation.y / (PI * 2)
-    setRoom(label(p), p.floor)
+    portalDirty = true
+    office.place(p.board, p.floor, p.wall.rotation.y)
+    area = label(p)
+    setRoom(area, p.floor)
     yaw = look = 0
-    elev = vertical = -0.08
-    walkX = walkZ = 0
-    offset.set(0, 0, 0)
-    open = tv = seated = view = false
-    lit = true
-    u.opening.value = u.screen.value = 0
-    u.lights.value = 1
+    elev = vertical = -0.119
+    offset.copy(office.eye)
+    view = false
+    hintDirty = true
+    stride = 0
   }
   function leave() {
     if (!active) return
@@ -269,8 +244,9 @@ export async function startTour(
     dirty = true
     move.clear()
     travel = Math.min(0.97, travel)
-    u.lights.value = 1
-    u.screen.value = u.opening.value = 0
+    office.place(active.board, active.floor, active.wall.rotation.y)
+    stick.set(0, 0)
+    hint.hidden = true
     hud.dataset.mode = 'flying'
     pointer.x = -1
   }
@@ -279,29 +255,66 @@ export async function startTour(
     vertical = v
     dirty = true
   }
-  function act(id: Action) {
-    if (id === 'chair') {
-      seated = !seated
-      face(0, seated ? 0.02 : -0.08)
+  function act(id: string) {
+    if (!id || !active || travel !== 1) return
+    office.toggle(id)
+    if (office.seat() === id) face(office.sitAngle(), -0.128)
+    dirty = hintDirty = true
+  }
+  function pick(x: number, y: number) {
+    return office.pick(camera, (2 * x) / width - 1, 1 - (2 * y) / h)
+  }
+  const touch = matchMedia('(pointer: coarse), (max-width: 710px)')
+  const useObject = el('useObject')
+  useObject.onclick = () => act(pick(width / 2, h / 2))
+  function showObject() {
+    const x = touch.matches || pointer.x < 0 ? width * 0.5 : pointer.x,
+      y = touch.matches || pointer.x < 0 ? h * 0.5 : pointer.y
+    hovered = pick(x, y)
+    useObject.hidden = !hovered
+    useObject.textContent = office.describe(hovered)
+    hint.hidden = !hovered
+    canvas.style.cursor = hovered ? 'pointer' : 'grab'
+    if (hovered) {
+      hint.textContent = office.describe(hovered)
+      hint.style.left = clamp(x, 92, width - 92) + 'px'
+      hint.style.top = clamp(y - 34, 72, h - 78) + 'px'
     }
-    if (id === 'lamp') lit = !lit
-    if (id === 'tv') tv = !tv
-    if (id === 'curtains') {
-      open = !open
-      view = open
-      seated = false
-      face(PI, open ? -0.22 : 0)
-    }
+    hintDirty = false
+  }
+  el('outside').onclick = leave
+  el('stand').onclick = () => {
+    office.stand()
+    dirty = hintDirty = true
+  }
+  el('cityView').onclick = () => {
+    if (!active) return
+    office.stand()
+    const id = office.viewKey()
+    view = !view || !office.states.has(id)
+    if (view) office.states.add(id)
+    face(view ? PI : 0, view ? -0.2 : -0.119)
+  }
+  function steer(e: PointerEvent) {
+    const r = pad.getBoundingClientRect()
+    stick
+      .set(e.clientX - r.left - r.width * 0.5, e.clientY - r.top - r.height * 0.5)
+      .multiplyScalar(1 / 34)
+      .clampLength(0, 1)
+    knob.style.transform = 'translate(' + stick.x * 30 + 'px,' + stick.y * 30 + 'px)'
     dirty = true
   }
-  for (const id of actions) el(id).onclick = () => act(id)
-  el('outside').onclick = leave
-  el('cityView').onclick = () => {
-    if (!open) act('curtains')
-    else {
-      view = !view
-      face(view ? PI : 0, view ? -0.22 : -0.08)
-    }
+  pad.onpointerdown = (e) => {
+    pad.setPointerCapture(e.pointerId)
+    steer(e)
+  }
+  pad.onpointermove = (e) => {
+    if (pad.hasPointerCapture(e.pointerId)) steer(e)
+  }
+  pad.onlostpointercapture = () => {
+    stick.set(0, 0)
+    knob.style.transform = ''
+    dirty = true
   }
   el('enterTour').onclick = () => {
     const p = panel(width / 2, h / 2)
@@ -325,6 +338,9 @@ export async function startTour(
     pointer.set(e.clientX, e.clientY)
     if (!prev) {
       if (!active) highlight()
+      else if (travel === 1) {
+        hintDirty = dirty = true
+      }
       return
     }
     if (held.size > 1) {
@@ -336,6 +352,7 @@ export async function startTour(
       return
     }
     if (!drag && pointer.distanceTo(prev) < 4) return
+    hint.hidden = useObject.hidden = true
     drag = true
     dirty = true
     tip.hidden = true
@@ -355,14 +372,21 @@ export async function startTour(
   canvas.onpointerleave = () => {
     pointer.x = -1
     if (!active) highlight()
+    else if (travel === 1) {
+      hintDirty = dirty = true
+    }
   }
   canvas.onpointerup = (e) => {
     held.delete(e.pointerId)
+    if (!drag && travel === 1) act(pick(e.clientX, e.clientY))
     if (!drag && !active) {
       const hit = panel(e.clientX, e.clientY)
       if (hit) enter(hit)
     }
-    if (!held.size) drag = false
+    if (!held.size) {
+      drag = false
+      hintDirty = dirty = true
+    }
   }
   canvas.onpointercancel = (e) => {
     held.delete(e.pointerId)
@@ -372,8 +396,7 @@ export async function startTour(
     e.preventDefault()
     if (!active) zoom = clamp(zoom * exp(e.deltaY * 0.00092), 0.315, 1.43)
     else if (travel === 1) {
-      walkZ += cos(yaw) * e.deltaY * 0.001
-      walkX -= sin(yaw) * e.deltaY * 0.001
+      office.walk(-sin(yaw) * clamp(e.deltaY * 0.003, -1, 1), cos(yaw) * clamp(e.deltaY * 0.003, -1, 1))
     }
     dirty = true
   }
@@ -387,7 +410,9 @@ export async function startTour(
         return
       if (e.key === 'Escape' || e.key.toLowerCase() === 'q') leave()
       if (!active && e.key === 'Enter') el('enterTour').click()
-      if (active && travel === 1 && e.key.toLowerCase() === 'c') act('curtains')
+      if (active && !e.repeat && travel === 1 && e.key.toLowerCase() === 'c') act(office.viewKey())
+      if (travel === 1 && !e.repeat && e.key.toLowerCase() === 'e')
+        act(hovered || pick(width / 2, h / 2))
       move.add(e.key.toLowerCase())
       dirty = true
     },
@@ -409,10 +434,11 @@ export async function startTour(
     common.bearing.value = orbit
     camera.fov = 43
     if (active) {
-      if (travel > 0.32 && travel < 0.96) {
-        camera.position.set(0, 0, 0)
-        camera.rotation.set(-0.08, 0, 0, 'YXZ')
-        camera.fov = camera.aspect < 1 ? 84 : 72 - 12 * u.opening.value
+      if (portalDirty && travel > 0.32) {
+        portalDirty = false
+        camera.position.copy(office.eye)
+        camera.rotation.set(-0.119, 0, 0, 'YXZ')
+        camera.fov = camera.aspect < 1 ? 85 : 70
         camera.updateProjectionMatrix()
         renderer.setRenderTarget(portal)
         renderer.render(indoor, camera)
@@ -441,56 +467,42 @@ export async function startTour(
   function inside(dt: number, k: number, forward: number, right: number) {
     yaw += (look - yaw) * k
     elev += (vertical - elev) * k
-    const pace = dt * (move.has('shift') ? 1.35 : 0.65)
-    walkX = clamp(walkX + pace * (right * cos(yaw) + forward * sin(yaw)), -0.68, 0.68)
-    walkZ = clamp(walkZ + pace * (right * sin(yaw) - forward * cos(yaw)), -0.6, 0.72)
-    position.set(seated ? -0.48 : walkX, seated ? -0.38 : 0, view ? 0.94 : walkZ)
-    offset.lerp(position, k * 0.65)
+    forward -= stick.y
+    right += stick.x
+    const amount = Math.hypot(right, forward)
+    const pace = (dt * (move.has('shift') ? 3.3 : 1.66)) / Math.max(1, amount)
+    if (amount) {
+      office.stand()
+      const x = office.eye.x,
+        z = office.eye.z
+      office.walk(
+        pace * (right * cos(yaw) + forward * sin(yaw)),
+        pace * (right * sin(yaw) - forward * cos(yaw)),
+      )
+      if (!reduced) stride += Math.hypot(x - office.eye.x, z - office.eye.z) * 8.55
+    }
+    const { x, z } = office.eye
+    const next = z < -3.46 ? (x < 0 ? 'Study' : 'Coffee bar') : x > 4 ? 'Boardroom' : 'Lounge'
+    if (next !== area) {
+      area = next
+      setRoom(area, active!.floor)
+    }
+    office.target(position)
+    if (amount) position.y += 0.017 * sin(stride)
+    offset.lerp(position, reduced ? 1 : k * 0.73)
     camera.position.copy(offset)
     camera.rotation.set(elev, -yaw, 0, 'YXZ')
-    camera.fov = camera.aspect < 1 ? 84 : 72 - 12 * u.opening.value
-    u.opening.value += (+open - u.opening.value) * Math.min(1, dt * 3.1)
-    u.lights.value += (+lit - u.lights.value) * k
-    u.screen.value += (+tv - u.screen.value) * k
-    dirty =
-      Math.abs(look - yaw) +
-        Math.abs(vertical - elev) +
-        offset.distanceTo(position) +
-        Math.abs(+open - u.opening.value) +
-        Math.abs(+lit - u.lights.value) +
-        Math.abs(+tv - u.screen.value) >
-      0.0001
-    const board = active!.board
-    const points = {
-      chair: [board ? 0.345 : 0.341, 0.37, seated ? 'Stand up' : 'Take a seat'],
-      tv: [board ? 0.255 : 0.207, 0.52, tv ? 'Turn screen off' : 'Turn screen on'],
-      lamp: [board ? 0.785 : 0.724, 0.54, lit ? 'Dim the lights' : 'Turn lights on'],
-      curtains: [
-        open ? (camera.aspect < 0.8 ? 0.98 : 0.944) : 1,
-        open ? 0.402 : 0.49,
-        open ? 'Close curtains' : 'Open curtains',
-      ],
-    } as const
+    camera.fov = camera.aspect < 1 ? 85 : 70
     camera.updateProjectionMatrix()
     camera.updateMatrixWorld()
-    for (const id of actions) {
-      const [x, y, name] = points[id]
-      const angle = (x - 0.5) * PI * 2,
-        a = angle - 0.3 * sin(angle),
-        latitude = (y - 0.5) * PI,
-        b = latitude - 0.13 * sin(2 * latitude)
-      const v = new V(sin(a) * cos(b), sin(b), -cos(a) * cos(b))
-        .multiplyScalar(id === 'chair' ? 2.4 : 3.8)
-        .project(camera)
-      const node = el(id)
-      node.hidden = v.z > 1 || Math.abs(v.x) > 0.96 || Math.abs(v.y) > 0.84
-      if (!node.hidden) {
-        node.style.left = clamp(((v.x + 1) * width) / 2, 74, width - 74) + 'px'
-        node.style.top = clamp(((1 - v.y) * h) / 2, 80, h - 85) + 'px'
-        node.textContent = name
-      }
-    }
+    const animating = office.tick(dt, reduced)
+    dirty =
+      animating ||
+      amount > 0 ||
+      Math.abs(look - yaw) + Math.abs(vertical - elev) + offset.distanceTo(position) > 0.0001
+    el('stand').hidden = !office.seat()
     el('cityView').textContent = view ? 'Room view' : 'Window view'
+    if (!drag && (hintDirty || !dirty || !!move.size || touch.matches)) showObject()
   }
   function frame(now: number) {
     const dt = clamp((now - then) / 1000, 0, 0.065)
@@ -546,7 +558,8 @@ export async function startTour(
           m.material.dispose()
         }
       })
-    for (const t of [city, windows, lounge, boardroom, loungeDepth, meetingDepth]) t.dispose()
+    office.dispose()
+    for (const t of [city, windows, lounge, boardroom]) t.dispose()
     portal.dispose()
     renderer.dispose()
   }
